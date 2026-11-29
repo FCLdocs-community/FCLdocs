@@ -1,0 +1,8 @@
+{
+  "label": "渲染器与画面",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "渲染器选择、光影、材质包、花屏和 Vulkan 后端。"
+  }
+}

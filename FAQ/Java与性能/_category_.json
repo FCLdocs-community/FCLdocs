@@ -1,0 +1,8 @@
+{
+  "label": "Java 与性能",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "Java 选择、内存分配、卡顿、发热和后台被杀。"
+  }
+}

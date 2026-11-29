@@ -1,0 +1,8 @@
+{
+  "label": "下载与安全",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "安装失败、设备兼容、下载渠道和安全检查。"
+  }
+}

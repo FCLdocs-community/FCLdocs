@@ -1,0 +1,8 @@
+{
+  "label": "日志与反馈",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "日志在哪里、怎么导出，以及求助时该提供什么。"
+  }
+}

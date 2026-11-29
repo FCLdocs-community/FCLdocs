@@ -1,0 +1,8 @@
+{
+  "label": "账号与文件",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "description": "登录方式、皮肤、游戏目录和存档迁移。"
+  }
+}

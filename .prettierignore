@@ -1,0 +1,10 @@
+node_modules
+build
+.docusaurus
+coverage
+static/img
+static/term
+static/data
+playwright-report
+test-results
+*.min.js

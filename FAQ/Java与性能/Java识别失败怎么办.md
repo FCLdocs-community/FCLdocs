@@ -13,4 +13,4 @@ title: Java 下载、安装或识别失败怎么办？
 
 FCL 自带 Java 管理，优先用它安装和切换。不要从陌生网盘随便下载 Java 包。
 
-还是失败，就打开 `FCL/log/latest_game.log` 看最后几行，里面通常会写明是找不到运行时、版本不匹配，还是加载库失败。
+还是失败，就打开启动日志 `/storage/emulated/0/FCL/log/latest_game.log`，重点看末尾的 `DLOPEN:` 和 `Error` 行，通常会写明是找不到运行时、版本不匹配，还是加载库失败。如果游戏已经能启动、却在加载阶段崩溃，还要再看游戏目录下的 `logs/latest.log`。

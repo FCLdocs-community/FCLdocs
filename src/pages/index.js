@@ -27,7 +27,7 @@ function useScrollAnimationSupport() {
         testEl.style.cssText = 'position:sticky;position:-webkit-sticky;';
         if (!testEl.style.position.includes('sticky')) ok = false;
       }
-    } catch (e) {
+    } catch {
       ok = false;
     }
     setSupported(ok);

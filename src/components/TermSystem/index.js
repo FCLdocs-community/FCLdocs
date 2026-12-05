@@ -1,10 +1,13 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { marked } from 'marked';
+import { sanitizeHtml, normalizeTermPath } from './termUtils';
 import styles from './styles.module.css';
 
 const mdCache = new Map();
 const ANIMATION_DURATION = 200;
+
+/* HTML 清洗与路径校验见 ./termUtils.js（审计 T1 / T2） */
 
 function preprocessDocusaurus(md) {
   if (!md) return md;
@@ -67,15 +70,7 @@ function processTermMarkdown(mdContent, termId) {
   return prefixHtml;
 }
 
-function normalizeTermPath(rawPath) {
-  let path = String(rawPath || '').trim();
-  path = path.replace(/^window:/, '');
-  path = path.split('#')[0];
-  path = path.replace(/^\/+/, '');
-  if (!path.startsWith('term/')) return null;
-  if (!path.endsWith('.md')) path += '.md';
-  return path;
-}
+/* 路径规范化与校验见 ./termUtils.js */
 
 async function loadTermHtml(rawPath, baseUrl) {
   const mdPath = normalizeTermPath(rawPath);
@@ -92,12 +87,18 @@ async function loadTermHtml(rawPath, baseUrl) {
     mdCache.set(mdPath, mdContent);
   }
 
-  return processTermMarkdown(mdContent, termId);
+  // 最终产物统一清洗
+  return sanitizeHtml(processTermMarkdown(mdContent, termId));
 }
 
-// ========== 弹窗 ==========
+/* =========================================================================
+ *  弹窗（对应审计 T4：焦点管理 / 键盘导航 / ARIA）
+ * ========================================================================= */
 function TermModal({ html, loading, error, onClose, onBack, canGoBack, onTermNavigate }) {
   const [isClosing, setIsClosing] = useState(false);
+  const modalRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const previouslyFocusedRef = useRef(null);
 
   const handleClose = useCallback(() => {
     if (isClosing) return;
@@ -118,11 +119,54 @@ function TermModal({ html, loading, error, onClose, onBack, canGoBack, onTermNav
   );
 
   useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === 'Escape') handleClose();
+    previouslyFocusedRef.current = document.activeElement;
+
+    const getFocusable = () => {
+      const root = modalRef.current;
+      if (!root) return [];
+      return Array.from(
+        root.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
     };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !focusable.includes(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !focusable.includes(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+    // 打开时把焦点移入弹窗
+    closeBtnRef.current?.focus();
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+      if (previouslyFocusedRef.current && typeof previouslyFocusedRef.current.focus === 'function') {
+        previouslyFocusedRef.current.focus();
+      }
+    };
   }, [handleClose]);
 
   const overlayClass = `${styles.overlay} ${isClosing ? styles.closing : ''}`;
@@ -130,16 +174,27 @@ function TermModal({ html, loading, error, onClose, onBack, canGoBack, onTermNav
 
   return (
     <div className={overlayClass} onClick={handleClose}>
-      <div className={modalClass} onClick={(e) => e.stopPropagation()}>
-        <button className={styles.closeBtn} onClick={handleClose} aria-label="关闭">×</button>
+      <div
+        ref={modalRef}
+        className={modalClass}
+        role="dialog"
+        aria-modal="true"
+        aria-label="术语详情"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button ref={closeBtnRef} className={styles.closeBtn} onClick={handleClose} aria-label="关闭">
+          ×
+        </button>
         {canGoBack && (
           <div className={styles.modalHeader}>
-            <button type="button" className={styles.backBtn} onClick={onBack}>← 返回</button>
+            <button type="button" className={styles.backBtn} onClick={onBack}>
+              ← 返回
+            </button>
           </div>
         )}
         {loading && <div className={styles.loading}>加载中...</div>}
         {error && (
-          <div className={styles.error}>
+          <div className={styles.error} role="alert">
             <strong>加载失败</strong>
             <p>{error}</p>
           </div>
@@ -163,7 +218,7 @@ export function TermLink({ path, color, children }) {
   const hexColor = color.startsWith('#') ? color : `#${color}`;
 
   const [history, setHistory] = useState([]);
-  const requestKeyRef = React.useRef(0);
+  const requestKeyRef = useRef(0);
 
   const openTerm = useCallback(
     async (rawPath, push) => {
@@ -223,7 +278,7 @@ export function TermLink({ path, color, children }) {
         onClick={handleClick}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && handleClick(e)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleClick(e)}
       >
         {children}
       </span>

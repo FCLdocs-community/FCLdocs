@@ -24,7 +24,8 @@ function formatDate(value) {
   return value.slice(0, 10);
 }
 
-const DATA_DATE = formatDate(commitData.generatedAt);
+const DATA_DATE = formatDate(commitData.lastSuccessAt || commitData.generatedAt);
+const DATA_STALE = Boolean(commitData.stale);
 
 function ContributorModal({ contributor, onClose }) {
   const { name, avatar, qq, bilibili, contributions } = contributor;
@@ -128,7 +129,9 @@ function ContributorModal({ contributor, onClose }) {
                   );
                 })}
               </ul>
-              <p className={styles.commitNote}>提交数据于 {DATA_DATE} 同步，最新记录请以 GitHub 为准。</p>
+              <p className={styles.commitNote}>
+                提交数据于 {DATA_DATE} 同步{DATA_STALE ? '（数据可能已过期，同步曾失败，最新记录请以 GitHub 为准）' : ''}，最新记录请以 GitHub 为准。
+              </p>
             </>
           )}
         </div>

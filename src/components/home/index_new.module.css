@@ -1,12 +1,16 @@
 /* =========================================================================
  *  滚动驱动版样式（index_new.js 专用）
- *  修复 P2-6：移除所有死 CSS 类，只保留实际使用的
- *  修复 P2-7：inline style 中的静态样式迁移到此处
  * ========================================================================= */
 
 /* --- 滚动容器 --- */
 .scrollDrivenContainer {
   width: 100%;
+}
+
+/* 滚动占位：高度由 JS 按场景数量设置（SCENES.length * SCROLL_VH_PER_SCENE） */
+.scrollSpacer {
+  width: 100%;
+  position: relative;
 }
 
 .stickyViewport {
@@ -20,13 +24,20 @@
   justify-content: center;
 }
 
-/* --- 场景容器（切换时淡出/淡入 150ms） --- */
+/* 场景淡入包装层：每次切换重新挂载，播一次淡入 */
+.sceneFade {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: sceneFadeIn 0.16s ease both;
+}
+
+/* --- 场景容器：由 .sceneFade 承载淡入 --- */
 .sceneContainer {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  transition: opacity 0.15s linear;
 }
 
 /* --- 滚动场景内部布局 --- */
@@ -62,13 +73,22 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
-/* --- 图片层（current/next 叠加，切换为瞬间硬切） --- */
+/* --- 图片层（即时切换，避免快速滑动时的半透明叠影/重影） --- */
 .sceneImageLayer {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+@keyframes sceneFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .sceneImage {
@@ -140,7 +160,6 @@
   min-width: 0;
 }
 
-/* QQ 场景：竖向卡片布局（用类名代替内联样式，便于移动端覆盖） */
 .linkSceneInnerQQ {
   flex-direction: column;
   align-items: center;
@@ -259,10 +278,14 @@
 }
 
 /* =========================================================================
- *  减弱动态效果：关闭过渡动画
+ *  减弱动态效果：关闭过渡/入场动画
  * ========================================================================= */
 @media (prefers-reduced-motion: reduce) {
-  .sceneContainer,
+  .sceneFade,
+  .sceneImageLayer {
+    animation: none;
+  }
+
   .scrollItem {
     transition: none;
   }

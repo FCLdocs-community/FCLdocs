@@ -1,41 +1,39 @@
+/*
+ * 首屏加载遮罩（仅根路径 / 首次进入时由页头内联脚本创建）。
+ *
+ * 审计 L1/L2 修复要点：
+ * - 不再覆写 window.history.pushState（与 Docusaurus 路由生命周期冲突、易重复/卡死）。
+ * - 统一走 Docusaurus 的 onRouteDidUpdate 生命周期来隐藏/清理遮罩。
+ * - 遮罩只在初次加载根路径出现；SPA 内部路由切换不再重新弹出。
+ * - 隐藏逻辑幂等，带 transitionend + 兜底定时器双保险。
+ */
+
 const OVERLAY_ID = 'fcl-loading-overlay';
 const HIDDEN_CLASS = 'fcl-loading-hidden';
 const TRANSITION_MS = 350;
-const REMOVE_FALLBACK_MS = TRANSITION_MS * 3 + 100; // ~1150ms，确保 transition 一定结束
+const REMOVE_FALLBACK_MS = TRANSITION_MS * 3 + 100; // ~1150ms
 
-function getTheme() {
-  try {
-    return localStorage.getItem('theme') || 'dark';
-  } catch (e) {
-    return 'dark';
-  }
-}
+let safetyTimer = null;
+let cleanedOnce = false;
 
-function createOverlay() {
-  if (document.getElementById(OVERLAY_ID)) return;
-  const overlay = document.createElement('div');
-  overlay.id = OVERLAY_ID;
-  overlay.setAttribute('data-theme', getTheme() === 'light' ? 'light' : 'dark');
-  overlay.innerHTML =
-    '<div class="fcl-loading-spinner"></div>' +
-    '<div class="fcl-loading-text">FCL 新手文档</div>';
-  (document.body || document.documentElement).appendChild(overlay);
+function removeOverlayNow(overlay) {
+  if (!overlay || !overlay.parentNode) return;
+  overlay.parentNode.removeChild(overlay);
 }
 
 function hideOverlay() {
   const overlay = document.getElementById(OVERLAY_ID);
-  if (!overlay || overlay.classList.contains(HIDDEN_CLASS)) return;
+  if (!overlay) return;
+  if (overlay.classList.contains(HIDDEN_CLASS)) return;
 
-  // 提示浏览器创建独立合成层，opacity 过渡不会触发 repaint/layout
   overlay.style.willChange = 'opacity';
-
   overlay.classList.add(HIDDEN_CLASS);
 
   let removed = false;
   const cleanup = () => {
     if (removed) return;
     removed = true;
-    overlay.remove();
+    removeOverlayNow(overlay);
   };
 
   overlay.addEventListener(
@@ -46,59 +44,57 @@ function hideOverlay() {
     { once: true },
   );
 
-  // fallback：如果 transitionend 没有触发（设备掉帧/Gpu 合成异常），兜底移除
+  // 兜底：transitionend 未触发时也要移除
   setTimeout(cleanup, REMOVE_FALLBACK_MS);
 }
 
 if (typeof window !== 'undefined') {
-  // ========== 首屏 ==========
+  const clearSafety = () => {
+    if (safetyTimer) {
+      clearTimeout(safetyTimer);
+      safetyTimer = null;
+    }
+  };
+
   if (location.pathname === '/') {
     if (document.readyState === 'complete') {
       hideOverlay();
     } else {
       window.addEventListener('load', hideOverlay, { once: true });
-      setTimeout(hideOverlay, 12000);
+      // 最长等待兜底，避免永远卡在遮罩
+      safetyTimer = setTimeout(() => {
+        hideOverlay();
+        clearSafety();
+      }, 12000);
     }
-  } else {
-    // 非根路径：保险清理（比如从 / 前进后退过来）
-    const existing = document.getElementById(OVERLAY_ID);
-    if (existing) existing.remove();
+    window.addEventListener('load', clearSafety, { once: true });
   }
-
-  // ========== SPA 软路由切换 ==========
-  const origPushState = history.pushState;
-  history.pushState = function (...args) {
-    const url = args[2];
-    let targetPath = '';
-    if (typeof url === 'string') {
-      targetPath = url.startsWith('http') ? new URL(url).pathname : url;
-    }
-    if (targetPath === '/') {
-      createOverlay();
-    }
-    return origPushState.apply(this, args);
-  };
-
-  window.addEventListener('popstate', () => {
-    if (location.pathname === '/') {
-      createOverlay();
-    }
-  });
 }
 
 export function onRouteDidUpdate({ previousLocation, location }) {
-  if (!previousLocation) return;
+  const overlay = document.getElementById(OVERLAY_ID);
 
   if (location.pathname === '/') {
-    // 根路径：等两帧确保新页面内容已渲染到屏幕，再淡出 overlay
-    requestAnimationFrame(() => {
+    // 根路径：等两帧确保内容已绘制，再淡出（仅首次/兜底，幂等）
+    if (overlay && !cleanedOnce) {
       requestAnimationFrame(() => {
-        setTimeout(hideOverlay, 50);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            hideOverlay();
+            cleanedOnce = true;
+            if (safetyTimer) {
+              clearTimeout(safetyTimer);
+              safetyTimer = null;
+            }
+          }, 50);
+        });
       });
-    });
-  } else {
-    // 非根路径：确保 overlay 绝对不存在
-    const overlay = document.getElementById(OVERLAY_ID);
-    if (overlay) overlay.remove();
+    }
+  } else if (overlay) {
+    // 非根路径：确保遮罩绝对不存在
+    removeOverlayNow(overlay);
   }
+
+  // previousLocation 未使用时避免 lint 报错（保留参数以兼容生命周期签名）
+  void previousLocation;
 }

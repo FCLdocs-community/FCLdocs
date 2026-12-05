@@ -19,14 +19,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          # cache: yarn
+          node-version-file: .nvmrc
 
       - name: Enable Corepack
         run: corepack enable
 
       - name: Install dependencies
         run: yarn install --immutable
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Unit tests
+        run: yarn test
 
       - name: Sync contributor commits
         run: yarn sync:contributors
@@ -36,7 +41,8 @@ jobs:
       - name: Build website
         run: yarn build
 
-      - name: Deploy to docs branch
+      # GitHub Pages 仅作测试发布通道（验证构建产物），正式站点由 Cloudflare Pages 部署
+      - name: Deploy to docs branch (test channel)
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GH_TOKEN }}

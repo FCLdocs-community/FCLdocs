@@ -319,7 +319,6 @@ module.exports = {
                 '**/node_modules/**',
                 '/data/**',
                 '/data/data/**',
-                '/**',
               ],
             },
           };

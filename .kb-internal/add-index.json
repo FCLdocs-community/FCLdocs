@@ -1,0 +1,2615 @@
+{
+  "modes": [
+    {
+      "article": "duplicate-mods-config",
+      "title": "重复模组与配置加载失败",
+      "category": "mods",
+      "count": 333,
+      "url": "/error-kb/duplicate-mods-config",
+      "fingerprints": [
+        "net.minecraftforge.fml.loading.earlyloadingexception: duplicate mods found",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file curios-server.toml of type server for modid curios",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file castle_in_the_sky-server.toml of type server for modid ca"
+      ],
+      "aliases": [
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file eidolon/dark_prayer.toml of type server for modid eidolon",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file fastleafdecay-server.toml of type server for modid fastle",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file selling_bin-server.toml of type server for modid selling_",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file modernfix-common.toml of type common for modid modernfix",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file jei-server.toml of type server for modid jei"
+      ],
+      "keywords": [
+        "Duplicate mods found",
+        "ConfigLoadingException",
+        "config"
+      ],
+      "exceptionClasses": [
+        "EarlyLoadingException",
+        "ConfigFileTypeHandler$ConfigLoadingException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "net.minecraftforge.fml.loading.EarlyLoadingException",
+          "msg": "net.minecraftforge.fml.loading.earlyloadingexception: duplicate mods found",
+          "count": 225
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file curios-server.toml of type server for modid curios",
+          "count": 24
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file castle_in_the_sky-server.toml of type server for modid ca",
+          "count": 18
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file eidolon/dark_prayer.toml of type server for modid eidolon",
+          "count": 16
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file fastleafdecay-server.toml of type server for modid fastle",
+          "count": 7
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file selling_bin-server.toml of type server for modid selling_",
+          "count": 4
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file modernfix-common.toml of type common for modid modernfix",
+          "count": 4
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file jei-server.toml of type server for modid jei",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file dynamictreesplus-server.toml of type server for modid dyn",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file waystones-common.toml of type common for modid waystones",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file beyonddimensions-common.toml of type common for modid bey",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file wizard_terra_cuiros-common.toml of type common for modid ",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file evolvedmekanism/world.toml of type server for modid minec",
+          "count": 3
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file forge-client.toml of type client for modid forge",
+          "count": 2
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file solcarrot-server.toml of type server for modid solcarrot",
+          "count": 2
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file salwayseat-server.toml of type server for modid salwaysea",
+          "count": 2
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file brickfurnace-server.toml of type server for modid brickfu",
+          "count": 2
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file xiaoxiang_cultivation-common.toml of type common for modi",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file ars_nouveau/glyph_touch.toml of type server for modid ars",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file biggerstacks-server.toml of type server for modid biggers",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file hengchuang_veinmining-server.toml of type server for modi",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file eidolon/darklight_chant.toml of type server for modid eid",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file tacz_presence-client.toml of type client for modid tacz_p",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file absolutely_stuffed.toml of type server for modid absolute",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file chapter of yuusha 3/server.toml of type server for modid ",
+          "count": 1
+        },
+        {
+          "cls": "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException",
+          "msg": "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file curios-common.toml of type common for modid curios",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "article": "class-linkage-error",
+      "title": "类链接 / 字节码错误（LinkageError、VerifyError 等）",
+      "category": "mods",
+      "count": 271,
+      "url": "/error-kb/class-linkage-error",
+      "fingerprints": [
+        "java.lang.verifyerror: bad local variable type",
+        "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @470734c3 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+        "java.lang.verifyerror: bad type on operand stack"
+      ],
+      "aliases": [
+        "java.lang.illegalaccesserror: failed to access class com.mojang.blaze3d.platform.glstatemanager$texturestate from class net.coderbot.iris.gl.irisrendersystem$ds",
+        "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.level.basespawner failed",
+        "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.server.network.serverplayerentity failed",
+        "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @# wants to load interface org.apache.logging.log4j.util.messagesupplier. (org.apache",
+        "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @7674f035 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org"
+      ],
+      "keywords": [
+        "LinkageError",
+        "VerifyError",
+        "IllegalAccessError",
+        "BootstrapMethodError"
+      ],
+      "exceptionClasses": [
+        "VerifyError",
+        "LinkageError",
+        "IllegalAccessError",
+        "BootstrapMethodError",
+        "ExceptionInInitializerError",
+        "RuntimeException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: bad local variable type",
+          "count": 23
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @470734c3 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 21
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: bad type on operand stack",
+          "count": 14
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: failed to access class com.mojang.blaze3d.platform.glstatemanager$texturestate from class net.coderbot.iris.gl.irisrendersystem$ds",
+          "count": 14
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.level.basespawner failed",
+          "count": 13
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.server.network.serverplayerentity failed",
+          "count": 9
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @# wants to load interface org.apache.logging.log4j.util.messagesupplier. (org.apache",
+          "count": 9
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @7674f035 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 8
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: failed to access class net.minecraft.client.renderer.block.model.itemmodelgenerator$spanfacing from class net.mehvahdjukaar.modelf",
+          "count": 7
+        },
+        {
+          "cls": "java.lang.ExceptionInInitializerError",
+          "msg": "caused by: java.lang.exceptionininitializererror: exception java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of com.mojang.authl",
+          "count": 5
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class net.minecraftforge.client.forgerendertypes$internal tried to access private field net.minecraft.client.renderer.rendertype.f",
+          "count": 5
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "caused by: java.lang.verifyerror: bad type on operand stack",
+          "count": 5
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: expecting a stackmap frame at branch target 54",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: tried to access field com.pixelmonmod.pixelmon.enums.enumbossmode.extralevels from class pixelradar.forge.eventhandler",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.entity.ai.sensing.nearestlivingentitysensor failed",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "caused by: java.lang.illegalaccesserror: tried to access class net.minecraft.potion.potionhelper$mixpredicate from class lumien.randomthings.recipes.modrecipes",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @793f29ff wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.fabricmc.fabric.impl.client.indigo.renderer.render.blockrendercontext fa",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.render.renderlayer failed",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @1cf6d1be wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.gui.screen.ingame.merchantscreen failed",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.ExceptionInInitializerError",
+          "msg": "caused by: java.lang.exceptionininitializererror: exception java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.en",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: expecting a stackmap frame at branch target 477",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "caused by: java.lang.verifyerror: operand stack underflow",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class com.mamiyaotaru.voxelmap.persistent.guipersistentmap tried to access private field net.minecraft.client.mousehandler.xpos (c",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.renderer.submitnodecollection failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.level.block.dispenserblock failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.ExceptionInInitializerError",
+          "msg": "caused by: java.lang.exceptionininitializererror: exception java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.nb",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class me.shedaniel.rei.api.client.gui.compat.guigraphics tried to access private method 'void net.minecraft.client.gui.guigraphics",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: expecting a stack map frame",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @798162bc wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @2b71e916 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class me.jellysquid.mods.sodium.client.render.vertex.transform.commonvertexelement tried to access private field com.mojang.blaze3",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.multiplayer.clientlevel failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader {minecraft_username}onstraint violation: loader 'mc-bootstrap' @793f29ff wants to load interfa{minecraft_username}e org.apa{minec",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: tried to access class org.spongepowered.asm.mixin.transformer.mixinprocessor from class net.minecraftforge.fml.common.loader",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.entity.vehicle.boat.abstractboat failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of fi.dy.masa.litematica.render.schematic.chunkrendererschematicvbo failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class com.laidbacksloth.brightnessslider.betterslider cannot access its superinterface net.minecraft.client.optioninstance$slidera",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: bad access to protected data in getfield",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class de.keksuccino.rinku.rinkubrowser cannot access its superclass org.cef.browser.cefbrowserosr (de.keksuccino.rinku.rinkubrowse",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @235834f2 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of baritone.process.mineprocess failed",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: failed to access class dev.dubhe.anvilcraft.client.gui.screen.hammerwheeldirection from class dev.anvilcraft.plasticraft.mixin.ham",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @712625fd wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.RuntimeException",
+          "msg": "java.lang.runtimeexception: java.lang.verifyerror: bad local variable type",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class com.mojang.blaze3d.vertex.bufferbuilder tried to access private field com.mojang.blaze3d.platform.memorytracker.f_182525_ (c",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @45b4c3a9 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class me.aleksilassila.litematica.printer.printer.zxy.utils.zxyutils tried to access private method 'void fi.dy.masa.litematica.ut",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=772",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @4802796d wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.entity.passive.villagerentity failed",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "caused by: java.lang.verifyerror: expecting a stackmap frame at branch target 145",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class com.xiaoxiang.cultivation.client.screen.identitydrawscreen tried to access private method 'boolean com.xiaoxiang.morespiritr",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class net.labymod.v1_20_1.server.versionedintegratedserver tried to access protected field alk.g (net.labymod.v1_20_1.server.versi",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @14cd1699 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @6a2b953e wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @73a1e9a9 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.RuntimeException",
+          "msg": "java.lang.runtimeexception: java.util.concurrent.executionexception: java.lang.bootstrapmethoderror: java.lang.nullpointerexception: cannot invoke \"java.nio.fil",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @71d44a3 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org.",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.entity.passive.chickenentity failed",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.nio.file.filesystemnotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=828",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: bootstrap method initialization exception",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.RuntimeException",
+          "msg": "java.lang.runtimeexception: java.util.concurrent.executionexception: java.lang.bootstrapmethoderror: java.nio.file.filesystemnotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @3e8c3cb wants to load interface org.apache.logging.log4j.util.messagesupplier. (org.",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.gui.components.debug.debugscreenentries failed",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: field 'com.tungsten.fcl.ui.uimanager.pager' is inaccessible to class 'com.tungsten.fcl.ui.uimanager$switchanimator' (declaration o",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class simpletrading.blocks.tileentity.incubatortileentity tried to access protected field net.minecraft.world.entity.ageablemob.ag",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @53045c6c wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: failed to access class kotlin.collections.collectionskt___collectionskt from class me.aleksilassila.litematica.printer.guides.plac",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.world.level.levelgen.structure.structures.ruinedportalpiece fa",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader (instance of net/minecraftforge/fml/common/eventhandler/asmeventhandler$asmclassloader): attempted duplicate class definition for",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=#",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "caused by: java.lang.illegalaccesserror: tried to access class net.minecraft.potion.potionhelper$mixpredicate from class codechicken.nei.util.helper.potion.poti",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=788",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.irisshaders.iris.pipeline.programs.extendedshader failed",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=48",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "caused by: java.lang.verifyerror: class com.hbmspace.tileentity.machine.tileentitydishcontrol overrides final method func_189518_d_.()lnet/minecraft/network/pla",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "caused by: java.lang.illegalaccesserror: class net.minecraft.client.renderer.texture.textureatlassprite tried to access private field com.mojang.blaze3d.platfor",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "linkageerrors=802",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: verifier rejected class com.tungsten.fcl.ui.uimanager: void com.tungsten.fcl.ui.uimanager.switchui(com.tungsten.fcllibrary.component.ui.f",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @415b0b49 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "java.lang.verifyerror: inconsistent stackmap frames at branch target 327",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class me.shedaniel.rei.impl.client.codepointmapwrapper tried to access private field net.minecraft.client.gui.font.codepointmap.f_",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @7{minecraft_username}2625fd wants to load interface org.apache.logging.log4j.util.me",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.securityexception: sha-384 digest error for net/minecraft/client/gui/screens/inventory/enchantmentscreen.class",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @131774fe wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @78e4deb0 wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of net.minecraft.client.gui.widget.buttonwidget failed",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.BootstrapMethodError",
+          "msg": "java.lang.bootstrapmethoderror: java.lang.runtimeexception: failed to load class file for 'com.elfmcys.ysm.model.catalog.client.modelpackinfo'!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.VerifyError",
+          "msg": "[main/info]: [java.lang.throwable:printenclosedstacktrace:737]: caused by: java.lang.verifyerror: operand stack underflow",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.IllegalAccessError",
+          "msg": "java.lang.illegalaccesserror: class net.minecraft.client.minecraft tried to access private field com.mojang.blaze3d.platform.window.f_85349_ (net.minecraft.clie",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.LinkageError",
+          "msg": "java.lang.linkageerror: loader constraint violation: loader 'mc-bootstrap' @41330d4f wants to load interface org.apache.logging.log4j.util.messagesupplier. (org",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "article": "resource-parse-error",
+      "title": "资源解析失败（模型 / 物品属性 / 贴图）",
+      "category": "json",
+      "count": 412,
+      "url": "/error-kb/resource-parse-error",
+      "fingerprints": [
+        "caused by: net.minecraft.client.renderer.block.model.modelblockdefinition$missingvariantexception",
+        "[render thread/warn]: failed to parse an identifier in item.properties for the key item.#: state properties are currently not supported: waxed_exposed_copper_bu",
+        "com.google.gson.jsonsyntaxexception: missing texture, expected to find a string"
+      ],
+      "aliases": [
+        "[worker-resourcereload-3/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+        "[render thread] [iris/warn]: failed to parse an identifier in item.properties for the key item.#: state properties are currently not supported: waxed_exposed_co",
+        "[render thread/warn]: unable to load model: 'minecraft:item/jj_yunshan_chuangtou_s' referenced from: minecraft:clock#inventory: com.google.common.cache.cacheloa",
+        "[worker-main-3/warn]: unable to load model: 'reminia:nature/mt_crystalline_4#inventory' referenced from: reminia:nature/mt_crystalline_4#inventory: java.io.file",
+        "[worker-resourcereload-1/warn]: unable to load model: 'endofdays:group_item#inventory' referenced from: endofdays:group_item#inventory: java.io.filenotfoundexce"
+      ],
+      "keywords": [
+        "Unable to load model",
+        "MissingVariantException",
+        "item.properties",
+        "missing texture"
+      ],
+      "exceptionClasses": [
+        "ModelBlockDefinition$MissingVariantException",
+        "JsonSyntaxException",
+        "FileNotFoundException",
+        "CacheLoader$InvalidCacheLoadException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "net.minecraft.client.renderer.block.model.ModelBlockDefinition$MissingVariantException",
+          "msg": "caused by: net.minecraft.client.renderer.block.model.modelblockdefinition$missingvariantexception",
+          "count": 52
+        },
+        {
+          "cls": "",
+          "msg": "[render thread/warn]: failed to parse an identifier in item.properties for the key item.#: state properties are currently not supported: waxed_exposed_copper_bu",
+          "count": 36
+        },
+        {
+          "cls": "com.google.gson.JsonSyntaxException",
+          "msg": "com.google.gson.jsonsyntaxexception: missing texture, expected to find a string",
+          "count": 5
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+          "count": 4
+        },
+        {
+          "cls": "",
+          "msg": "[render thread] [iris/warn]: failed to parse an identifier in item.properties for the key item.#: state properties are currently not supported: waxed_exposed_co",
+          "count": 4
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:item/jj_yunshan_chuangtou_s' referenced from: minecraft:clock#inventory: com.google.common.cache.cacheloa",
+          "count": 4
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'reminia:nature/mt_crystalline_4#inventory' referenced from: reminia:nature/mt_crystalline_4#inventory: java.io.file",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'endofdays:group_item#inventory' referenced from: endofdays:group_item#inventory: java.io.filenotfoundexce",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/soul.png.png, java.io.filenotfoundexception",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:entity/trident' referenced from: allthemodium:item/al",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-4/warn]: unable to load model: 'sa_decor:fake_hands#inventory' referenced from: sa_decor:fake_hands#inventory: java.io.filenotfoundexception: sa_de",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn]: unable to load model: 'sa_decor:fake_hands#inventory' referenced from: sa_decor:fake_hands#inventory: java.io.filenotfoundexception: sa_de",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'sa_decor:fake_hands#inventory' referenced from: sa_decor:fake_hands#inventory: java.io.filenotfoundexception: sa_de",
+          "count": 3
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'endofdays:group_item#inventory' referenced from: endofdays:group_item#inventory: java.io.filenotfoundexce",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-8/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-30/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inv",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-4/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load appliedenergistics2:textures/blocks/sky_stone_block.png, java.io.filenotfoundexception",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-2/warn]: unable to load model: 'vindrive:pursuer_spawn_egg#inventory' referenced from: vindrive:pursuer_spawn_egg#inventory: java.io.filenotfoundex",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-9/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn]: unable to load model: 'btwr_ds:item/btwr_icon' referenced from: btwr_ds:item/btwr_icon: java.io.filenotfoundexception: btwr_ds:models/item",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-6/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'pixelmon:item/cyan_floor_gym_sign' referenced from: pixelmon:it",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:block' referenced from: powah:item/energy_cell_starte",
+          "count": 2
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: com.google.comm",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-3/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'relics:item/horse_flute_broken' referenced from: relics:item/horse_flute_2d: java.io.filenotfoundexceptio",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:harbingers_wrath' referenced from: traveloptics:item/weapon/harbingers_wrath_model: java.io.filenotfounde",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-4/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'legendarymonuments:hoopa_ring' referenced from: legen",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:brass_drone' referenced from: create_sa:brass_drone_item#inventory: java.io.filenotfoundexception: minecr",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-8/warn]: unable to load model: 'spb-revamped:double_sided_shelf#inventory' referenced from: spb-revamped:double_sided_shelf#inventory: ja",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'create_things_and_misc:custom/blazeblock' referenced from: create_things_and_misc:blaze_ballon#: java.io.filenotfou",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-18/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: java.io",
+          "count": 2
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'kaleidoscope_cookery:raw_dough_in_millstone#inventory' referenced from: kaleidoscope_cookery:raw_dough_in_millstone",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #9/warn]: unable to load model: 'minecraft:radioold' referenced from: apocalypsenow:brokenoldradio#facing=east: java.io.filenotfound",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-reload-1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'cbcmoreshells:item/cast_iron_sliding_breechblock' referen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'vindrive:pursuer_spawn_egg#inventory' referenced from: vindrive:pursuer_spawn_egg#inventory: java.io.filenotfoundex",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-13/warn]: unable to load model: 'minecraft:gun' referenced from: mugging_villagers_mod:gun#inventory: java.io.filenotfoundexception: mine",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-8] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' ref",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-52/warn]: unable to load model: 'minecraft:harbingers_wrath' referenced from: traveloptics:item/weapon/harbingers_wrath_model: java.io.filenotfound",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-11/warn]: unable to load model: 'vindrive:pursuer_spawn_egg#inventory' referenced from: vindrive:pursuer_spawn_egg#inventory: java.io.filenotfounde",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-12/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'thebrokenscript:item/void_liquid_bucket' referenced from: theb",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-9/warn]: unable to load model: 'minecraft:gun' referenced from: mugging_villagers_mod:gun#inventory: java.io.filenotfoundexception: minec",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'jeg:special/gun/hollenfire_mk2' referenced from: jeg:special/gun/hollenfire_mk2: java.io.filenotfoundexce",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load coffeework:textures/model/coffee/texture1.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-2/warn]: unable to load model: 'minecraft:harbingers_wrath' referenced from: traveloptics:item/weapon/harbingers_wrath_model: java.io.filenotfounde",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'avaritia:infinity_chest2#inventory' referenced from: avaritia:infinity_chest2#inventory: java.io.filenotf",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'decorative_blocks:blockstate_copy_item#inventory' referenced from: decorative_blocks:blockstate_copy_item",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[cullthread/warn]: unable to load model: 'minecraft:medical_i' referenced from: apocalypsenow:medical_storage#facing=east,waterlogged=false: java.io.filenotfoun",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-12/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mekanism_extras:block/factory/front_led/active/elite' referenc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn]: unable to load model: 'jujutsucrafts:custom/naginata_fur' referenced from: jujutsucrafts:naginata_fur#inventory: java.io.filenot",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:glove_bt' referenced from: apocalypsenow:reinforced_blue_boxing_gloves#inventory: java.io.filenotfoundexc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #1/warn]: unable to load model: 'minecraft:iron_shelf_dois' referenced from: apocalypsenow:metal_shelvels_two#facing=west,waterlogge",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'gtceu:block/machine/template/generator_machine' refer",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #9] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'minecraft:medical_i' referenced from: apocalypse",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-9/warn]: missing textures in model the_cosmic_spokespersons:error_scanner#inventory:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mekanism_extras:block/factory/front_led/active/elite'",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:citrine_candle' referenced from: unusualend:citrine_candle#inventory: com.google.common.cache.cacheloader",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-65/warn]: unable to load model: 'reminia:nature/mt_crystalline_4#inventory' referenced from: reminia:nature/mt_crystalline_4#inventory: java.io.fil",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'minecraft:reachingmarula' referenced from: endlessbiomes:reaching_marula#: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-36/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:item/blowgun: java.io.filenotfoun",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-7/warn]: unable to load model: 'create:block/large_water_wheel/block' referenced from: create:block/large_water_wheel/block: java.io.filenotfoundex",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:block' referenced from: powah:energy_cell_starter#inventory: com.google.common.cache.cacheloader$invalidc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'gd656killicon:example_block#inventory' referenced from: gd656killicon:example_block#inventory: java.io.fi",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:grudbone' referenced from: born_in_chaos_v1:gnawed_bones#inventory: java.io.filenotfoundexception: minecr",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-17] [net.minecraft.class_1088/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-addition",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:barreiradeespinho' referenced from: apocalypsenow:spike_barrier#facing=east,waterlogged=false:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-4] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'minecraft:harbingers_wrath' referenced from: traveloptics",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-13/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: jav",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'minecraft:barricadec' referenced from: apocalypsenow:constructio",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #9/warn]: unable to load model: 'minecraft:militarc' referenced from: apocalypsenow:military_communication_radio#facing=west,waterlo",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-56/warn]: unable to load model: 'endofdays:group_item#inventory' referenced from: endofdays:group_item#inventory: java.io.filenotfoundexc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #0/warn]: unable to load model: 'minecraft:tool' referenced from: apocalypsenow:mechanics_tool_chest#facing=west,waterlogged=false: ",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[render thread/warn]: failed to parse an identifier in item.properties for the key item.63: state properties are currently not supported: calibrated_sculk_senso",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-13/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: java.io",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-7/warn]: unable to load model: 'draconicevolution:block/structure_block' referenced from: draconicevolution:structure_block#inventory: ja",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn]: unable to load model: 'minecraft:gun' referenced from: mugging_villagers_mod:gun#inventory: java.io.filenotfoundexception: minec",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inve",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-9/warn]: unable to load model: 'ars_nouveau:portal#inventory' referenced from: ars_nouveau:portal#inventory: java.io.filenotfoundexception: ars_nou",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:iron_shelf' referenced from: apocalypsenow:metalshelvesone#facing=south,waterlogged=false: java.io.fileno",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'legendarymonuments:hoopa_ring' referenced from: legen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-17] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' re",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-6/error]: using missing texture, unable to load tinkersinnovation:fluid/molten_hemolymph/flowing",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:iron_shelf_dois' referenced from: apocalypsenow:metal_shelvels_two#facing=east,waterlogged=false: java.io",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-2/warn]: unable to load model: 'supplementaries:block/hanging_flower_pot_rope' referenced from: supplementaries:block/hanging_flower_pot_rope: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-4/warn]: unable to load model: 'ftrailandtales_delight:block/pottery_cooking_pot_tray' referenced from: ftrailandtales_delight:block/pottery_cookin",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'farmersdelight:block/tomatoes_vine_stage3' referenced from: farmersdelight:block/tomatoes_vine_stage3: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-30/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:block/fall_pottery_pattern_north' referenc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'minecraft:executionersgreatax' referenced from: born_in_chaos_v1:custom/executionersgreatax: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #0/warn]: unable to load model: 'minecraft:iron_shelf_dois' referenced from: apocalypsenow:metal_shelvels_two#facing=west,waterlogge",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-18/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #8/warn]: unable to load model: 'minecraft:iron_shelf_cinco' referenced from: apocalypsenow:metalshelvesfive#facing=north,waterlogge",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mekanism_extras:block/factory/front_led/active/elite'",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-7/warn]: unable to load model: 'spb-revamped:double_sided_shelf#inventory' referenced from: spb-revamped:double_sided_shelf#inventory: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:mcpatcher/ctm/stained_glass/stained_glass_colored/red_stained_glass/47.png, java.io.filen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-13/warn]: unable to load model: 'minecraft:executionersgreatax' referenced from: born_in_chaos_v1:custom/executionersgreatax: java.io.fil",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-5] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' ref",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:katanafire' referenced from: apocalypsenow:fire_module_katana#inventory: java.io.filenotfoundexception: m",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-34/warn]: unable to load model: 'relics:item/horse_flute_broken' referenced from: relics:item/horse_flute_2d: java.io.filenotfoundexcepti",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-14/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:compass_29' referenced from: minecraft:compass_29: j",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/error]: using missing texture, unable to load kamen_rider_black_rx:particle/laser : java.io.filenotfoundexception: kamen_rider_black_rx",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:spirit_mask' referenced from: unusualend:spirit_smile_helmet#inventory: com.google.common.cache.cacheload",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'displaydelight:block/mnd_plated_deviled_egg_2' refere",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-8/warn]: unable to load model: 'minecraft:executionersgreatax' referenced from: born_in_chaos_v1:custom/executionersgreatax: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-18/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'deep_aether:item/sentry_alarm' referenced from: deep",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-44/warn]: unable to load model: 'slashblade:slashblade_wood#inventory' referenced from: slashblade:slashblade_wood#inventory: java.io.filenotfounde",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-6/warn]: unable to load model: 'minecraft:track_arrow' referenced from: cobblenav:item/track_arrow: java.io.filenotfoundexception: minecraft:models",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:balisticoescudo' referenced from: apocalypsenow:ballistic_shield#inventory: java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'gaze:item/saber_umbral' referenced from: gaze:item/spirit_saber",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-11/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mod",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'minecraft:electric_fist' referenced from: survival_instinct:electric_fist#inventory: java.io.filenotfound",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/block/lava_flow.png : java.io.filenotfoundexception: minecraft:textures/block/la",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-12/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mod",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'ultraman_mod:item/circle_arms_block' referenced from: ultraman_",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-19/warn]: unable to load model: 'litematicatool:the_stick#inventory' referenced from: litematicatool:the_stick#inventory: java.io.filenotfoundexcep",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #4/warn]: unable to load model: 'minecraft:glass_panel' referenced from: piglet_structures:glass_panel#facing=up,waterlogged=false: ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-9/warn]: unable to load model: 'jrftl:prepared_flesh' referenced from: jrftl:prepared_flesh: java.io.filenotfoundexception: jrftl:models/prepared_f",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-4] [net.minecraft.class_1088/warn]: unable to load model: 'items_displayed:emerald#inventory' referenced from: items_displayed:emerald#in",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:longinus' referenced from: spears_of_longinus:trident_true_longinus#inventory: java.io.filenotfoundexcept",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #5/warn]: unable to load model: 'minecraft:tv' referenced from: apocalypsenow:broken_tv#facing=south: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #0/warn]: unable to load model: 'minecraft:gascanister' referenced from: apocalypsenow:gas_canister#facing=north: java.io.filenotfou",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-13/warn]: unable to load model: 'beyonddimensions:test_item_generate#inventory' referenced from: beyonddimensions:test_item_generate#inventory: jav",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-4/warn]: unable to load model: 'minecraft:lime_dye#inventory' referenced from: minecraft:lime_dye#inventory: java.io.filenotfoundexception: minecra",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-reload-1/warn] [minecraft/modelbakery]: unable to load model: 'cbc_at:block/autocannon/unbored_bronze_assembled_autocannon_muzzle_brake' referenced ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-37/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-11/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mekanism_extras:block/factory/front_led/active/elite' referenc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'pirates:test#inventory' referenced from: pirates:test#inventory: java.io.filenotfoundexception: pirates:m",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-9/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inve",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-30/warn]: unable to load model: 'nyfsquiver:back/quiver_noarrows' referenced from: nyfsquiver:item/quiver: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-31/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'createthrusters:block/advanced_controller/button_8' referenced",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-11/warn]: unable to load model: 'minecraft:block/torch_wall' referenced from: minecraft:redstone_wall_torch#facing=north,lit=true: java.i",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-reload-3/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'silentgear:item/trident_icon' referenced from: silentgear",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load deeperdepths:textures/items/echo_shard.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:beartrap' referenced from: apocalypsenow:beartrapneutral#inventory: java.io.filenotfoundexception: minecr",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-5/warn]: unable to load model: 'sa_decor:fake_hands#inventory' referenced from: sa_decor:fake_hands#inventory: java.io.filenotfoundexception: sa_de",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'irons_spellbooks:item/template_open_spell_book_model' referenced from: irons_spellbooks:item/template_ope",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:largeshelves' referenced from: apocalypsenow:large_shelves_fill#inventory: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn]: unable to load model: 'slashblade:eproudsoul' referenced from: slashblade_fabric_addons:item/yakumoblade/slashblade: java.io.fil",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-4/warn]: unable to load model: 'minecraft:block/door_bottom' referenced from: minecraft:crimson_door#facing=north,half=upper,hinge=left,o",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'justdirethings:item/pocket_blazegold_generator_active' referenc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-25] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' re",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-9/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'refinedstorage:hollow_cover#inventory' referenced from: refined",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-7/warn]: unable to load model: 'sa_decor:fake_hands#inventory' referenced from: sa_decor:fake_hands#inventory: java.io.filenotfoundexception: sa_de",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-19] [net.minecraft.class_1088/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:item/b",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-main-13/warn]: missing textures in model the_cosmic_spokespersons:error_scanner#inventory:",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[chunk render task executor #3/warn]: unable to load model: 'minecraft:block/kitchen_station' referenced from: refinedcooking:kitchen_station#connected=true,fac",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-5/warn]: unable to load model: 'vindrive:pursuer_spawn_egg#inventory' referenced from: vindrive:pursuer_spawn_egg#inventory: java.io.filenotfoundex",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'iss_magicfromtheeast:item/scroll_dune' referenced fro",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn]: unable to load model: 'spb-revamped:double_sided_shelf#inventory' referenced from: spb-revamped:double_sided_shelf#inventory: ja",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread] [net.minecraft.client.renderer.texture.texturemap/error]: using missing texture, unable to load minecraft:textures/blocks/spruce_counter_top.png",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-15/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:item/blowgun: java.io.filenotfoun",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-5/warn] [minecraft/modelbakery]: unable to load model: 'dndesires:block/magenta_propeller' referenced from: dndesires:block/magenta_propeller: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-10/warn] [minecraft/modelbakery]: unable to load model: 'kaleidoscope_orchard:item/cantaloupe_slice' referenced from: kaleidoscope_orchard:item/can",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'ars_nouveau:item/planarium_projector' referenced from: ars_nouv",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-28] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' re",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn]: unable to load model: 'moonstone:alchemy_pot#inventory' referenced from: moonstone:alchemy_pot#inventory: java.io.filenotfoundex",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn] [minecraft/modelbakery]: unable to load model: 'displaydelight:block/mnd_plated_deviled_egg_2' referenced from: displaydelight:it",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-14/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'forbidden_arcanus:item/reinforced_deorum_pickaxe' re",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-7/warn]: unable to load model: 'smfs:xinkai_ghost#inventory' referenced from: smfs:xinkai_ghost#inventory: java.io.filenotfoundexception: smfs:mode",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:ammo' referenced from: apocalypsenow:magazine_boxes#facing=west: java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:block_defualt_model' referenced from: palegarden:pale_moss_carpet#inventory: com.google.common.cache.cach",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-13/warn]: unable to load model: 'minecraft:track_arrow' referenced from: cobblenav:item/track_arrow: java.io.filenotfoundexception: minecraft:model",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-15/warn]: unable to load model: 'irons_spellbooks:item/template_open_spell_book_model' referenced from: irons_spellbooks:item/template_op",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/blocks/rail.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-14/warn]: unable to load model: 'litematicatool:the_stick#inventory' referenced from: litematicatool:the_stick#inventory: java.io.filenotfoundexcep",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-20/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mysticalagriculture:item/vibranium_seeds' referenced",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/items/missing_icon_item_4099_crystalbow_pulling_1.png, java.io.filenotfoundexcep",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mcwwindows:block/gui/stripped_warped_cn_window_single",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'legendarymonuments:hoopa_ring' referenced from: legen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-5/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'legendarymonuments:hoopa_ring' referenced from: legen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:vententrance' referenced from: apocalypsenow:vent_entrance#inventory: java.io.filenotfoundexception: mine",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-4/warn]: unable to load model: 'relics:item/horse_flute_broken' referenced from: relics:item/horse_flute_2d: java.io.filenotfoundexceptio",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-21/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'schoolnext:custom/tallironfence' referenced from: school:highs",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:ironlocker' referenced from: apocalypsenow:iron_locker#facing=south,waterlogged=false: java.io",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-5/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-13/warn]: unable to load model: 'simpleframes:non_json_framed_block#inventory' referenced from: simpleframes:non_json_framed_block#inventory: java.",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[fastchunkgen worker #3/warn]: unable to load model: 'minecraft:barrier' referenced from: apocalypsenow:concrete_barrier#facing=east,waterlogged=false: java.io.",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:iron_shelf_dois' referenced from: apocalypsenow:metal_shelvels_two#facing=south,waterlogged=false: java.i",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-5/error]: using missing texture, unable to load supplementaries:entity/flags/biomancy/mascot_base",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-12/warn]: unable to load model: 'pixelmon:christmas_ball#inventory' referenced from: pixelmon:christmas_ball#inventory: java.io.filenotfoundexcepti",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:trash_can_1' referenced from: apocalypsenow:trashcan_1#facing=north,waterlogged=false: java.io",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:sodamachine' referenced from: apocalypsenow:coke_vending_machine#facing=south,waterlogged=fals",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "<log4j:message><![cdata[unable to load model: 'slashblade:slashblade#inventory' referenced from: slashblade:slashblade#inventory: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-18/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'createthrusters:block/advanced_controller/button_8' ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:market' referenced from: apocalypsenow:market_shelves#inventory: java.io.filenotfoundexception: minecraft",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/blocks/oak.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/textures/atlas/blocks.png.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[fastchunkgen worker #5/warn]: unable to load model: 'minecraft:largeshelves' referenced from: apocalypsenow:large_shelves_fill#facing=south,waterlogged=false: ",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[client thread/error] [texture errors]: 144 missing textures and 0 broken textures were found. change tweaksconfig.hidetextureerrors in the hodgepodge config fo",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn]: unable to load model: 'spb-revamped:double_sided_shelf#inventory' referenced from: spb-revamped:double_sided_shelf#inventory: ja",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-6/warn]: unable to load model: 'reminia:nature/mt_crystalline_4#inventory' referenced from: reminia:nature/mt_crystalline_4#inventory: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load db:textures/items/invisible.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:pneu' referenced from: apocalypsenow:pile_of_tires#facing=north,waterlogged=false: java.io.fil",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-7/warn]: unable to load model: 'refinedstorage:hollow_cover#inventory' referenced from: refinedstorage:hollow_cover#inventory: java.io.fi",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-8/error]: using missing texture, unable to load supplementaries:entity/flags/greekfantasy_spider : java.io.filenotfoundexception: supplem",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'justdirethings:item/pocket_eclipse_alloy_generator_active' refe",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:bench_generic' referenced from: cozy_home:oak_bench#inventory: com.google.common.cache.cacheloader$invali",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/warn]: unable to load model: 'endofdays:group_item#inventory' referenced from: endofdays:group_item#inventory: java.io.filenotfoundexce",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-26/warn]: unable to load model: 'minecraft:musketeerrapier' referenced from: warriorsofpastepoch:custom/musketeerrapier: java.io.filenotfoundexcept",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[chunk render task executor #7/warn]: unable to load model: 'minecraft:chorus_cane_flower' referenced from: unusualend:chorus_cane_flower#face=floor,facing=west",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-3/warn]: unable to load model: 'moonstone:alchemy_pot#inventory' referenced from: moonstone:alchemy_pot#inventory: java.io.filenotfoundex",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #0/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:ironladder' referenced from: apocalyp",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-12/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inv",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:block' referenced from: powah:item/energy_cell_spirit",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-23/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inv",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mysticalagriculture:item/vibranium_seeds' referenced ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-24/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inv",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mekanism_extras:block/factory/front_led/active/elite' reference",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load minecraft:textures/crystal.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-37/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:item/blowgun: java.io.filenotfoun",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-27/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-10/warn]: unable to load model: 'relics:item/horse_flute_broken' referenced from: relics:item/horse_flute_2d: java.io.filenotfoundexcepti",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-4/warn]: unable to load model: 'samurai_dynasty:item/handheld' referenced from: samurai_dynasty:oni_mask#inventory: java.io.filenotfounde",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-14/warn]: unable to load model: 'minecraft:dyvorant_head' referenced from: minecraft:stick#inventory: java.io.filenotfoundexception: minecraft:mode",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-15/warn]: unable to load model: 'beyonddimensions:test_item_generate#inventory' referenced from: beyonddimensions:test_item_generate#inve",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2/error]: using missing texture, unable to load supplementaries:entity/flags/immersiveengineering_hammer : java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:corpse' referenced from: apocalypsenow:corpsecloth#facing=west: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-main-8/error]: using missing texture, unable to load tensuramoreskills:particle/particle/cleave",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load forge:textures/default-block.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #9/warn]: unable to load model: 'minecraft:bear_trap_off' referenced from: infectious:bear_trap_open#: java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-18/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'electroenergetics:block/duplex_wire_segment' referen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-14/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' referenced from: flammpfeil_slashblade:slashblade#inv",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-14/warn]: unable to load model: 'xiaoxuesjz:custom/baoxian' referenced from: xiaoxuesjz:test#: java.io.filenotfoundexception: xiaoxuesjz:",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-8/error]: using missing texture, unable to load tinkersinnovation:fluid/molten_hemolymph/flowing",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-1/warn]: unable to load model: 'minecraft:track_arrow' referenced from: cobblenav:item/track_arrow: java.io.filenotfoundexception: minecraft:models",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:militarc' referenced from: apocalypsenow:military_communication_radio#facing=south,waterlogged",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:radioold' referenced from: apocalypsenow:brokenoldradio#inventory: java.io.filenotfoundexception: minecra",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-10/warn]: unable to load model: 'vindrive:pursuer_spawn_egg#inventory' referenced from: vindrive:pursuer_spawn_egg#inventory: java.io.filenotfounde",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-2] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'minecraft:electric_fist' referenced from: survival_ins",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #2/warn]: unable to load model: 'minecraft:ice' referenced from: apocalypsenow:ice#facing=north,waterlogged=false: java.io.filenotfo",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-12/warn]: unable to load model: 'supplementaries:block/hanging_flower_pot_rope' referenced from: supplementaries:block/hanging_flower_pot_rope: jav",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:trash_bag' referenced from: apocalypsenow:trashbag#inventory: java.io.filenotfoundexception: minecraft:mo",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-13/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mysticalagriculture:item/vibranium_seeds' referenced",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-6/warn] [minecraft/modelmanager]: missing textures in model sellingbin:error#inventory:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-32/warn]: unable to load model: 'minecraft:air' referenced from: papercraft_magic_decoration:blaze_whiskey#count=0,facing=north,waterlogg",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-12/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: jav",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-15/warn]: unable to load model: 'minecraft:barrier' referenced from: apocalypsenow:concrete_barrier#facing=east,waterlogged=false: java.io.filenotf",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-9/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'mysticalagriculture:item/vibranium_seeds' referenced ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-0/warn]: unable to load model: 'minecraft:block/torch_wall' referenced from: minecraft:redstone_wall_torch#facing=north,lit=true: java.io",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:padeneve' referenced from: apocalypsenow:snow_shovel#inventory: java.io.filenotfoundexception: minecraft:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:wash' referenced from: apocalypsenow:washing_machine#facing=west: java.io.filenotfoundexceptio",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-18/warn]: unable to load model: 'pirates:test#inventory' referenced from: pirates:test#inventory: java.io.filenotfoundexception: pirates:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-7/warn]: unable to load model: 'relics:item/horse_flute_broken' referenced from: relics:item/horse_flute_2d: java.io.filenotfoundexceptio",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-5/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'pixelmon:item/cyan_floor_gym_sign' referenced from: pixelmon:it",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:ironsafe' referenced from: apocalypsenow:safe#inventory: java.io.filenotfoundexception: minecraft:models/",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-reload-22/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'delightful:debug_source_berry_pie#inventory' referenced ",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-12/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-16/warn]: unable to load model: 'sdmshoprework:custom_icon#inventory' referenced from: sdmshoprework:custom_icon#inventory: java.io.filenotfoundexc",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[render thread] [iris/warn]: failed to parse an identifier in item.properties for the key item.63: state properties are currently not supported: calibrated_scul",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'electroenergetics:block/duplex_wire_segment' referenc",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #1/warn]: unable to load model: 'minecraft:radioold' referenced from: apocalypsenow:brokenoldradio#facing=south: java.io.filenotfoun",
+          "count": 1
+        },
+        {
+          "cls": "com.google.common.cache.CacheLoader$InvalidCacheLoadException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:desk_single' referenced from: cozy_home:spruce_desk#inventory: com.google.common.cache.cacheloader$invali",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[dh-render loader thread /warn]: unable to load model: 'minecraft:barricadec' referenced from: apocalypsenow:construction_barricade#facing=north: java.io.fileno",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #2/warn]: unable to load model: 'minecraft:ironsafe' referenced from: apocalypsenow:safe#facing=east: java.io.filenotfoundexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #3/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:block' referenced from: powah:block/e",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-10/warn]: unable to load model: 'minecraft:stephano' referenced from: boh:stephano#inventory: java.io.filenotfoundexception: minecraft:models/steph",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-14/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mod",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-18] [net.minecraft.client.resources.model.modelbakery/warn]: unable to load model: 'flammpfeil.slashblade:lc1122/obj/item/model/named/blade_obj' re",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'minecraft:super_gun' referenced from: thip:super_gun#inventory: java.io.filenotfoundexception: minecraft:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-2/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[client thread/error]: using missing texture, unable to load fnafroblocks:textures/blocks/wall1.png, java.io.filenotfoundexception",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'kaleidoscope_nether:item/blowgun_pulling_1' referenced from: kaleidoscope_nether:blowgun#inventory: java.",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'minecraft:hammer' referenced from: stalwart_dungeons:iron_hammer#inventory: java.io.filenotfoundexception: minecraf",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-6/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'legendarymonuments:hoopa_ring' referenced from: legen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-5/warn]: unable to load model: 'items_displayed:item/disc_fragment_5' referenced from: items_displayed:item/disc_fragment_5: java.io.file",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[render thread/warn]: unable to load model: 'incendium:item/sacrifice' referenced from: minecraft:netherite_sword#inventory: java.io.filenotfoundexception: ince",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-main-3/warn]: unable to load model: 'minecraft:item/golden_leggings_iron_darker_trim' referenced from: minecraft:item/golden_leggings: java.io.filenotfo",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "[worker-resourcereload-10/error]: using missing texture, unable to load supplementaries:entity/flags/runelic/runelic_x",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "#-12-05 14:56:49 [严重] [minecraft-client] using missing texture, unable to load: forestry:textures/items/misc/liquid.png",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[server-worker-7/error]: using missing texture, unable to load minecraft:textures/block/dark_prismarine_slab.png : java.io.filenotfoundexception: minecraft:text",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[lightspeed-startup-1/warn]: unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom/guduo: java.io.filenotfoundexception: minecraft:mode",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-7/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner: java",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[chunk render task executor #1/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'minecraft:block/trapdoor3d_bottom_flip' referen",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-17/warn]: unable to load model: 'wathe:item/defense_vial' referenced from: wathe:item/defense_vial: java.io.filenotfoundexception: wathe:",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-9/warn] [net.minecraft.client.resources.model.modelbakery/]: unable to load model: 'waterframes:block/frame' referenced from: piq_fc_arca",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-1/warn]: unable to load model: 'smfsmir:photo#inventory' referenced from: smfsmir:photo#inventory: java.io.filenotfoundexception: smfsmir",
+          "count": 1
+        },
+        {
+          "cls": "java.io.FileNotFoundException",
+          "msg": "[worker-resourcereload-10/warn] [minecraft/modelbakery]: unable to load model: 'silentgear:item/trident_icon' referenced from: silentgear:item/trident_icon: jav",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "article": "unsupported-operation",
+      "title": "不支持的操作（UnsupportedOperationException）",
+      "category": "crash",
+      "count": 277,
+      "url": "/error-kb/unsupported-operation",
+      "fingerprints": [
+        "caused by: java.lang.unsupportedoperationexception: not implemented",
+        "java.lang.unsupportedoperationexception: null",
+        "java.lang.unsupportedoperationexception: attempted to retrieve active rendering plug-in before one was registered."
+      ],
+      "aliases": [
+        "java.lang.unsupportedoperationexception: payload ftbultimine:key_pressed_packet may not be sent to the server!",
+        "java.lang.unsupportedoperationexception: no bounds for empty shape.",
+        "java.lang.unsupportedoperationexception: payload railways:c2s may not be sent to the server!",
+        "java.lang.unsupportedoperationexception: payload max_armory:player_variables_sync may not be sent to the client!",
+        "java.lang.unsupportedoperationexception: cannot request modeldata refresh outside the owning thread: thread[#1,render thread,10,main]"
+      ],
+      "keywords": [
+        "UnsupportedOperationException",
+        "Not implemented",
+        "payload"
+      ],
+      "exceptionClasses": [
+        "UnsupportedOperationException",
+        "UncheckedExecutionException",
+        "RuntimeException",
+        "ExceptionInInitializerError"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception: not implemented",
+          "count": 176
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: null",
+          "count": 29
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: attempted to retrieve active rendering plug-in before one was registered.",
+          "count": 16
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload ftbultimine:key_pressed_packet may not be sent to the server!",
+          "count": 8
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: no bounds for empty shape.",
+          "count": 5
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload railways:c2s may not be sent to the server!",
+          "count": 4
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload max_armory:player_variables_sync may not be sent to the client!",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: cannot request modeldata refresh outside the owning thread: thread[#1,render thread,10,main]",
+          "count": 3
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception: in order to use expressions, mixin config 'debugify.mixins.json' needs to declare a \"minmixinextrasversion\" ",
+          "count": 2
+        },
+        {
+          "cls": "com.google.common.util.concurrent.UncheckedExecutionException",
+          "msg": "com.google.common.util.concurrent.uncheckedexecutionexception: java.lang.unsupportedoperationexception: universalmeshemitter only supports putbulkdata!",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "exception in thread \"crash-report\" java.lang.unsupportedoperationexception: the browse action is not supported on the current platform!",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: cannot change blocks in nonexistent plot holder",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception",
+          "count": 2
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: ftf runtime biome sources are serialized through their acquisition graph",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: ingredient can't contain air",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.RuntimeException",
+          "msg": "java.lang.runtimeexception: java.lang.unsupportedoperationexception: payload worldedit:cui may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: server sided data only!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: renderpearl cannot represent shader-pack format rgba2",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload beyond_gacha_c:open_contracts_c2s may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "[godmode] failed to transform net/minecraft/world/entity/entity: java.lang.unsupportedoperationexception: nestmember requires asm7",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload distant_horizons:msg may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload distant_horizons:message may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: no frapi blend mapping for layer: rendertype[tripwire:compositestate[[texture[optional[minecraft:textures/atlas/blocks.",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.ExceptionInInitializerError",
+          "msg": "caused by: java.lang.exceptionininitializererror: exception java.lang.unsupportedoperationexception: platform does not support native linker [in thread \"render ",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload reactions:manual_eye_c2s may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: attempted to call event#setcanceled() on a non-cancelable event of type: net.minecraftforge.event.entity.living.livinge",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload openpartiesandclaims:main may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: payload observable:channel-c2s may not be sent to the server!",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: attempted to call event#setcanceled() on a non-cancelable event of type: net.minecraftforge.event.entity.player.playeri",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception: a mod tried to access the state neighbor table directly. please report this at https://github.com/malte0811/",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception:",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception: binary xml file line #30: you must supply a layout_width attribute.",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: failed to get registry access: level was null",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "caused by: java.lang.unsupportedoperationexception: ingredients can't be empty",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: late invocations of mob#setspawncancelled are not permitted.",
+          "count": 1
+        },
+        {
+          "cls": "java.lang.UnsupportedOperationException",
+          "msg": "java.lang.unsupportedoperationexception: attempted to call event#setcanceled() on a non-cancelable event of type: net.minecraftforge.client.event.screenevent.mo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "article": "gpu-out-of-memory",
+      "title": "GPU 显存不足（GpuOutOfMemoryException）",
+      "category": "vulkan",
+      "count": 64,
+      "url": "/error-kb/gpu-out-of-memory",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.arenaaggregator$$lambd",
+        "java.util.concurrent.completionexception: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 2048x2048 for minecraft:textu",
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambda/ <hex> @3"
+      ],
+      "aliases": [
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 192 <hex> for bbs texture",
+        "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.arenaaggreg",
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambda/ <hex> @5",
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for com.mojang.blaze3d.vertex.ubergpubuffer$ubergpubufferheap$$lambda/",
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of 160 for net.minecraft.client.renderer.mappableringbuffer$$lambda/ <hex> "
+      ],
+      "keywords": [
+        "GpuOutOfMemoryException",
+        "could not allocate buffer",
+        "GPU"
+      ],
+      "exceptionClasses": [
+        "GpuOutOfMemoryException",
+        "CompletionException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.arenaaggregator$$lambd",
+          "count": 37
+        },
+        {
+          "cls": "java.util.concurrent.CompletionException",
+          "msg": "java.util.concurrent.completionexception: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 2048x2048 for minecraft:textu",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambda/ <hex> @3",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 192 <hex> for bbs texture",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.arenaaggreg",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambda/ <hex> @5",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for com.mojang.blaze3d.vertex.ubergpubuffer$ubergpubufferheap$$lambda/",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of 160 for net.minecraft.client.renderer.mappableringbuffer$$lambda/ <hex> ",
+          "count": 2
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 256 <hex> for main / depth",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.blaze3d.GpuOutOfMemoryException",
+          "msg": "com.mojang.blaze3d.gpuoutofmemoryexception: could not allocate buffer of 48 for com.mojang.blaze3d.vertex.vertexformat$$lambda/ <hex> @78fba350",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 2048x2048 for shadow map",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of 48 for net.minecraft.client.renderer.globalsettingsuniform$$lambda/ <hex",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for com.mojang.blaze3d.vertex.ubergpubuffer$ubergpubufferhe",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of 320 for net.minecraft.client.renderer.mappableringbuffer$$lam",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.blaze3d.GpuOutOfMemoryException",
+          "msg": "com.mojang.blaze3d.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.glbufferarena$$lambda/ <hex> @16ba075",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambda/ <hex> @7",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 192 <hex> for bbs texture",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.blaze3d.GpuOutOfMemoryException",
+          "msg": "com.mojang.blaze3d.gpuoutofmemoryexception: could not allocate buffer of # for net.caffeinemc.mods.sodium.client.gpu.arena.arenaaggregator$$lambda/ <hex> @161e1",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for net.minecraft.client.renderer.stagedvertexbuffer$$lambd",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.blaze3d.GpuOutOfMemoryException",
+          "msg": "com.mojang.blaze3d.gpuoutofmemoryexception: could not allocate buffer of # for com.mojang.blaze3d.vertex.vertexformat$$lambda/ <hex> @1842375d",
+          "count": 1
+        },
+        {
+          "cls": "com.mojang.renderpearl.api.device.GpuOutOfMemoryException",
+          "msg": "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer of # for dev.diorama.render.gpu.blazebakebackend$$lambda/ <hex> @d76a983",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "article": "illegal-state-config-not-loaded",
+      "title": "配置未加载就读取（Cannot get config value before config is loaded）",
+      "category": "crash",
+      "count": 198,
+      "url": "/error-kb/illegal-state-config-not-loaded",
+      "fingerprints": [
+        "java.lang.illegalstateexception: cannot get config value before config is loaded."
+      ],
+      "aliases": [],
+      "keywords": [
+        "Cannot get config value before config is loaded",
+        "config"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "java.lang.IllegalStateException",
+          "msg": "java.lang.illegalstateexception: cannot get config value before config is loaded.",
+          "count": 198
+        }
+      ]
+    },
+    {
+      "article": "illegal-state-multiple-servers",
+      "title": "重复启动服务器（Multiple servers running at once）",
+      "category": "crash",
+      "count": 106,
+      "url": "/error-kb/illegal-state-multiple-servers",
+      "fingerprints": [
+        "java.lang.illegalstateexception: multiple servers running at once is not supported!"
+      ],
+      "aliases": [],
+      "keywords": [
+        "Multiple servers running at once",
+        "server"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "java.lang.IllegalStateException",
+          "msg": "java.lang.illegalstateexception: multiple servers running at once is not supported!",
+          "count": 106
+        }
+      ]
+    },
+    {
+      "article": "classnotfound-bootstraplauncher",
+      "title": "Forge 启动器类缺失（BootstrapLauncher ClassNotFound）",
+      "category": "file",
+      "count": 418,
+      "url": "/error-kb/classnotfound-bootstraplauncher",
+      "fingerprints": [
+        "java.lang.classnotfoundexception: cpw.mods.bootstraplauncher.bootstraplauncher",
+        "exception in thread \"main\" java.lang.illegalaccessexception: class com.modrinth.theseus.minecraftlaunch cannot access class cpw.mods.bootstraplauncher.bootstrap",
+        "caused by: java.lang.module.findexception: module cpw.mods.securejarhandler not found, required by cpw.mods.bootstraplauncher"
+      ],
+      "aliases": [],
+      "keywords": [
+        "BootstrapLauncher",
+        "ClassNotFoundException",
+        "Forge"
+      ],
+      "exceptionClasses": [
+        "ClassNotFoundException",
+        "IllegalAccessException",
+        "FindException"
+      ],
+      "targets": [],
+      "features": [
+        {
+          "cls": "java.lang.ClassNotFoundException",
+          "msg": "java.lang.classnotfoundexception: cpw.mods.bootstraplauncher.bootstraplauncher",
+          "count": 409
+        },
+        {
+          "cls": "java.lang.IllegalAccessException",
+          "msg": "exception in thread \"main\" java.lang.illegalaccessexception: class com.modrinth.theseus.minecraftlaunch cannot access class cpw.mods.bootstraplauncher.bootstrap",
+          "count": 5
+        },
+        {
+          "cls": "java.lang.module.FindException",
+          "msg": "caused by: java.lang.module.findexception: module cpw.mods.securejarhandler not found, required by cpw.mods.bootstraplauncher",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "article": "jvm-instrument-assert",
+      "title": "JVM Instrument 断言失败（!errorOutstanding）",
+      "category": "java",
+      "count": 103,
+      "url": "/error-kb/jvm-instrument-assert",
+      "fingerprints": [
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaagentmainmethod at <path> lin",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaagentmainmethod at src/java.i",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string at s\\src\\java.instrument\\share\\native\\libinstrument\\jpl"
+      ],
+      "aliases": [
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string at <path> line: 830",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message find class on instrumentationimpl failed at <path> line: 494",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message find class on instrumentationimpl failed at s\\src\\java.instrument\\share\\native\\l",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message transform method call failed at s\\src\\java.instrument\\share\\native\\libinstrument",
+        "exception in thread \"main\" *** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaag"
+      ],
+      "keywords": [
+        "instrument ASSERTION FAILED",
+        "errorOutstanding",
+        "javaagent"
+      ],
+      "exceptionClasses": [],
+      "targets": [],
+      "features": [
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaagentmainmethod at <path> lin",
+          "count": 85
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaagentmainmethod at src/java.i",
+          "count": 7
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string at s\\src\\java.instrument\\share\\native\\libinstrument\\jpl",
+          "count": 3
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string at <path> line: 830",
+          "count": 2
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message find class on instrumentationimpl failed at <path> line: 494",
+          "count": 2
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message find class on instrumentationimpl failed at s\\src\\java.instrument\\share\\native\\l",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message transform method call failed at s\\src\\java.instrument\\share\\native\\libinstrument",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "exception in thread \"main\" *** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message outstanding error when calling method in invokejavaag",
+          "count": 1
+        },
+        {
+          "cls": "",
+          "msg": "exception in thread \"httpclient-4-selectormanager\" *** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string at s",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

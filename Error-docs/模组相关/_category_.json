@@ -1,0 +1,8 @@
+{
+  "label": "模组相关",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "缺少前置、模组不兼容、Mixin 注入失败——整合包启动崩掉的重灾区。"
+  }
+}

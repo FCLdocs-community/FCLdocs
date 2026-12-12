@@ -1,0 +1,1516 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "json-error",
+      "title": "资源包 / 配置 JSON 解析错误",
+      "category": "json-error",
+      "url": "/error-kb/json-error",
+      "fingerprints": [
+        "com.google.gson.jsonsyntaxexception: unknown type 'alternative'",
+        "com.google.gson.jsonparseexception: 雪婆婆 is not valid resource location",
+        "com.google.gson.jsonparseexception: there is no corresponding data file"
+      ],
+      "aliases": [
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: com.google.gson.jsonsyntaxexception: expected a com.google.gson.jsonobject but was com.google.gson.jsonprimitive; at path $",
+        "[render thread/warn] [net.minecraft.client.resources.language.clientlanguage/]: skipped language file: isometric-renders:lang/zh_cn.json (com.google.gson.jsonsyntaxexception: expected gui.isometric-re",
+        "com.google.gson.jsonparseexception: for llibrary bug not putting particle into textures set is not valid resource location",
+        "com.google.gson.jsonparseexception: pack declares support for version newer than 64, but is missing mandatory fields min_format and max_format",
+        "[render thread/warn]: skipped language file: mythicmetals:lang/zh_cn.json (com.google.gson.jsonsyntaxexception: expected tooltip.mythril_drill.refuel to be a string, was an array ([{\"t...\"}]))",
+        "com.google.gson.jsonparseexception: 雪婆婆 is not valid resource location"
+      ],
+      "keywords": [
+        "JsonSyntaxException",
+        "JsonParseException",
+        "pack.mcmeta"
+      ],
+      "exceptionClasses": [
+        "JsonSyntaxException",
+        "JsonParseException",
+        "MalformedJsonException"
+      ]
+    },
+    {
+      "id": "fabric-incompatible",
+      "title": "模组与游戏或彼此不兼容（Fabric）",
+      "category": "fabric-incompatible",
+      "url": "/error-kb/fabric-incompatible",
+      "fingerprints": [
+        "net.fabricmc.loader.impl.formattedexception: mod resolution encountered an incompatible mod set!",
+        "net.fabricmc.loader.impl.formattedexception: some of your mods are incompatible with the game or each other!",
+        "net.fabricmc.loader.impl.discovery.modresolutionexception: some of your mods are incompatible with the game or each other!"
+      ],
+      "aliases": [
+        "net.fabricmc.loader.impl.formattedexception: some of your mods are incompatible with the game or each other!",
+        "caused by: net.fabricmc.loader.impl.discovery.modresolutionexception: some of your mods are incompatible with the game or each other!",
+        "net.fabricmc.loader.impl.formattedexception: mod resolution encountered an incompatible mod set!",
+        "net.fabricmc.loader.impl.formattedexception: some of your mods are incompatible {minecraft_username}ith the game or each other!",
+        "net.fabricmc.loader.impl.formattedexception: some of your mods are incompatible with the game or e{minecraft_username}h other!",
+        "net.fabric{minecraft_username}.loader.impl.formattedexception: some of your mods are incompatible with the game or each other!"
+      ],
+      "keywords": [
+        "incompatible",
+        "fabric",
+        "mod"
+      ],
+      "exceptionClasses": [
+        "FormattedException",
+        "ModResolutionException"
+      ]
+    },
+    {
+      "id": "native-link-libc-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libc.so）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-libc-so",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-9",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-4"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace classloader-namespace",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-9",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libc.so.6(error = undefined symbol: java_org",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-10",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-4",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError",
+        "ExceptionInInitializerError"
+      ]
+    },
+    {
+      "id": "no-class-def-oshi",
+      "title": "类初始化失败（NoClassDefFoundError）（系统信息库(oshi)）",
+      "category": "no-class-def",
+      "url": "/error-kb/no-class-def-oshi",
+      "fingerprints": [
+        "software: ~~error~~ noclassdeffounderror: could not initialize class oshi.software.os.linux.linuxoperatingsystemffm"
+      ],
+      "aliases": [
+        "software: ~~error~~ noclassdeffounderror: could not initialize class oshi.software.os.linux.linuxoperatingsystemffm"
+      ],
+      "keywords": [
+        "NoClassDefFoundError",
+        "native",
+        "dependency"
+      ],
+      "exceptionClasses": [
+        "NoClassDefFoundError"
+      ]
+    },
+    {
+      "id": "no-class-def-sdl-lwjgl",
+      "title": "类初始化失败（NoClassDefFoundError）（SDL / LWJGL）",
+      "category": "no-class-def",
+      "url": "/error-kb/no-class-def-sdl-lwjgl",
+      "fingerprints": [
+        "sdl platform: ~~error~~ noclassdeffounderror: org/lwjgl/sdl/sdlplatform",
+        "sdl platform: ~~error~~ noclassdeffounderror: could not initialize class org.lwjgl.sdl.sdl"
+      ],
+      "aliases": [
+        "sdl platform: ~~error~~ noclassdeffounderror: org/lwjgl/sdl/sdlplatform",
+        "sdl platform: ~~error~~ noclassdeffounderror: could not initialize class org.lwjgl.sdl.sdl"
+      ],
+      "keywords": [
+        "NoClassDefFoundError",
+        "native",
+        "dependency"
+      ],
+      "exceptionClasses": [
+        "NoClassDefFoundError"
+      ]
+    },
+    {
+      "id": "oom",
+      "title": "内存不足（OutOfMemoryError）",
+      "category": "oom",
+      "url": "/error-kb/oom",
+      "fingerprints": [
+        "java.lang.outofmemoryerror: null",
+        "caused by: java.lang.outofmemoryerror",
+        "java.lang.outofmemoryerror: java heap space"
+      ],
+      "aliases": [
+        "java.lang.outofmemoryerror: java heap space",
+        "java.lang.outofmemoryerror: failed to resize buffer from # bytes to -# bytes",
+        "java.util.concurrent.completionexception: java.lang.outofmemoryerror: java heap space",
+        "caused by: java.lang.outofmemoryerror: java heap space",
+        "java.lang.outofmemoryerror: failed to resize buffer from # bytes to # bytes",
+        "caused by: java.lang.outofmemoryerror"
+      ],
+      "keywords": [
+        "OutOfMemoryError",
+        "heap space",
+        "memory"
+      ],
+      "exceptionClasses": [
+        "OutOfMemoryError",
+        "CompletionException",
+        "RuntimeException",
+        "ExecutionError"
+      ]
+    },
+    {
+      "id": "jvm-crash",
+      "title": "JVM / 本地库崩溃（hs_err）",
+      "category": "jvm-crash",
+      "url": "/error-kb/jvm-crash",
+      "fingerprints": [
+        "# a fatal error has been detected by the java runtime environment:",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid=#",
+        "siginfo: exception_access_violation ( <hex> ), reading address <hex>"
+      ],
+      "aliases": [
+        "siginfo: exception_access_violation ( <hex> ), data execution prevention violation at address <hex>",
+        "# a fatal error has been detected by the java runtime environment:",
+        "siginfo: exception_access_violation ( <hex> ), reading address <hex>",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid=#",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid= <hex>",
+        "siginfo: exception_access_violation ( <hex> ), writing address <hex>"
+      ],
+      "keywords": [
+        "EXCEPTION_ACCESS_VIOLATION",
+        "hs_err",
+        "fatal error"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "native-link-libsdl3-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libsdl3.so）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-libsdl3-so",
+      "fingerprints": [
+        "sdl platform: ~~error~~ unsatisfiedlinkerror: failed to locate library: libsdl3.so"
+      ],
+      "aliases": [
+        "sdl platform: ~~error~~ unsatisfiedlinkerror: failed to locate library: libsdl3.so"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError"
+      ]
+    },
+    {
+      "id": "mixin-apply",
+      "title": "Mixin 注入失败导致崩溃",
+      "category": "mixin-apply",
+      "url": "/error-kb/mixin-apply",
+      "fingerprints": [
+        "org.spongepowered.asm.mixin.transformer.throwables.mixintransformererror: an unexpected critical error was encountered",
+        "java.lang.runtimeexception: org.spongepowered.asm.mixin.transformer.throwables.mixintransformererror: an unexpected critical error was encountered",
+        "caused by: java.lang.exceptionininitializererror: exception org.spongepowered.asm.mixin.transformer.throwables.mixintransformererror: an unexpected critical error was encountered [in thread \"render thread\"]"
+      ],
+      "aliases": [
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.invalidinjectionexception: critical injection failure: @inject annotation on iris$writeirisconfig could not find any targets matching 'write",
+        "org.spongepowered.asm.mixin.transformer.throwables.mixintransformererror: an unexpected critical error was encountered",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.injectionerror: critical injection failure: redirector redirectgetfancyweather()z in embeddium.mixins.json:features.options.weather.worldren",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.injectionerror: critical injection failure: callback method tacz$drawvanillascopelenses(lcom/mojang/blaze3d/vertex/posestack;lnet/minecraft/",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.invalidinjectionexception: critical injection failure: @wrapoperation annotation on memoryleakfix$usestaticthreadlocal could not find any ta",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.injectionerror: critical injection failure: callback method iris$beginclouds(lcom/mojang/blaze3d/vertex/posestack;lorg/joml/matrix4f;fdddlor"
+      ],
+      "keywords": [
+        "mixin",
+        "injection",
+        "critical injection failure"
+      ],
+      "exceptionClasses": [
+        "InvalidInjectionException",
+        "MixinTransformerError",
+        "InjectionError",
+        "RuntimeException",
+        "ExceptionInInitializerError"
+      ]
+    },
+    {
+      "id": "opengl-surface",
+      "title": "OpenGL / GLFW 渲染错误（渲染表面）",
+      "category": "opengl",
+      "url": "/error-kb/opengl-surface",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.surfaceexception: cannot acquire minimized window"
+      ],
+      "aliases": [
+        "com.mojang.renderpearl.api.device.surfaceexception: cannot acquire minimized window"
+      ],
+      "keywords": [
+        "OpenGL",
+        "GLFW",
+        "renderer"
+      ],
+      "exceptionClasses": [
+        "SurfaceException"
+      ]
+    },
+    {
+      "id": "class-not-found",
+      "title": "找不到类（ClassNotFoundException）",
+      "category": "class-not-found",
+      "url": "/error-kb/class-not-found",
+      "fingerprints": [
+        "caused by: java.lang.classnotfoundexception",
+        "suppressed: java.lang.classnotfoundexception",
+        "caused by: java.lang.classnotfoundexception: #"
+      ],
+      "aliases": [
+        "[render thread/warn]: error loading class: net/caffeinemc/mods/sodium/client/model/light/flat/flatlightpipeline (java.lang.classnotfoundexception: net.caffeinemc.mods.sodium.client.model.light.flat.fl",
+        "[main] [mixin/warn]: error loading class: net/minecraft/client/gui/components/abstractscrollarea (java.lang.classnotfoundexception: net.minecraft.client.gui.components.abstractscrollarea)",
+        "caused by: java.lang.classnotfoundexception: customskinloader.fake.itf.ifakeiresourcemanager$v1",
+        "suppressed: java.lang.classnotfoundexception",
+        "[server thread/warn]: [recipeindex] marketregistry not available �� market entries will be skipped: java.lang.classnotfoundexception: net.blay09.mods.farmingforblockheads.registry.marketregistry",
+        "[main/info]: [java.lang.throwable:printenclosedstacktrace:737]: caused by: java.lang.classnotfoundexception: the specified mixin 'fi.dy.masa.litematica.mixin.block.imixinabstractblock' was not found"
+      ],
+      "keywords": [
+        "ClassNotFoundException",
+        "class",
+        "dependency"
+      ],
+      "exceptionClasses": [
+        "ClassNotFoundException"
+      ]
+    },
+    {
+      "id": "zip-corrupt",
+      "title": "jar / 压缩包损坏（ZipException）",
+      "category": "zip-corrupt",
+      "url": "/error-kb/zip-corrupt",
+      "fingerprints": [
+        "error: invalid or corrupt jarfile <path>",
+        "java.util.zip.zipexception: zip file is empty",
+        "java.util.zip.ziperror: zip end header not found"
+      ],
+      "aliases": [
+        "caused by: java.util.zip.zipexception: zip end header not found",
+        "java.util.zip.zipexception: zip end header not found",
+        "error: invalid or corrupt jarfile <path>",
+        "caused by: java.util.zip.zipexception: only deflated entries can have ext descriptor",
+        "caused by: java.util.zip.zipexception: invalid cen header (bad signature)",
+        "java.util.zip.zipexception: zip file is empty"
+      ],
+      "keywords": [
+        "ZipException",
+        "zip END header",
+        "corrupt jar"
+      ],
+      "exceptionClasses": [
+        "ZipException",
+        "ZipError"
+      ]
+    },
+    {
+      "id": "forge-load-failed",
+      "title": "Forge / NeoForge 模组加载失败",
+      "category": "forge-load-failed",
+      "url": "/error-kb/forge-load-failed",
+      "fingerprints": [
+        "java.lang.exception: mod loading has failed",
+        "net.neoforged.fml.modloadingexception: loading errors encountered:",
+        "net.minecraftforge.fml.modloadingexception: minepreggo（minepreggo）在done事件阶段遇到错误"
+      ],
+      "aliases": [
+        "net.neoforged.neoforge.logging.crashreportextender$modloadingcrashexception: mod loading has failed",
+        "java.lang.exception: mod loading has failed",
+        "[main/error]: failed to start fml: net.neoforged.fml.modloadingexception: loading errors encountered:",
+        "net.minecraftforge.fml.modloadingexception: create deco (createdeco) encountered an error during the common_setup event phase",
+        "net.neoforged.fml.modloadingexception: loading errors encountered:",
+        "net.minecraftforge.fml.modloadingexception: minepreggo（minepreggo）在done事件阶段遇到错误"
+      ],
+      "keywords": [
+        "forge",
+        "neoforge",
+        "mod loading"
+      ],
+      "exceptionClasses": [
+        "CrashReportExtender$ModLoadingCrashException",
+        "Exception",
+        "ModLoadingException"
+      ]
+    },
+    {
+      "id": "method-missing-method",
+      "title": "模组与方法不匹配（NoSuchMethodError / NoSuchFieldError）（方法）",
+      "category": "method-missing",
+      "url": "/error-kb/method-missing-method",
+      "fingerprints": [
+        "java.lang.incompatibleclasschangeerror: null",
+        "java.lang.nosuchmethoderror: 'java.lang.object java.util.list.getfirst()'",
+        "java.lang.nosuchmethoderror: 'double net.minecraft.client.util.window.getscalefactor()'"
+      ],
+      "aliases": [
+        "java.lang.nosuchmethoderror: net.minecraft.client.renderer.texture.texturemap.<init>(iljava/lang/string;z)v",
+        "java.lang.nosuchmethoderror: 'void net.caffeinemc.mods.sodium.api.vertex.buffer.vertexbufferwriter.push(org.lwjgl.system.memorystack, long, int, com.mojang.blaze3d.vertex.vertexformat)'",
+        "java.lang.abstractmethoderror: receiver class meteordevelopment.meteorclient.utils.render.meshvertexconsumerprovider$meshvertexconsumer does not define or inherit an implementation of the resolved met",
+        "java.lang.nosuchmethoderror: 'boolean com.guzhenrenlibrary.aperture.apertureclient.incombat()'",
+        "java.lang.incompatibleclasschangeerror: null",
+        "java.lang.incompatibleclasschangeerror: expecting non-static method 'net.minecraft.world.phys.vec2 com.atsuishio.superbwarfare.client.mousemovementhandler.getmousepos()'"
+      ],
+      "keywords": [
+        "NoSuchMethodError",
+        "NoSuchFieldError",
+        "incompatible"
+      ],
+      "exceptionClasses": [
+        "NoSuchMethodError",
+        "AbstractMethodError",
+        "IncompatibleClassChangeError",
+        "ExecutionError"
+      ]
+    },
+    {
+      "id": "fabric-entrypoint",
+      "title": "模组初始化失败（Fabric entrypoint 报错）",
+      "category": "fabric-entrypoint",
+      "url": "/error-kb/fabric-entrypoint",
+      "fingerprints": [
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'aurora' at 'dev.aurora.aurora'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'pehkui' at 'virtuoel.pehkui.pehkui'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'create' at 'com.simibubi.create.create'!"
+      ],
+      "aliases": [
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'jade' at 'snownee.jade.util.clientproxy'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'veinminer' at 'de.mir{minecraft_username}ulixx.veinminer.veinminer'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'architectury' at 'dev.architectury.utils.fabric.gameinstanceimpl::init'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'imblocker' at 'com.ddwhm.jesen.imblocker.imblocker'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'jade' at 'snownee.jade.util.commonproxy'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'create_questing' at 'elocindev.create_questing.fabric.createquesting'!"
+      ],
+      "keywords": [
+        "entrypoint",
+        "fabric",
+        "initialization"
+      ],
+      "exceptionClasses": [
+        "RuntimeException",
+        "EarlyLoadingException"
+      ]
+    },
+    {
+      "id": "network-timeout",
+      "title": "网络连接失败 / 超时（连接超时）",
+      "category": "network",
+      "url": "/error-kb/network-timeout",
+      "fingerprints": [
+        "severe: connection timed out: connect",
+        "timed out trying to setup the game window.",
+        "java.net.connectexception: operation timed out"
+      ],
+      "aliases": [
+        "[client thread/info]: [goblinbob.mobends.core.connection.connectionmanager:setup:56]: java.net.connectexception: connection timed out: connect",
+        "[warning]: error while downloading: java.net.sockettimeoutexception: read timed out",
+        "[render thread/warn]: io exception while checking patreon: read timed out",
+        "[spark-java-sampler-0-3/warn]: timed out waiting for world statistics",
+        "[modloading-sync-worker/warn]: io exception while checking versions: read timed out",
+        "[spark-monitoring-2-thread-4/warn]: timed out waiting for world statistics"
+      ],
+      "keywords": [
+        "ConnectException",
+        "timeout",
+        "network"
+      ],
+      "exceptionClasses": [
+        "ConnectException",
+        "SocketTimeoutException",
+        "HttpTimeoutException"
+      ]
+    },
+    {
+      "id": "initializer",
+      "title": "类初始化失败（ExceptionInInitializerError）",
+      "category": "initializer",
+      "url": "/error-kb/initializer",
+      "fingerprints": [
+        "java.lang.exceptionininitializererror",
+        "java.lang.exceptionininitializererror: null",
+        "[main/error]: java.lang.exceptionininitializererror"
+      ],
+      "aliases": [
+        "java.lang.exceptionininitializererror: null",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: io.github.toolfactory.jvm.util.objectprovider$buildingexception: exception occurred while retrieving the impleme",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of com.mojang.authlib.gameprofile failed [in thread \"main\"]",
+        "java.lang.exceptionininitializererror",
+        "net.minecraftforge.fml.common.loaderexception: java.lang.exceptionininitializererror",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.exceptionininitializererror [in thread \"main\"]"
+      ],
+      "keywords": [
+        "ExceptionInInitializerError",
+        "initializer"
+      ],
+      "exceptionClasses": [
+        "ExceptionInInitializerError",
+        "LoaderException",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "native-link-vulkan-1-dll",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（vulkan-1.dll）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-vulkan-1-dll",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: failed to locate library: vulkan-1.dll"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: failed to locate library: vulkan-1.dll"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError"
+      ]
+    },
+    {
+      "id": "watchdog",
+      "title": "主线程卡死（Watchdog）",
+      "category": "watchdog",
+      "url": "/error-kb/watchdog",
+      "fingerprints": [
+        "java.lang.error: watchdog",
+        "java.lang.error: watchdog (client shutdown from post-main)",
+        "java.lang.error: watchdog (client shutdown from window close callback)"
+      ],
+      "aliases": [
+        "java.lang.error: watchdog (client shutdown from window close callback)",
+        "java.lang.error: watchdog (client shutdown from post-main)",
+        "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long",
+        "java.lang.error: watchdog"
+      ],
+      "keywords": [
+        "Watchdog",
+        "client shutdown"
+      ],
+      "exceptionClasses": [
+        "Error"
+      ]
+    },
+    {
+      "id": "auth-realms",
+      "title": "账号认证失败（401 / Realms）（Realms 认证）",
+      "category": "auth",
+      "url": "/error-kb/auth-realms",
+      "fingerprints": [
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: 0'",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms service error (500) with message '无法连接至realm：connect timed out'",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms service error (500) with message '无法连接至realm：pc.realms.minecraft.net'"
+      ],
+      "aliases": [
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: ****************************'",
+        "[realms notification availability checker #1/info]: could not authorize you against realms server: java.lang.runtimeexception: failed to parse into signedjwt: ****************************",
+        "net.minecraft.client.realms.exception.realmsserviceexception: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: ****************************'",
+        "[realms notification availability checker #1/info]: could not authorize you against realms server: java.lang.runtimeexception: failed to parse into signedjwt: 0",
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: ****************************'",
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: 0'"
+      ],
+      "keywords": [
+        "401",
+        "InvalidCredentials",
+        "Realms"
+      ],
+      "exceptionClasses": [
+        "RealmsServiceException",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "network-refused",
+      "title": "网络连接失败 / 超时（连接被拒）",
+      "category": "network",
+      "url": "/error-kb/network-refused",
+      "fingerprints": [
+        "java.net.socketexception: connection reset",
+        "caused by: java.net.socketexception: connection reset",
+        "java.net.connectexception: connection refused: connect"
+      ],
+      "aliases": [
+        "caused by: java.net.socketexception: connection reset",
+        "java.net.socketexception: connection reset",
+        "[warning]: error while downloading: java.net.socketexception: connection reset",
+        "java.net.connectexception: connection refused: connect",
+        "[render thread/warn]: client disconnected with reason: internal exception: java.net.socketexception: connection reset",
+        "caused by: java.net.connectexception: connection refused: getsockopt"
+      ],
+      "keywords": [
+        "ConnectException",
+        "timeout",
+        "network"
+      ],
+      "exceptionClasses": [
+        "SocketException",
+        "ConnectException"
+      ]
+    },
+    {
+      "id": "class-cast",
+      "title": "类型转换失败（ClassCastException）",
+      "category": "class-cast",
+      "url": "/error-kb/class-cast",
+      "fingerprints": [
+        "java.lang.classcastexception",
+        "java.lang.classcastexception: null",
+        "java.lang.classcastexception: com.google.android.material.textview.materialtextview cannot be cast to com.tungsten.fcllibrary.component.view.fcltextview"
+      ],
+      "aliases": [
+        "caused by: java.lang.classcastexception: class jdk.internal.loader.classloaders$appclassloader cannot be cast to class java.net.urlclassloader (jdk.internal.loader.classloaders$appclassloader and java",
+        "java.lang.classcastexception: class net.minecraft.client.player.localplayer cannot be cast to class net.minecraft.server.level.serverplayer (net.minecraft.client.player.localplayer and net.minecraft.s",
+        "caused by: java.lang.classcastexception: class java.util.arraylist cannot be cast to class org.objectweb.asm.tree.annotationnode (java.util.arraylist is in module java.base of loader 'bootstrap'; org.",
+        "java.lang.internalerror: cannot create instance of org.bouncycastle.jcajce.provider.digest.gost3411$mappings : java.lang.classcastexception: org.bouncycastle.jcajce.provider.digest.gost3411$mappings c",
+        "java.lang.classcastexception: class net.minecraft.world.entity.projectile.arrow cannot be cast to class net.minecraft.world.entity.livingentity (net.minecraft.world.entity.projectile.arrow and net.min",
+        "java.lang.classcastexception: class net.minecraft.client.multiplayer.clientchunkcache cannot be cast to class net.minecraft.server.level.serverchunkcache (net.minecraft.client.multiplayer.clientchunkc"
+      ],
+      "keywords": [
+        "ClassCastException"
+      ],
+      "exceptionClasses": [
+        "ClassCastException",
+        "InternalError",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "npe-render",
+      "title": "空指针崩溃（NullPointerException）（渲染时）",
+      "category": "npe",
+      "url": "/error-kb/npe-render",
+      "fingerprints": [
+        "java.lang.nullpointerexception: rendering item",
+        "java.lang.nullpointerexception: rendering screen",
+        "java.lang.nullpointerexception: cannot invoke \"com.google.common.collect.table.get(object, object)\" because \"this.properties\" is null"
+      ],
+      "aliases": [
+        "[render thread/info]: [com.github.alexthe666.iceandfire.client.render.entity.layer.layerdragoneyes:<init>:43]: java.lang.nullpointerexception: in is null",
+        "caused by: java.lang.nullpointerexception: cannot invoke \"java.util.concurrent.future.get(long, java.util.concurrent.timeunit)\" because \"this.rendererfuture\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"com.mojang.renderpearl.api.buffers.gpubufferslice.buffer()\" because \"bufferview\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.fabricmc.fabric.api.renderer.v1.renderer.meshbuilder()\" because the return value of \"net.fabricmc.fabric.api.renderer.v1.rendereraccess.getrenderer()",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.renderer.texture.textureatlassprite.m_118367_(double)\" because \"sprite\" is null",
+        "[main/info]: [java.lang.throwable:printenclosedstacktrace:737]: caused by: java.lang.nullpointerexception: cannot read field \"fastbreakingtexture\" because \"com.moepus.flerovium.flerovium.config\" is nu"
+      ],
+      "keywords": [
+        "NullPointerException",
+        "null"
+      ],
+      "exceptionClasses": [
+        "NullPointerException",
+        "UncheckedExecutionException"
+      ]
+    },
+    {
+      "id": "shader-load",
+      "title": "着色器加载 / 编译失败（光影）（着色器加载失败）",
+      "category": "shader",
+      "url": "/error-kb/shader-load",
+      "fingerprints": [
+        "caused by: java.lang.runtimeexception: failed to load required shader programs:"
+      ],
+      "aliases": [
+        "caused by: java.lang.runtimeexception: failed to load required shader programs:"
+      ],
+      "keywords": [
+        "shader",
+        "GLSL",
+        "optifine",
+        "iris"
+      ],
+      "exceptionClasses": [
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "stackoverflow",
+      "title": "栈溢出（StackOverflowError）",
+      "category": "stackoverflow",
+      "url": "/error-kb/stackoverflow",
+      "fingerprints": [
+        "java.lang.stackoverflowerror",
+        "caused by: java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: ticking entity"
+      ],
+      "aliases": [
+        "java.lang.stackoverflowerror: ticking entity",
+        "caused by: java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: rendering screen",
+        "java.lang.stackoverflowerror: unexpected error",
+        "java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: ticking block entity"
+      ],
+      "keywords": [
+        "StackOverflowError",
+        "recursion"
+      ],
+      "exceptionClasses": [
+        "StackOverflowError"
+      ]
+    },
+    {
+      "id": "missing-deps",
+      "title": "缺少前置模组或依赖版本不满足",
+      "category": "missing-deps",
+      "url": "/error-kb/missing-deps",
+      "fingerprints": [
+        "[main/error]: missing or unsupported mandatory dependencies:",
+        "common network requires any version of fabric-api, which is missing!",
+        "- mod 'trender' (trender) 1.0.17 requires any version of fabric-api, which is missing!"
+      ],
+      "aliases": [
+        "[main/error]: missing or unsupported mandatory dependencies:",
+        "[main/error] [net.minecraftforge.fml.loading.modsorter/loading]: missing or unsupported mandatory dependencies:",
+        "- mod 'trender' (trender) 1.0.17 requires any version of fabric-api, which is missing!",
+        "- mod 'just enough items' (jei) **.**.**.** requires any version between 0.6.10 (inclusive) and 1.0.0 (exclusive) of mezz_config, which is missing!",
+        "common network requires any version of fabric-api, which is missing!",
+        "- mod 'combine' (combine) 0.0.1 requires any version of fabric-language-kotlin, which is missing!"
+      ],
+      "keywords": [
+        "dependency",
+        "missing",
+        "前置"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "illegal-state",
+      "title": "非法状态（IllegalStateException）",
+      "category": "illegal-state",
+      "url": "/error-kb/illegal-state",
+      "fingerprints": [
+        "java.lang.illegalstateexception",
+        "java.lang.illegalstateexception:",
+        "java.lang.illegalstateexception: null"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: cannot get config value before config is loaded.",
+        "java.lang.illegalstateexception: failed to find or load pipeline minecraft:pipeline/gui",
+        "software: ~~error~~ illegalstateexception: no systeminfoprovider found. add oshi-core or oshi-core-ffm as a dependency, or use oshi-common alone if on linux or netbsd (native-free provider).",
+        "java.lang.illegalstateexception: multiple servers running at once is not supported!",
+        "java.lang.illegalstateexception: render type lines does not have oit pipelines set up.",
+        "java.lang.illegalstateexception: resourcekey[minecraft:item / unbound:fluid_capsule] is not registered yet"
+      ],
+      "keywords": [
+        "IllegalStateException"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException",
+        "JsonSyntaxException",
+        "UncheckedExecutionException"
+      ]
+    },
+    {
+      "id": "npe-world",
+      "title": "空指针崩溃（NullPointerException）（世界/区块加载时）",
+      "category": "npe",
+      "url": "/error-kb/npe-world",
+      "fingerprints": [
+        "java.lang.nullpointerexception: exception ticking world",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.entity.m_20182_()\" because \"e\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.inventory.slot.m_7993_()\" because \"slot\" is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.level.level.tickratemanager()\" because \"this.level\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.inventory.slot.m_7993_()\" because \"slot\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.server.world.serverworld.getworldborder()\" because \"$$5\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.entity.getcapability(net.minecraftforge.common.capabilities.capability, net.minecraft.core.direction)\"",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.server.level.serverlevel.m_8895_()\" because \"overworld\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.ai.attributes.attributeinstance.m_22115_()\" because the return value of \"net.minecraft.world.entity.livingentity.m_21051_(net."
+      ],
+      "keywords": [
+        "NullPointerException",
+        "null"
+      ],
+      "exceptionClasses": [
+        "NullPointerException"
+      ]
+    },
+    {
+      "id": "illegal-arg",
+      "title": "非法参数（IllegalArgumentException）",
+      "category": "illegal-arg",
+      "url": "/error-kb/illegal-arg",
+      "fingerprints": [
+        "java.lang.illegalargumentexception: null",
+        "caused by: java.lang.illegalargumentexception",
+        "java.lang.illegalargumentexception: invalid hand null"
+      ],
+      "aliases": [
+        "caused by: java.lang.illegalargumentexception: : invalid module name: '' is not a java identifier",
+        "java.lang.illegalargumentexception: itemsocketingevent$modifyresult produced an empty output stack.",
+        "caused by: java.lang.illegalargumentexception: the requested compatibility level java_25 could not be set. level is not supported by the active jre or asm version (java 21.0, asm 9.10.1 (asm10_experim",
+        "java.lang.illegalargumentexception: no window pointer found: 0",
+        "java.lang.illegalargumentexception: ingredients must not be empty.",
+        "java.lang.illegalargumentexception: start element (#) is larger than end element (-#)"
+      ],
+      "keywords": [
+        "IllegalArgumentException"
+      ],
+      "exceptionClasses": [
+        "IllegalArgumentException",
+        "CompletionException"
+      ]
+    },
+    {
+      "id": "concurrent-mod",
+      "title": "并发修改异常（ConcurrentModificationException）",
+      "category": "concurrent-mod",
+      "url": "/error-kb/concurrent-mod",
+      "fingerprints": [
+        "java.util.concurrentmodificationexception",
+        "java.util.concurrentmodificationexception: null",
+        "exception in thread \"thread-0\" java.util.concurrentmodificationexception"
+      ],
+      "aliases": [
+        "java.util.concurrentmodificationexception: null",
+        "java.util.concurrentmodificationexception",
+        "exception in thread \"thread-0\" java.util.concurrentmodificationexception",
+        "java.util.concurrent.completionexception: java.util.concurrentmodificationexception",
+        "java.util.concurrentmodificationexception: threadlocalrandom accessed from a different thread (owner: render thread, current: server thread)"
+      ],
+      "keywords": [
+        "ConcurrentModificationException"
+      ],
+      "exceptionClasses": [
+        "ConcurrentModificationException",
+        "CompletionException"
+      ]
+    },
+    {
+      "id": "no-class-def-class",
+      "title": "类初始化失败（NoClassDefFoundError）（类依赖）",
+      "category": "no-class-def",
+      "url": "/error-kb/no-class-def-class",
+      "fingerprints": [
+        "java.lang.noclassdeffounderror: kotlin/time/instant",
+        "java.lang.noclassdeffounderror: mezz/jei/api/imodplugin",
+        "java.lang.noclassdeffounderror: baritone/api/pathing/goals/goal"
+      ],
+      "aliases": [
+        "java.lang.noclassdeffounderror: baritone/api/pathing/goals/goal",
+        "java.lang.noclassdeffounderror: kotlin/coroutines/jvm/internal/spillingkt",
+        "java.lang.noclassdeffounderror: could not initialize class org.anti_ad.mc.ipnext.config.configscreensettings",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.noclassdeffounderror: com/ccr4ft3r/lightspeed/startup/compat/resourcelocationlookupsupport [in thread \"main\"]",
+        "java.lang.noclassdeffounderror: could not initialize class dynamic_fps.impl.config.dynamicfpsconfig",
+        "java.lang.noclassdeffounderror: could not initialize class bond.thematic.mod.thematic"
+      ],
+      "keywords": [
+        "NoClassDefFoundError",
+        "native",
+        "dependency"
+      ],
+      "exceptionClasses": [
+        "NoClassDefFoundError",
+        "ExceptionInInitializerError",
+        "LoaderException"
+      ]
+    },
+    {
+      "id": "data-parse-item",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（物品 ID）",
+      "category": "data-parse",
+      "url": "/error-kb/data-parse-item",
+      "fingerprints": [
+        "[render thread/warn]: invalid icon item stack: unknown item id: bakeries:oven",
+        "caused by: java.lang.runtimeexception: unknown item id: yuushya:get_showblock_item",
+        "[render thread/warn]: invalid icon item stack: unknown item id: modulargolems:teleport"
+      ],
+      "aliases": [
+        "[render thread/warn]: invalid icon item stack: unknown item id: minecraft:parrot_bear_spawn_egg",
+        "[render thread/warn]: invalid icon item stack: unknown item id: apotheosis:potion_charm",
+        "[render thread/warn]: invalid icon item stack: unknown item id: modulargolems:teleport",
+        "[render thread/warn]: invalid icon item stack: unknown item id: bakeries:oven",
+        "[render thread/warn]: invalid icon item stack: unknown item id: appliedcooking:kitchen_station",
+        "caused by: java.lang.runtimeexception: unknown item id: yuushya:get_showblock_item"
+      ],
+      "keywords": [
+        "Unknown item ID",
+        "Unable to find model",
+        "Failed to parse recipe"
+      ],
+      "exceptionClasses": [
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "opengl-gl",
+      "title": "OpenGL / GLFW 渲染错误（OpenGL 调用）",
+      "category": "opengl",
+      "url": "/error-kb/opengl-gl",
+      "fingerprints": [
+        "glgeterror mismatch",
+        "glgeterror() always return gl_noerror",
+        "backend failure message: glgeterror mismatch"
+      ],
+      "aliases": [
+        "glgeterror() always return gl_noerror",
+        "glgeterror mismatch",
+        "[render thread/info]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_value error generated. invalid size and/or offsets.'",
+        "[render thread/info] [com.mojang.blaze3d.platform.gldebug/]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_value error generated. invalid size and/or offsets.'",
+        "[render thread/info]: opengl debug message: id=#, source=api, type=error, severity=high, message='error has been generated. gl error gl_invalid_operation in (null): (id: #) generic error'",
+        "[render thread/info] [com.mojang.blaze3d.platform.gldebug/]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_operation error generated. <texture> is not a valid "
+      ],
+      "keywords": [
+        "OpenGL",
+        "GLFW",
+        "renderer"
+      ],
+      "exceptionClasses": [
+        "glGetError"
+      ]
+    },
+    {
+      "id": "module-resolution",
+      "title": "模块解析冲突（ResolutionException）",
+      "category": "module-resolution",
+      "url": "/error-kb/module-resolution",
+      "fingerprints": [
+        "java.lang.module.findexception: module java.instrument not found",
+        "caused by: java.lang.module.findexception: module kotlin.stdlib not found, required by kotlin.stdlib.jdk7",
+        "caused by: java.lang.module.findexception: module jdk.dynalink not found, required by org.openjdk.nashorn"
+      ],
+      "aliases": [
+        "caused by: java.lang.module.resolutionexception: modules jsr305 and java.annotation export package javax.annotation to module forge",
+        "caused by: java.lang.module.findexception: module kotlin.stdlib not found, required by kotlin.stdlib.jdk7",
+        "java.lang.module.findexception: module java.instrument not found",
+        "caused by: java.lang.module.findexception: module jdk.dynalink not found, required by org.openjdk.nashorn",
+        "caused by: java.lang.module.findexception: module jopt.simple not found, required by cpw.mods.modlauncher",
+        "caused by: java.lang.module.resolutionexception: modules jsr305 and java.annotation export package javax.annotation to module com.google.auth.oauth2"
+      ],
+      "keywords": [
+        "ResolutionException",
+        "module",
+        "duplicate"
+      ],
+      "exceptionClasses": [
+        "ResolutionException",
+        "FindException"
+      ]
+    },
+    {
+      "id": "native-link-unknown",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-unknown",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: can't load library: <path>",
+        "java.lang.unsatisfiedlinkerror: no zip in java.library.path",
+        "java.lang.unsatisfiedlinkerror: org.libsdl.sdl.sdl_init_timer()i"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: no zip in java.library.path",
+        "java.lang.unsatisfiedlinkerror: no sherpa-onnx-jni in java.library.path: <path>",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path>",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: <path> dlopen failed: \"/data/data/com.tungsten.fcl/cache/fclauncher/lwjgl_u0_a289/3.3.3-snapshot+snapshot/ar",
+        "java.lang.unsatisfiedlinkerror: org.libsdl.sdl.sdl_init_timer()i",
+        "java.lang.runtimeexception: java.lang.unsatisfiedlinkerror: can't load library: <path>"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError",
+        "ExceptionInInitializerError",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "jvm-start",
+      "title": "JVM 启动失败（参数 / 内存设置）",
+      "category": "jvm-start",
+      "url": "/error-kb/jvm-start",
+      "fingerprints": [
+        "invalid maximum heap size: -xmx4300m",
+        "error: could not create the java virtual machine.",
+        "did you mean '(+/-)useg1gc'? error: could not create the java virtual machine."
+      ],
+      "aliases": [
+        "error: could not create the java virtual machine.",
+        "invalid maximum heap size: -xmx4300m",
+        "did you mean '(+/-)useg1gc'? error: could not create the java virtual machine.",
+        "did you mean '(+/-)unlockexperimentalvmoptions'? error: could not create the java virtual machine."
+      ],
+      "keywords": [
+        "JVM",
+        "Unrecognized VM option",
+        "Invalid maximum heap size"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "mixin-accessor",
+      "title": "Mixin 访问器 / 元数据错误",
+      "category": "mixin-accessor",
+      "url": "/error-kb/mixin-accessor",
+      "fingerprints": [
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.tacz.guns.item.ammoboxitem",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: net.minecraft.client.minecraft",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.lazrproductions.lazrslib.common.config.configproperty"
+      ],
+      "aliases": [
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.tacz.guns.item.ammoboxitem",
+        "caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching worldgeneratorbylevelwrapper:ljava/util/hashmap; in com/seibel/distanthorizons/coreapi",
+        "caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching deltatracker:lnet/minecraft/client/deltatracker$timer; in net/minecraft/client/minecra",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: net.minecraft.client.minecraft",
+        "[level shutdown/info] [stderr/]: [java.lang.throwable:printstacktrace:673]: caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching worldgener",
+        "[level shutdown/info]: [java.lang.throwable:printstacktrace:659]: caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching worldgeneratorbyleve"
+      ],
+      "keywords": [
+        "mixin",
+        "accessor",
+        "metadata"
+      ],
+      "exceptionClasses": [
+        "ClassMetadataNotFoundException",
+        "InvalidAccessorException",
+        "InjectionError"
+      ]
+    },
+    {
+      "id": "opengl-glfw",
+      "title": "OpenGL / GLFW 渲染错误（GLFW 初始化）",
+      "category": "opengl",
+      "url": "/error-kb/opengl-glfw",
+      "fingerprints": [
+        "[main/error]: warning : glfwinit took 1.# seconds to start.",
+        "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15",
+        "trying 3.2: glfw error: wgl: the driver does not appear to support opengl"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: failed to create a glfw window with any profile",
+        "[main/error]: warning : glfwinit took 1.# seconds to start.",
+        "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile",
+        "trying 3.2: glfw error: wgl: the driver does not appear to support opengl",
+        "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15"
+      ],
+      "keywords": [
+        "OpenGL",
+        "GLFW",
+        "renderer"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException",
+        "glfwGetError"
+      ]
+    },
+    {
+      "id": "npe-general",
+      "title": "空指针崩溃（NullPointerException）（通用）",
+      "category": "npe",
+      "url": "/error-kb/npe-general",
+      "fingerprints": [
+        "java.lang.nullpointerexception",
+        "java.lang.nullpointerexception: null",
+        "java.lang.nullpointerexception: display"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.nbt.tag.m_6458_()\" because \"p_129234_\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.player.localplayer.m_6117_()\" because \"this.f_91074_\" is null",
+        "[main/info]: [java.lang.throwable:printenclosedstacktrace:724]: caused by: java.lang.nullpointerexception: cannot invoke \"org.spongepowered.asm.mixin.transformer.classinfo.ismixin()\" because \"fieldown",
+        "java.lang.nullpointerexception: cannot invoke \"icyllis.modernui.resources.resources.updatemetrics(icyllis.modernui.util.displaymetrics)\" because the return value of \"icyllis.modernui.modernui.getresou",
+        "java.lang.nullpointerexception: null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.network.codec.streamcodec.encode(object, object)\" because \"codec\" is null"
+      ],
+      "keywords": [
+        "NullPointerException",
+        "null"
+      ],
+      "exceptionClasses": [
+        "NullPointerException",
+        "ExecutionException",
+        "KotlinNullPointerException"
+      ]
+    },
+    {
+      "id": "index-oob",
+      "title": "数组/列表越界（IndexOutOfBounds）",
+      "category": "index-oob",
+      "url": "/error-kb/index-oob",
+      "fingerprints": [
+        "java.lang.indexoutofboundsexception",
+        "java.lang.arrayindexoutofboundsexception",
+        "java.lang.indexoutofboundsexception: null"
+      ],
+      "aliases": [
+        "java.lang.indexoutofboundsexception",
+        "caused by: java.lang.arrayindexoutofboundsexception: index # out of bounds for length #",
+        "java.lang.indexoutofboundsexception: index: 1, size: 0",
+        "exception in thread \"main\" [main/info]: [java.lang.throwable$wrappedprintstream:println:-1]: java.lang.arrayindexoutofboundsexception: 5",
+        "java.lang.arrayindexoutofboundsexception: index 16 out of bounds for length 16",
+        "java.lang.arrayindexoutofboundsexception: index 1 out of bounds for length 1"
+      ],
+      "keywords": [
+        "IndexOutOfBoundsException"
+      ],
+      "exceptionClasses": [
+        "IndexOutOfBoundsException",
+        "ArrayIndexOutOfBoundsException",
+        "RuntimeException",
+        "ExecutionException"
+      ]
+    },
+    {
+      "id": "class-version",
+      "title": "Java 版本过低（UnsupportedClassVersionError）",
+      "category": "class-version",
+      "url": "/error-kb/class-version",
+      "fingerprints": [
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0), this version of the java runtime only recognizes class file versions up to 61.0",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 69.0), this version of the java runtime only recognizes class file versions up to 61.0",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 61.0), this version of the java runtime only recognizes class file versions up to 52.0"
+      ],
+      "aliases": [
+        "caused by: java.lang.unsupportedclassversionerror: net/devtech/arrp/arrp has been compiled by a more recent version of the java runtime (class file version 69.0), this version of the java runtime only",
+        "caused by: java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 61.0), this version of the java run",
+        "caused by: java.lang.unsupportedclassversionerror: com/ishland/c2me/opts/accel/opencl/wrapper/modwrapper has been compiled by a more recent version of the java runtime (class file version 69.0), this ",
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: java.lang.unsupportedclassversionerror: net/minecraft/util has been compiled by a more recent version of the java runtime (class file",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0), this version of the java runtime only r",
+        "java.lang.unsupportedclassversionerror: net/minecraftforge/bootstrap/forgebootstrap has been compiled by a more recent version of the java runtime (class file version 60.0), this version of the java r"
+      ],
+      "keywords": [
+        "UnsupportedClassVersionError",
+        "class file version",
+        "java"
+      ],
+      "exceptionClasses": [
+        "UnsupportedClassVersionError"
+      ]
+    },
+    {
+      "id": "access-disk",
+      "title": "权限或磁盘空间错误",
+      "category": "access-disk",
+      "url": "/error-kb/access-disk",
+      "fingerprints": [
+        "caused by: java.nio.file.accessdeniedexception: <path>",
+        "caused by: android.system.errnoexception: open failed: enospc (no space left on device)",
+        "caused by: java.nio.file.accessdeniedexception: <path> mc [forge] bmc4 (1)\\config\\fml.toml"
+      ],
+      "aliases": [
+        "caused by: android.system.errnoexception: open failed: enospc (no space left on device)",
+        "caused by: java.nio.file.accessdeniedexception: <path> mc [forge] bmc4 (1)\\config\\fml.toml",
+        "[render thread/info]: [stderr]: caused by: java.io.ioexception: exec failed, error: 13 (permission denied)",
+        "caused by: java.nio.file.accessdeniedexception: <path>"
+      ],
+      "keywords": [
+        "AccessDenied",
+        "Permission denied",
+        "No space left"
+      ],
+      "exceptionClasses": [
+        "ErrnoException",
+        "AccessDeniedException",
+        "IOException"
+      ]
+    },
+    {
+      "id": "shader-general",
+      "title": "着色器加载 / 编译失败（光影）（通用）",
+      "category": "shader",
+      "url": "/error-kb/shader-general",
+      "fingerprints": [
+        "java.lang.runtimeexception: could not reload shaders",
+        "java.lang.runtimeexception: failed to compile shader: 0",
+        "caused by: java.lang.runtimeexception: error linking shader: hbm:shaders/lit_particles"
+      ],
+      "aliases": [
+        "caused by: java.lang.illegalstateexception: this pc does not support compute shaders, but it's attempting to be used???",
+        "java.lang.classcastexception: class net.caffeinemc.mods.sodium.client.render.chunk.compile.chunkbuildbuffers cannot be cast to class net.irisshaders.iris.vertices.blocksensitivebufferbuilder (net.caff",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.renderer.shaderinstance.m_173350_(string, object)\" because \"$$13\" is null",
+        "java.lang.nullpointerexception: cannot load from int array because \"net.irisshaders.iris.gl.irisrendersystem.samplers\" is null",
+        "java.lang.runtimeexception: failed to compile shader: 0",
+        "[main] [net.neoforged.fml.earlydisplay.render.backend.opengl.glprogram/error]: missing uniform 'tex' in shader 'glprogram{color@6}'"
+      ],
+      "keywords": [
+        "shader",
+        "GLSL",
+        "optifine",
+        "iris"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException",
+        "ClassCastException",
+        "NullPointerException",
+        "RuntimeException",
+        "IOException"
+      ]
+    },
+    {
+      "id": "native-link-libdbus-1-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libdbus-1.so）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-libdbus-1-so",
+      "fingerprints": [
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = dlopen failed: library \"libdbus-1.so.3\" not found)",
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkloader_ndlerror)"
+      ],
+      "aliases": [
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = dlopen failed: library \"libdbus-1.so.3\" not found)",
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkloader_ndlerror)"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError"
+      ]
+    },
+    {
+      "id": "vulkan",
+      "title": "Vulkan 驱动 / 设备问题",
+      "category": "vulkan",
+      "url": "/error-kb/vulkan",
+      "fingerprints": [
+        "backend failure message: vk_error_incompatible_driver: error creating instance",
+        "com.mojang.renderpearl.api.device.backendcreationexception: vulkan loader library is missing",
+        "com.mojang.blaze3d.gpudevicelossexception: vk_error_device_lost: failed to wait for semaphore"
+      ],
+      "aliases": [
+        "com.mojang.renderpearl.api.device.gpudevicelossexception: vk_error_device_lost: failed to present image",
+        "backend failure message: vk_error_initialization_failed: failed to get number of physical devices",
+        "backend failure message: vk_error_incompatible_driver: error creating instance",
+        "java.lang.illegalstateexception: vk_error_initialization_failed: can't compile pipeline minecraft:pipeline/gui_default",
+        "com.mojang.renderpearl.api.device.backendcreationexception: vulkan loader library is missing",
+        "com.mojang.renderpearl.api.device.gpudevicelossexception: vk_error_device_lost: failed to wait for semaphore"
+      ],
+      "keywords": [
+        "Vulkan",
+        "VK_ERROR",
+        "device lost"
+      ],
+      "exceptionClasses": [
+        "GpuDeviceLossException",
+        "IllegalStateException",
+        "BackendCreationException"
+      ]
+    },
+    {
+      "id": "auth-401",
+      "title": "账号认证失败（401 / Realms）（401 未授权）",
+      "category": "auth",
+      "url": "/error-kb/auth-401",
+      "fingerprints": [
+        "com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: minecraftclienthttpexception[type=http_error, status=401, response=null]"
+      ],
+      "aliases": [
+        "caused by: com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: minecraftclienthttpexception[type=http_error, status=401, response=errorresponse[path=/player/attributes, error=null, errormessage=null, details=null]]",
+        "minecraftclienthttpexception[type=http_error, status=401, response=errorresponse[path=/player/certificates, error=null, errormessage=null, details=null]]",
+        "com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "net.minecraft.client.realms.exception.realmsserviceexception: realms authentication error with message 'javax.ws.rs.notauthorizedexception: http 401 unauthorized'",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms authentication error with message 'javax.ws.rs.notauthorizedexception: http 401 unauthorized'"
+      ],
+      "keywords": [
+        "401",
+        "InvalidCredentials",
+        "Realms"
+      ],
+      "exceptionClasses": [
+        "MinecraftClientHttpException",
+        "RealmsServiceException",
+        "NotAuthorizedException"
+      ]
+    },
+    {
+      "id": "network-general",
+      "title": "网络连接失败 / 超时（通用）",
+      "category": "network",
+      "url": "/error-kb/network-general",
+      "fingerprints": [
+        "java.net.connectexception: null",
+        "java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.connectexception: permission denied: getsockopt"
+      ],
+      "aliases": [
+        "java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.socketexception: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。",
+        "java.net.connectexception: null",
+        "javax.net.ssl.sslhandshakeexception: remote host terminated the handshake",
+        "[render thread/info] [net.minecraft.server.loggedprintstream/]: [stderr]: java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.connectexception: permission denied: getsockopt"
+      ],
+      "keywords": [
+        "ConnectException",
+        "timeout",
+        "network"
+      ],
+      "exceptionClasses": [
+        "SocketException",
+        "ConnectException",
+        "SSLHandshakeException"
+      ]
+    },
+    {
+      "id": "auth-general",
+      "title": "账号认证失败（401 / Realms）（通用）",
+      "category": "auth",
+      "url": "/error-kb/auth-general",
+      "fingerprints": [
+        "[user authenticator #1/warn]: failed to verify username but will let them in anyway!",
+        "[user authenticator #2/warn]: failed to verify username but will let them in anyway!"
+      ],
+      "aliases": [
+        "[user authenticator #1/warn]: failed to verify username but will let them in anyway!",
+        "[user authenticator #2/warn]: failed to verify username but will let them in anyway!"
+      ],
+      "keywords": [
+        "401",
+        "InvalidCredentials",
+        "Realms"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "npe-entity",
+      "title": "空指针崩溃（NullPointerException）（实体处理时）",
+      "category": "npe",
+      "url": "/error-kb/npe-entity",
+      "fingerprints": [
+        "java.lang.nullpointerexception: ticking entity",
+        "java.lang.nullpointerexception: ticking block entity",
+        "entity's vehicle: ~~error~~ nullpointerexception: null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: ticking entity",
+        "java.lang.nullpointerexception: cannot invoke \"yesman.epicfight.api.utils.math.openmatrix4f.setidentity()\" because \"dest\" is null",
+        "java.lang.nullpointerexception: ticking block entity",
+        "java.lang.nullpointerexception: cannot invoke \"net.caffeinemc.mods.lithium.common.block.entity.tickingblockentitywrapper.lithium$getlastticktime()\" because \"lastticktimeprovider\" is null",
+        "entity's vehicle: ~~error~~ nullpointerexception: null",
+        "java.lang.nullpointerexception: registry object not present: mob_effects_vfx:rising_particles"
+      ],
+      "keywords": [
+        "NullPointerException",
+        "null"
+      ],
+      "exceptionClasses": [
+        "NullPointerException"
+      ]
+    },
+    {
+      "id": "method-missing-field",
+      "title": "模组与方法不匹配（NoSuchMethodError / NoSuchFieldError）（字段）",
+      "category": "method-missing",
+      "url": "/error-kb/method-missing-field",
+      "fingerprints": [
+        "java.lang.nosuchfielderror: 东",
+        "java.lang.nosuchfielderror: animatedsprites",
+        "java.lang.nosuchfielderror: tesselation_shaders"
+      ],
+      "aliases": [
+        "java.lang.nosuchfielderror: class fi.dy.masa.litematica.config.configs$infooverlays does not have member field 'fi.dy.masa.malilib.config.options.configdouble verifier_error_hilight_alpha'",
+        "caused by: java.lang.nosuchfielderror: biomewatercolor",
+        "java.lang.nosuchfielderror: class traben.entity_model_features.emfmanager does not have member field 'it.unimi.dsi.fastutil.objects.object2objectlinkedopenhashmap rootpartsperentitytypeforvariation'",
+        "java.lang.nosuchfielderror: class io.github.reserveword.imblocker.common.imblockerautoconfig does not have member field 'io.github.reserveword.imblocker.common.imblockerautoconfig$windowscompatibility",
+        "caused by: java.lang.nosuchfielderror: phasestotrack",
+        "java.lang.nosuchfielderror: tesselation_shaders"
+      ],
+      "keywords": [
+        "NoSuchMethodError",
+        "NoSuchFieldError",
+        "incompatible"
+      ],
+      "exceptionClasses": [
+        "NoSuchFieldError"
+      ]
+    },
+    {
+      "id": "npe-config",
+      "title": "空指针崩溃（NullPointerException）（读取配置时）",
+      "category": "npe",
+      "url": "/error-kb/npe-config",
+      "fingerprints": [
+        "java.lang.nullpointerexception: mod with id reeses_sodium_options not found in modlist",
+        "java.lang.nullpointerexception: cannot set config value without assigned config object present",
+        "java.lang.nullpointerexception: cannot read field \"compat\" because \"pigcart.particlerain.config.configmanager.config\" is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot read field \"reverbgain\" because \"com.sonicether.soundphysics.soundphysicsmod.config\" is null",
+        "java.lang.runtimeexception: java.util.concurrent.executionexception: java.lang.nullpointerexception: cannot invoke \"java.lang.boolean.booleanvalue()\" because the return value of \"net.minecraftforge.fm",
+        "java.lang.nullpointerexception: cannot set config value without assigned config object present",
+        "java.lang.nullpointerexception: cannot read field \"compat\" because \"pigcart.particlerain.config.configmanager.config\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"dev.huskuraft.effortless.api.platform.client.getoptions()\" because the return value of \"dev.huskuraft.effortless.api.platform.cliententrance.getclient()\"",
+        "java.lang.nullpointerexception: mod with id reeses_sodium_options not found in modlist"
+      ],
+      "keywords": [
+        "NullPointerException",
+        "null"
+      ],
+      "exceptionClasses": [
+        "NullPointerException",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "auth-cert",
+      "title": "账号认证失败（401 / Realms）（证书问题）",
+      "category": "auth",
+      "url": "/error-kb/auth-cert",
+      "fingerprints": [
+        "caused by: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "javax.net.ssl.sslhandshakeexception: pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "javax.net.ssl.sslhandshakeexception: (certificate_unknown) pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target"
+      ],
+      "aliases": [
+        "javax.net.ssl.sslhandshakeexception: pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "caused by: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "javax.net.ssl.sslhandshakeexception: (certificate_unknown) pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested t"
+      ],
+      "keywords": [
+        "401",
+        "InvalidCredentials",
+        "Realms"
+      ],
+      "exceptionClasses": [
+        "SSLHandshakeException",
+        "SunCertPathBuilderException"
+      ]
+    },
+    {
+      "id": "opengl-general",
+      "title": "OpenGL / GLFW 渲染错误（通用）",
+      "category": "opengl",
+      "url": "/error-kb/opengl-general",
+      "fingerprints": [
+        "java.lang.illegalstateexception: opengl error #",
+        "opengl error suppressor 1.0.1 (opengl_error_suppressor)",
+        "java.lang.illegalstateexception: there is no opengl context current in the current thread."
+      ],
+      "aliases": [
+        "[render thread/info]: creating [glproxy]... if this is the last message you see there must have been an opengl error.",
+        "java.lang.illegalstateexception: opengl error #",
+        "java.lang.illegalstateexception: there is no opengl context current in the current thread.",
+        "[client thread/info]: [org.lwjgl.opengl.display:seticon:951]: java.lang.nullpointerexception",
+        "[render thread/warn] [xaero.map.worldmap/]: ignoring opengl error # when preparing to upload a map texture. most likely caused by another mod.",
+        "opengl error suppressor 1.0.1 (opengl_error_suppressor)"
+      ],
+      "keywords": [
+        "OpenGL",
+        "GLFW",
+        "renderer"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException",
+        "NullPointerException"
+      ]
+    },
+    {
+      "id": "network-dns",
+      "title": "网络连接失败 / 超时（域名解析）",
+      "category": "network",
+      "url": "/error-kb/network-dns",
+      "fingerprints": [
+        "java.net.unknownhostexception: paste.dimdev.org",
+        "java.net.unknownhostexception: skins.minecraft.net",
+        "java.net.unknownhostexception: raw.githubusercontent.com"
+      ],
+      "aliases": [
+        "java.net.unknownhostexception: skins.minecraft.net",
+        "java.net.unknownhostexception: raw.githubusercontent.com",
+        "java.net.unknownhostexception: paste.dimdev.org"
+      ],
+      "keywords": [
+        "ConnectException",
+        "timeout",
+        "network"
+      ],
+      "exceptionClasses": [
+        "UnknownHostException"
+      ]
+    },
+    {
+      "id": "data-parse-recipe",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（配方解析）",
+      "category": "data-parse",
+      "url": "/error-kb/data-parse-recipe",
+      "fingerprints": [
+        "[render thread/warn]: invalid extra recipe mapping: goety_revelation:ice_focus_el to page 1 in entry goety:crafts/ice_focus: unknown item id: goety_revelation:ice_focus_el"
+      ],
+      "aliases": [
+        "[render thread/warn]: invalid extra recipe mapping: goety_revelation:ice_focus_el to page 1 in entry goety:crafts/ice_focus: unknown item id: goety_revelation:ice_focus_el"
+      ],
+      "keywords": [
+        "Unknown item ID",
+        "Unable to find model",
+        "Failed to parse recipe"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "data-parse-general",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（通用）",
+      "category": "data-parse",
+      "url": "/error-kb/data-parse-general",
+      "fingerprints": [
+        "[render thread/error]: parsing error loading custom advancement lootr:100loot: missing criteria, expected to find a jsonobject",
+        "[render thread/error]: parsing error loading custom advancement legendary_monsters:defeat_ambusher: expected item to be an item, was unknown string 'legendary_monsters:ancient_dripstone_shard'",
+        "[render thread/error]: parsing error loading custom advancement kaleidoscope_dim_wine:the_bumblezone_mead_essence: expected item to be an item, was unknown string 'kaleidoscope_dim_wine:mead_essence'"
+      ],
+      "aliases": [
+        "[render thread/error]: parsing error loading custom advancement kaleidoscope_dim_wine:the_bumblezone_mead_essence: expected item to be an item, was unknown string 'kaleidoscope_dim_wine:mead_essence'",
+        "[render thread/error]: parsing error loading custom advancement legendary_monsters:defeat_ambusher: expected item to be an item, was unknown string 'legendary_monsters:ancient_dripstone_shard'",
+        "[render thread/error]: parsing error loading custom advancement lootr:100loot: missing criteria, expected to find a jsonobject"
+      ],
+      "keywords": [
+        "Unknown item ID",
+        "Unable to find model",
+        "Failed to parse recipe"
+      ],
+      "exceptionClasses": []
+    },
+    {
+      "id": "native-link-liblwjgl-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（liblwjgl.so）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-liblwjgl-so",
+      "fingerprints": [
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: failed to locate library: liblwjgl.so [in thread \"main\"]"
+      ],
+      "aliases": [
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: failed to locate library: liblwjgl.so [in thread \"main\"]"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "ExceptionInInitializerError"
+      ]
+    },
+    {
+      "id": "native-link-d3dcompiler-47-dll",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（d3dcompiler_47.dll）",
+      "category": "native-link",
+      "url": "/error-kb/native-link-d3dcompiler-47-dll",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans ({minecraft_username})\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans ({minecraft_username})\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll"
+      ],
+      "keywords": [
+        "UnsatisfiedLinkError",
+        "native library",
+        "dlopen"
+      ],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError"
+      ]
+    }
+  ]
+}

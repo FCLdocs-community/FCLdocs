@@ -1,0 +1,8 @@
+{
+  "label": "渲染与图形",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "Vulkan 驱动、OpenGL/GLFW、着色器编译——手机端图形相关崩溃。"
+  }
+}

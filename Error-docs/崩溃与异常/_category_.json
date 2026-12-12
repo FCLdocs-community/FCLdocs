@@ -1,0 +1,8 @@
+{
+  "label": "崩溃与异常",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "description": "看崩溃报告、读懂空指针与运行时异常，找到真正崩在哪。"
+  }
+}

@@ -32,6 +32,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@site': rootDir,
+      '@theme/Layout': path.resolve(rootDir, 'tests/mocks/Layout.js'),
+      '@docusaurus/useBaseUrl': path.resolve(rootDir, 'tests/mocks/useBaseUrl.js'),
       '@docusaurus/useDocusaurusContext': path.resolve(
         rootDir,
         'tests/mocks/useDocusaurusContext.js'

@@ -286,7 +286,7 @@ module.exports = {
       '@docusaurus/plugin-content-docs',
       {
         id: 'error',
-        path: 'error',
+        path: 'Error-docs',
         routeBasePath: 'error',
         sidebarPath: require.resolve('./sidebarsError.js'),
         editUrl: 'https://github.com/FCLdocs-community/FCLdocs/edit/main/',

@@ -1,0 +1,1109 @@
+{
+ "version": "v0.2",
+ "model": "hashed-char-ngram-linear",
+ "dim": 16384,
+ "ngram": [
+  3,
+  4,
+  5
+ ],
+ "analyzer": "char",
+ "norm": "l2",
+ "alternate_sign": false,
+ "lowercase": true,
+ "topk": 3000,
+ "trained_rows": 13237,
+ "finetuned_real": 1612,
+ "kb_rows": 45,
+ "targeted_rows": 3501,
+ "labels": [
+  {
+   "id": "abstractmethoderror",
+   "title": "AbstractMethodError：Receiver class rbasamoyai.createbigcanno",
+   "category": "mods",
+   "url": "/error/错误码/abstractmethoderror",
+   "severity": "crash"
+  },
+  {
+   "id": "access-disk",
+   "title": "权限或磁盘空间错误",
+   "category": "access",
+   "url": "/error/错误码/access-disk",
+   "severity": "crash"
+  },
+  {
+   "id": "arithmeticexception",
+   "title": "除零错误（ArithmeticException: / by zero）",
+   "category": "crash",
+   "url": "/error/错误码/arithmeticexception",
+   "severity": "crash"
+  },
+  {
+   "id": "arrayindexoutofboundsexception",
+   "title": "ArrayIndexOutOfBoundsException：Index ＃ out of bounds for length ＃",
+   "category": "crash",
+   "url": "/error/错误码/arrayindexoutofboundsexception",
+   "severity": "crash"
+  },
+  {
+   "id": "auth-cert",
+   "title": "账号认证失败（401 / Realms）（证书问题）",
+   "category": "auth",
+   "url": "/error/错误码/auth-cert",
+   "severity": "crash"
+  },
+  {
+   "id": "auth-general",
+   "title": "账号认证失败（401 / Realms）（通用）",
+   "category": "auth",
+   "url": "/error/错误码/auth-general",
+   "severity": "crash"
+  },
+  {
+   "id": "chunk-nbt-read-error",
+   "title": "区块 NBT 损坏（Chunk NBT read error）",
+   "category": "world",
+   "url": "/error/错误码/chunk-nbt-read-error",
+   "severity": "crash"
+  },
+  {
+   "id": "class-transform-conflict",
+   "title": "模组转换器冲突导致缺类（Transformer / NoClassDefFoundError）",
+   "category": "mods",
+   "url": "/error/错误码/class-transform-conflict",
+   "severity": "crash"
+  },
+  {
+   "id": "classcastexception",
+   "title": "类型转换失败（ClassCastException）",
+   "category": "crash",
+   "url": "/error/错误码/classcastexception",
+   "severity": "crash"
+  },
+  {
+   "id": "classnotfound-bootstraplauncher",
+   "title": "Forge 启动器类缺失（BootstrapLauncher ClassNotFound）",
+   "category": "file",
+   "url": "/error/错误码/classnotfound-bootstraplauncher",
+   "severity": "crash"
+  },
+  {
+   "id": "classnotfound-customskinloader",
+   "title": "CustomSkinLoader 版本不匹配（IFakeIResourceManager）",
+   "category": "mods",
+   "url": "/error/错误码/classnotfound-customskinloader",
+   "severity": "crash"
+  },
+  {
+   "id": "classnotfound-vanilla-version",
+   "title": "找不到原版类（MappedRegistry / Overlay / Main）——模组与游戏版本不匹配",
+   "category": "mods",
+   "url": "/error/错误码/classnotfound-vanilla-version",
+   "severity": "crash"
+  },
+  {
+   "id": "classnotfoundexception",
+   "title": "找不到类（ClassNotFoundException）（通用）",
+   "category": "mods",
+   "url": "/error/错误码/classnotfoundexception",
+   "severity": "crash"
+  },
+  {
+   "id": "classtweakerformatexception",
+   "title": "Fabric Class Tweaker 格式/命名空间不匹配",
+   "category": "crash",
+   "url": "/error/错误码/classtweakerformatexception",
+   "severity": "crash"
+  },
+  {
+   "id": "commandsyntaxexception",
+   "title": "手册/数据引用未知物品（CommandSyntaxException）",
+   "category": "json",
+   "url": "/error/错误码/commandsyntaxexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "concurrentmodificationexception",
+   "title": "并发修改异常（ConcurrentModificationException）",
+   "category": "crash",
+   "url": "/error/错误码/concurrentmodificationexception",
+   "severity": "crash"
+  },
+  {
+   "id": "configfiletypehandler-configloadingexception",
+   "title": "重复模组与配置加载失败",
+   "category": "mods",
+   "url": "/error/错误码/configfiletypehandler-configloadingexception",
+   "severity": "crash"
+  },
+  {
+   "id": "connection-refused",
+   "title": "网络连接失败 / 超时（连接被拒）",
+   "category": "network",
+   "url": "/error/错误码/connection-refused",
+   "severity": "degraded"
+  },
+  {
+   "id": "damaged-mod-assets",
+   "title": "模组资源损坏（Missing fallback icons / The mod is damaged）",
+   "category": "mods",
+   "url": "/error/错误码/damaged-mod-assets",
+   "severity": "crash"
+  },
+  {
+   "id": "data-parse-general",
+   "title": "资源 / 数据内容不匹配（配方、物品、模型）（通用）",
+   "category": "json",
+   "url": "/error/错误码/data-parse-general",
+   "severity": "degraded"
+  },
+  {
+   "id": "data-parse-item",
+   "title": "资源 / 数据内容不匹配（配方、物品、模型）（物品 ID）",
+   "category": "json",
+   "url": "/error/错误码/data-parse-item",
+   "severity": "crash"
+  },
+  {
+   "id": "data-parse-recipe",
+   "title": "资源 / 数据内容不匹配（配方、物品、模型）（配方解析）",
+   "category": "json",
+   "url": "/error/错误码/data-parse-recipe",
+   "severity": "crash"
+  },
+  {
+   "id": "duplicate-asm-classes",
+   "title": "classpath 里有重复的 ASM（duplicate ASM classes）",
+   "category": "launcher",
+   "url": "/error/错误码/duplicate-asm-classes",
+   "severity": "blocking"
+  },
+  {
+   "id": "earlyloadingexception",
+   "title": "EarlyLoadingException：Duplicate mods found",
+   "category": "mods",
+   "url": "/error/错误码/earlyloadingexception",
+   "severity": "crash"
+  },
+  {
+   "id": "entity-desync-npe",
+   "title": "实体数据包空指针（客户端找不到实体）",
+   "category": "crash",
+   "url": "/error/错误码/entity-desync-npe",
+   "severity": "crash"
+  },
+  {
+   "id": "exceptionininitializererror",
+   "title": "类初始化失败（ExceptionInInitializerError）",
+   "category": "crash",
+   "url": "/error/错误码/exceptionininitializererror",
+   "severity": "crash"
+  },
+  {
+   "id": "exit-code-137",
+   "title": "游戏进程被杀（exit with 137）",
+   "category": "crash",
+   "url": "/error/错误码/exit-code-137",
+   "severity": "crash"
+  },
+  {
+   "id": "exit-code-139",
+   "title": "段错误退出（exit with 139 / SIGSEGV）",
+   "category": "crash",
+   "url": "/error/错误码/exit-code-139",
+   "severity": "crash"
+  },
+  {
+   "id": "exit-code-6",
+   "title": "移动端退出码 6（渲染器/原生库初始化失败）",
+   "category": "crash",
+   "url": "/error/错误码/exit-code-6",
+   "severity": "crash"
+  },
+  {
+   "id": "fabric-entrypoint",
+   "title": "模组初始化失败（Fabric entrypoint 报错）",
+   "category": "mods",
+   "url": "/error/错误码/fabric-entrypoint",
+   "severity": "crash"
+  },
+  {
+   "id": "fabric-incompatible",
+   "title": "模组与游戏或彼此不兼容（Fabric）",
+   "category": "mods",
+   "url": "/error/错误码/fabric-incompatible",
+   "severity": "crash"
+  },
+  {
+   "id": "fabric-loader-not-initialized",
+   "title": "Fabric Loader 未初始化（Fabric Loader is not initialized）",
+   "category": "mods",
+   "url": "/error/错误码/fabric-loader-not-initialized",
+   "severity": "blocking"
+  },
+  {
+   "id": "fabric-loader-too-old",
+   "title": "Fabric Loader 太旧（读不了 Java 25 类）",
+   "category": "launcher",
+   "url": "/error/错误码/fabric-loader-too-old",
+   "severity": "crash"
+  },
+  {
+   "id": "failed-to-apply-patch",
+   "title": "Forge 补丁/转换失败（Failed to apply patch）",
+   "category": "mods",
+   "url": "/error/错误码/failed-to-apply-patch",
+   "severity": "blocking"
+  },
+  {
+   "id": "fcl-launcher-crash",
+   "title": "FCL 启动器自身崩溃（JVMActivity / Android Surface）",
+   "category": "launcher",
+   "url": "/error/错误码/fcl-launcher-crash",
+   "severity": "crash"
+  },
+  {
+   "id": "filenotfoundexception",
+   "title": "FileNotFoundException：minecraft：textures＜path＞",
+   "category": "json",
+   "url": "/error/错误码/filenotfoundexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "findexception",
+   "title": "FindException：Caused by： java.lang.module.FindExceptio",
+   "category": "file",
+   "url": "/error/错误码/findexception",
+   "severity": "blocking"
+  },
+  {
+   "id": "fml-exit-trapped",
+   "title": "Forge 安全管理器拦截退出（FMLSecurityManager$ExitTrappedException）",
+   "category": "mods",
+   "url": "/error/错误码/fml-exit-trapped",
+   "severity": "crash"
+  },
+  {
+   "id": "foodlist-foodlistnotfoundexception",
+   "title": "生活调味料 FoodList 缺失（Player must have food capability attached）",
+   "category": "crash",
+   "url": "/error/错误码/foodlist-foodlistnotfoundexception",
+   "severity": "crash"
+  },
+  {
+   "id": "forbric-loader",
+   "title": "融合加载器 Forbric（不建议使用）",
+   "category": "mods",
+   "url": "/error/错误码/forbric-loader",
+   "severity": "blocking"
+  },
+  {
+   "id": "forge-install-corrupted",
+   "title": "Forge/NeoForge 安装损坏或库冲突",
+   "category": "mods",
+   "url": "/error/错误码/forge-install-corrupted",
+   "severity": "blocking"
+  },
+  {
+   "id": "gl-framebuffer-unsupported",
+   "title": "帧缓冲不支持（GL_FRAMEBUFFER_UNSUPPORTED）",
+   "category": "render",
+   "url": "/error/错误码/gl-framebuffer-unsupported",
+   "severity": "crash"
+  },
+  {
+   "id": "glgeterror",
+   "title": "OpenGL / GLFW 渲染错误（OpenGL 调用）",
+   "category": "opengl",
+   "url": "/error/错误码/glgeterror",
+   "severity": "warning"
+  },
+  {
+   "id": "gpu-out-of-memory",
+   "title": "GPU 显存不足（GpuOutOfMemoryException）",
+   "category": "vulkan",
+   "url": "/error/错误码/gpu-out-of-memory",
+   "severity": "crash"
+  },
+  {
+   "id": "gpudevicelossexception",
+   "title": "GpuDeviceLossException：VK_ERROR_DEVICE_LOST： Failed to wait for",
+   "category": "vulkan",
+   "url": "/error/错误码/gpudevicelossexception",
+   "severity": "crash"
+  },
+  {
+   "id": "hs-err-access-violation",
+   "title": "JVM / 本地库崩溃（hs_err）",
+   "category": "crash",
+   "url": "/error/错误码/hs-err-access-violation",
+   "severity": "crash"
+  },
+  {
+   "id": "http-401",
+   "title": "账号认证失败（401 / Realms）（401 未授权）",
+   "category": "auth",
+   "url": "/error/错误码/http-401",
+   "severity": "warning"
+  },
+  {
+   "id": "id-already-registered",
+   "title": "注册 ID 冲突（ID already registered）",
+   "category": "mods",
+   "url": "/error/错误码/id-already-registered",
+   "severity": "crash"
+  },
+  {
+   "id": "illegal-state-config-not-loaded",
+   "title": "配置未加载就读取（Cannot get config value before config is loaded）",
+   "category": "crash",
+   "url": "/error/错误码/illegal-state-config-not-loaded",
+   "severity": "crash"
+  },
+  {
+   "id": "illegal-state-multiple-servers",
+   "title": "重复启动服务器（Multiple servers running at once）",
+   "category": "crash",
+   "url": "/error/错误码/illegal-state-multiple-servers",
+   "severity": "crash"
+  },
+  {
+   "id": "illegal-state-render-thread",
+   "title": "渲染线程违规（RenderSystem called from wrong thread / render pass）",
+   "category": "render",
+   "url": "/error/错误码/illegal-state-render-thread",
+   "severity": "crash"
+  },
+  {
+   "id": "illegalaccesserror",
+   "title": "IllegalAccessError：failed to access class net.minecraft.cli",
+   "category": "mods",
+   "url": "/error/错误码/illegalaccesserror",
+   "severity": "crash"
+  },
+  {
+   "id": "illegalargumentexception",
+   "title": "非法参数（IllegalArgumentException）",
+   "category": "crash",
+   "url": "/error/错误码/illegalargumentexception",
+   "severity": "crash"
+  },
+  {
+   "id": "illegalstateexception",
+   "title": "非法状态（IllegalStateException）（通用）",
+   "category": "crash",
+   "url": "/error/错误码/illegalstateexception",
+   "severity": "crash"
+  },
+  {
+   "id": "incompatibleclasschangeerror",
+   "title": "IncompatibleClassChangeError：null",
+   "category": "mods",
+   "url": "/error/错误码/incompatibleclasschangeerror",
+   "severity": "crash"
+  },
+  {
+   "id": "indexoutofboundsexception",
+   "title": "数组/列表越界（IndexOutOfBounds）",
+   "category": "crash",
+   "url": "/error/错误码/indexoutofboundsexception",
+   "severity": "crash"
+  },
+  {
+   "id": "invalid-module-name",
+   "title": "模组 jar 文件名不合法（Invalid module name）",
+   "category": "mods",
+   "url": "/error/错误码/invalid-module-name",
+   "severity": "crash"
+  },
+  {
+   "id": "invalid-path-illegal-char",
+   "title": "路径包含非法字符（InvalidPathException）",
+   "category": "file",
+   "url": "/error/错误码/invalid-path-illegal-char",
+   "severity": "blocking"
+  },
+  {
+   "id": "ioexception",
+   "title": "启动器找不到游戏核心 jar（Invalid paths argument）",
+   "category": "file",
+   "url": "/error/错误码/ioexception",
+   "severity": "blocking"
+  },
+  {
+   "id": "java-path-not-found",
+   "title": "启动器设置的 Java 路径不存在（CreateProcess error=2）",
+   "category": "java",
+   "url": "/error/错误码/java-path-not-found",
+   "severity": "crash"
+  },
+  {
+   "id": "java-runtime-broken",
+   "title": "Java 运行时损坏（VM 初始化失败）",
+   "category": "java",
+   "url": "/error/错误码/java-runtime-broken",
+   "severity": "crash"
+  },
+  {
+   "id": "jit-log",
+   "title": "日志是 JVM JIT 编译输出（version 2 / instanceKlass）",
+   "category": "crash",
+   "url": "/error/错误码/jit-log",
+   "severity": "warning"
+  },
+  {
+   "id": "jsonparseexception",
+   "title": "JsonParseException：Pack declares support for version newer",
+   "category": "json",
+   "url": "/error/错误码/jsonparseexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "jsonsyntaxexception",
+   "title": "资源包 / 配置 JSON 解析错误",
+   "category": "json",
+   "url": "/error/错误码/jsonsyntaxexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "jvm-instrument-assert",
+   "title": "JVM Instrument 断言失败（!errorOutstanding）",
+   "category": "java",
+   "url": "/error/错误码/jvm-instrument-assert",
+   "severity": "crash"
+  },
+  {
+   "id": "jvm-option-invalid",
+   "title": "JVM 启动失败（参数 / 内存设置）",
+   "category": "java",
+   "url": "/error/错误码/jvm-option-invalid",
+   "severity": "crash"
+  },
+  {
+   "id": "kilt-hybrid-loader",
+   "title": "Kilt 混合加载器启动失败（Fabric 注入 Forge 模组）",
+   "category": "mods",
+   "url": "/error/错误码/kilt-hybrid-loader",
+   "severity": "crash"
+  },
+  {
+   "id": "kotlin-adapter-missing",
+   "title": "缺少 Kotlin 语言适配器（Fabric / Forge）",
+   "category": "mods",
+   "url": "/error/错误码/kotlin-adapter-missing",
+   "severity": "crash"
+  },
+  {
+   "id": "kotlinnullpointerexception",
+   "title": "KotlinNullPointerException：instanceKlass kotlin＜path＞",
+   "category": "crash",
+   "url": "/error/错误码/kotlinnullpointerexception",
+   "severity": "crash"
+  },
+  {
+   "id": "launcher-badtoken-window",
+   "title": "启动器界面弹窗失效（BadTokenException）",
+   "category": "launcher",
+   "url": "/error/错误码/launcher-badtoken-window",
+   "severity": "crash"
+  },
+  {
+   "id": "launcher-game-not-found",
+   "title": "启动器找不到游戏（Cannot find launch target）",
+   "category": "file",
+   "url": "/error/错误码/launcher-game-not-found",
+   "severity": "blocking"
+  },
+  {
+   "id": "launcher-launch-failed",
+   "title": "启动器拉起游戏失败（unable to launch，exit code 1）",
+   "category": "launcher",
+   "url": "/error/错误码/launcher-launch-failed",
+   "severity": "crash"
+  },
+  {
+   "id": "launcher-sqlite-io",
+   "title": "启动器数据库损坏（SQLite disk I/O error）",
+   "category": "launcher",
+   "url": "/error/错误码/launcher-sqlite-io",
+   "severity": "crash"
+  },
+  {
+   "id": "launcher-theme-appcompat",
+   "title": "宿主 Activity 缺少 AppCompat 主题（IllegalStateException）",
+   "category": "launcher",
+   "url": "/error/错误码/launcher-theme-appcompat",
+   "severity": "crash"
+  },
+  {
+   "id": "linkageerror",
+   "title": "类链接 / 字节码错误（LinkageError、VerifyError 等）",
+   "category": "mods",
+   "url": "/error/错误码/linkageerror",
+   "severity": "crash"
+  },
+  {
+   "id": "loadexception",
+   "title": "Voxy 进入世界时强制崩溃（Voxy LoadException）",
+   "category": "crash",
+   "url": "/error/错误码/loadexception",
+   "severity": "crash"
+  },
+  {
+   "id": "log-truncated",
+   "title": "日志不完整（启动早期就结束）",
+   "category": "crash",
+   "url": "/error/错误码/log-truncated",
+   "severity": "warning"
+  },
+  {
+   "id": "lwjgl-pixel-format",
+   "title": "LWJGL 像素格式不支持（Pixel format not accelerated）",
+   "category": "opengl",
+   "url": "/error/错误码/lwjgl-pixel-format",
+   "severity": "crash"
+  },
+  {
+   "id": "malformedjsonexception",
+   "title": "MalformedJsonException：Caused by： com.google.gson.stream.Malfor",
+   "category": "json",
+   "url": "/error/错误码/malformedjsonexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "manual-debug-crash",
+   "title": "手动触发的调试崩溃（F3+C / Ctrl+F3+C）",
+   "category": "debug",
+   "url": "/error/错误码/manual-debug-crash",
+   "severity": "warning"
+  },
+  {
+   "id": "minecraftclienthttpexception",
+   "title": "MinecraftClientHttpException：Caused by： MinecraftClientHttpException]",
+   "category": "auth",
+   "url": "/error/错误码/minecraftclienthttpexception",
+   "severity": "blocking"
+  },
+  {
+   "id": "mismatched-mod-list",
+   "title": "客户端与服务端模组列表不一致（Mismatched mod list）",
+   "category": "network",
+   "url": "/error/错误码/mismatched-mod-list",
+   "severity": "blocking"
+  },
+  {
+   "id": "mixin-accessor",
+   "title": "Mixin 访问器 / 元数据错误",
+   "category": "mixin",
+   "url": "/error/错误码/mixin-accessor",
+   "severity": "crash"
+  },
+  {
+   "id": "mixin-apply-failed",
+   "title": "Mixin 注入失败（Critical injection failure）",
+   "category": "mixin",
+   "url": "/error/错误码/mixin-apply-failed",
+   "severity": "crash"
+  },
+  {
+   "id": "mixin-class-target-missing",
+   "title": "Mixin 目标/定义不匹配（The specified mixin / InvalidMixinException）",
+   "category": "mixin",
+   "url": "/error/错误码/mixin-class-target-missing",
+   "severity": "crash"
+  },
+  {
+   "id": "mod-dependency-missing",
+   "title": "缺少前置模组或依赖版本不满足",
+   "category": "mods",
+   "url": "/error/错误码/mod-dependency-missing",
+   "severity": "crash"
+  },
+  {
+   "id": "mod-loading-failed",
+   "title": "Forge / NeoForge 模组加载失败",
+   "category": "mods",
+   "url": "/error/错误码/mod-loading-failed",
+   "severity": "crash"
+  },
+  {
+   "id": "modelblockdefinition-missingvariantexception",
+   "title": "资源解析失败（模型 / 物品属性 / 贴图）",
+   "category": "crash",
+   "url": "/error/错误码/modelblockdefinition-missingvariantexception",
+   "severity": "crash"
+  },
+  {
+   "id": "multipleargumentsforoptionexception",
+   "title": "启动参数重复（MultipleArgumentsForOptionException）",
+   "category": "java",
+   "url": "/error/错误码/multipleargumentsforoptionexception",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-d3dcompiler-47-dll",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（d3dcompiler_47.dll）",
+   "category": "native",
+   "url": "/error/错误码/native-link-d3dcompiler-47-dll",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-libc-so",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libc.so）",
+   "category": "native",
+   "url": "/error/错误码/native-link-libc-so",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-libdbus-1-so",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libdbus-1.so）",
+   "category": "native",
+   "url": "/error/错误码/native-link-libdbus-1-so",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-liblwjgl-so",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（liblwjgl.so）",
+   "category": "native",
+   "url": "/error/错误码/native-link-liblwjgl-so",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-libsdl3-so",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libsdl3.so）",
+   "category": "native",
+   "url": "/error/错误码/native-link-libsdl3-so",
+   "severity": "crash"
+  },
+  {
+   "id": "native-link-vulkan-1-dll",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（vulkan-1.dll）",
+   "category": "native",
+   "url": "/error/错误码/native-link-vulkan-1-dll",
+   "severity": "crash"
+  },
+  {
+   "id": "network-dns",
+   "title": "网络连接失败 / 超时（域名解析）",
+   "category": "network",
+   "url": "/error/错误码/network-dns",
+   "severity": "crash"
+  },
+  {
+   "id": "network-general",
+   "title": "网络连接失败 / 超时（通用）",
+   "category": "network",
+   "url": "/error/错误码/network-general",
+   "severity": "crash"
+  },
+  {
+   "id": "no-class-def-oshi",
+   "title": "类初始化失败（NoClassDefFoundError）（系统信息库(oshi)）",
+   "category": "mods",
+   "url": "/error/错误码/no-class-def-oshi",
+   "severity": "crash"
+  },
+  {
+   "id": "no-class-def-sdl-lwjgl",
+   "title": "SDL / LWJGL 本地库初始化失败（NoClassDefFoundError）",
+   "category": "mods",
+   "url": "/error/错误码/no-class-def-sdl-lwjgl",
+   "severity": "crash"
+  },
+  {
+   "id": "noclassdeffounderror",
+   "title": "类初始化失败（NoClassDefFoundError）（类依赖）",
+   "category": "mods",
+   "url": "/error/错误码/noclassdeffounderror",
+   "severity": "crash"
+  },
+  {
+   "id": "nosuchelementexception",
+   "title": "Optional 取值为空（NoSuchElementException: No value present）",
+   "category": "crash",
+   "url": "/error/错误码/nosuchelementexception",
+   "severity": "crash"
+  },
+  {
+   "id": "nosuchfielderror",
+   "title": "NoSuchFieldError：东",
+   "category": "mods",
+   "url": "/error/错误码/nosuchfielderror",
+   "severity": "crash"
+  },
+  {
+   "id": "nosuchfieldexception",
+   "title": "模组与字段不匹配（NoSuchFieldError / NoSuchFieldException）",
+   "category": "mods",
+   "url": "/error/错误码/nosuchfieldexception",
+   "severity": "crash"
+  },
+  {
+   "id": "nosuchfileexception",
+   "title": "找不到文件（NoSuchFileException）",
+   "category": "crash",
+   "url": "/error/错误码/nosuchfileexception",
+   "severity": "crash"
+  },
+  {
+   "id": "nosuchmethoderror",
+   "title": "模组与方法不匹配（NoSuchMethodError / NoSuchMethodException）",
+   "category": "mods",
+   "url": "/error/错误码/nosuchmethoderror",
+   "severity": "crash"
+  },
+  {
+   "id": "notauthorizedexception",
+   "title": "NotAuthorizedException：Could not authorize you against Realms s",
+   "category": "auth",
+   "url": "/error/错误码/notauthorizedexception",
+   "severity": "warning"
+  },
+  {
+   "id": "npe-config",
+   "title": "空指针崩溃（NullPointerException）（读取配置时）",
+   "category": "crash",
+   "url": "/error/错误码/npe-config",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-entity",
+   "title": "空指针崩溃（NullPointerException）（实体处理时）",
+   "category": "crash",
+   "url": "/error/错误码/npe-entity",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-language-manager",
+   "title": "语言/资源重载时的空指针（LanguageManager is null）",
+   "category": "crash",
+   "url": "/error/错误码/npe-language-manager",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-modlist-missing-mod",
+   "title": "模组列表里找不到依赖模组（mod with id ... not found in modlist）",
+   "category": "mods",
+   "url": "/error/错误码/npe-modlist-missing-mod",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-player-tick",
+   "title": "玩家尚未进入世界时的空指针（LocalPlayer / player is null）",
+   "category": "crash",
+   "url": "/error/错误码/npe-player-tick",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-registry-object-missing",
+   "title": "注册表对象缺失（Registry object not present / not registered yet）",
+   "category": "mods",
+   "url": "/error/错误码/npe-registry-object-missing",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-render",
+   "title": "空指针崩溃（NullPointerException）（渲染时）",
+   "category": "crash",
+   "url": "/error/错误码/npe-render",
+   "severity": "crash"
+  },
+  {
+   "id": "npe-world",
+   "title": "空指针崩溃（NullPointerException）（世界/区块加载时）",
+   "category": "crash",
+   "url": "/error/错误码/npe-world",
+   "severity": "crash"
+  },
+  {
+   "id": "null-pointer-exception",
+   "title": "空指针崩溃（NullPointerException）（通用）",
+   "category": "crash",
+   "url": "/error/错误码/null-pointer-exception",
+   "severity": "crash"
+  },
+  {
+   "id": "opengl-general",
+   "title": "OpenGL / GLFW 渲染错误（通用）",
+   "category": "opengl",
+   "url": "/error/错误码/opengl-general",
+   "severity": "crash"
+  },
+  {
+   "id": "opengl-glfw",
+   "title": "OpenGL / GLFW 渲染错误（GLFW 初始化）",
+   "category": "opengl",
+   "url": "/error/错误码/opengl-glfw",
+   "severity": "crash"
+  },
+  {
+   "id": "oshi-system-info-missing",
+   "title": "缺少 oshi 系统信息库（No SystemInfoProvider found）",
+   "category": "java",
+   "url": "/error/错误码/oshi-system-info-missing",
+   "severity": "warning"
+  },
+  {
+   "id": "out-of-memory-heap",
+   "title": "内存不足（OutOfMemoryError）",
+   "category": "java",
+   "url": "/error/错误码/out-of-memory-heap",
+   "severity": "crash"
+  },
+  {
+   "id": "out-of-memory-metaspace",
+   "title": "Metaspace 内存不足（OutOfMemoryError: Metaspace）",
+   "category": "memory",
+   "url": "/error/错误码/out-of-memory-metaspace",
+   "severity": "crash"
+  },
+  {
+   "id": "out-of-memory-native",
+   "title": "原生内存不足（OutOfMemoryError: Native memory allocation failed）",
+   "category": "memory",
+   "url": "/error/错误码/out-of-memory-native",
+   "severity": "crash"
+  },
+  {
+   "id": "process-exit",
+   "title": "游戏进程异常退出（日志里没有 Java 异常）",
+   "category": "crash",
+   "url": "/error/错误码/process-exit",
+   "severity": "crash"
+  },
+  {
+   "id": "provider-jar-not-found",
+   "title": "缺少 jar 文件系统提供者（ProviderNotFoundException: jar）",
+   "category": "java",
+   "url": "/error/错误码/provider-jar-not-found",
+   "severity": "blocking"
+  },
+  {
+   "id": "quilt-loader-crash",
+   "title": "Quilt Loader 启动失败（错误界面通信超时）",
+   "category": "mods",
+   "url": "/error/错误码/quilt-loader-crash",
+   "severity": "crash"
+  },
+  {
+   "id": "realmsserviceexception",
+   "title": "账号认证失败（401 / Realms）（Realms 认证）",
+   "category": "auth",
+   "url": "/error/错误码/realmsserviceexception",
+   "severity": "warning"
+  },
+  {
+   "id": "render-pipeline-missing",
+   "title": "渲染管线缺失（Failed to find or load pipeline）",
+   "category": "render",
+   "url": "/error/错误码/render-pipeline-missing",
+   "severity": "crash"
+  },
+  {
+   "id": "resolutionexception",
+   "title": "模块解析冲突（ResolutionException）",
+   "category": "file",
+   "url": "/error/错误码/resolutionexception",
+   "severity": "blocking"
+  },
+  {
+   "id": "resource-location-invalid-char",
+   "title": "资源 ID 含非法字符（ResourceLocationException）",
+   "category": "mods",
+   "url": "/error/错误码/resource-location-invalid-char",
+   "severity": "crash"
+  },
+  {
+   "id": "runtimeexception",
+   "title": "启动时必需着色器程序缺失（Failed to load required shader programs）",
+   "category": "shader",
+   "url": "/error/错误码/runtimeexception",
+   "severity": "crash"
+  },
+  {
+   "id": "shader-compile-failed",
+   "title": "着色器编译 / 链接失败（光影通用）",
+   "category": "shader",
+   "url": "/error/错误码/shader-compile-failed",
+   "severity": "degraded"
+  },
+  {
+   "id": "shader-unknown-variable",
+   "title": "光影变量不被识别（Unknown variable）",
+   "category": "shader",
+   "url": "/error/错误码/shader-unknown-variable",
+   "severity": "crash"
+  },
+  {
+   "id": "sigsegv-sigabrt",
+   "title": "移动端原生崩溃（SIGSEGV / SIGABRT）",
+   "category": "crash",
+   "url": "/error/错误码/sigsegv-sigabrt",
+   "severity": "crash"
+  },
+  {
+   "id": "sockettimeoutexception",
+   "title": "网络连接失败 / 超时（连接超时）",
+   "category": "network",
+   "url": "/error/错误码/sockettimeoutexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "sodium-config-broken",
+   "title": "Sodium 配置缺失（Sodium's config could not be found）",
+   "category": "render",
+   "url": "/error/错误码/sodium-config-broken",
+   "severity": "crash"
+  },
+  {
+   "id": "stackoverflowerror-ticking",
+   "title": "栈溢出（StackOverflowError）",
+   "category": "crash",
+   "url": "/error/错误码/stackoverflowerror-ticking",
+   "severity": "crash"
+  },
+  {
+   "id": "stitcher-texture-too-large",
+   "title": "材质图集过大（StitcherException: Unable to fit）",
+   "category": "render",
+   "url": "/error/错误码/stitcher-texture-too-large",
+   "severity": "crash"
+  },
+  {
+   "id": "surfaceexception",
+   "title": "OpenGL / GLFW 渲染错误（渲染表面）",
+   "category": "opengl",
+   "url": "/error/错误码/surfaceexception",
+   "severity": "degraded"
+  },
+  {
+   "id": "ticking-entity",
+   "title": "实体/方块 tick 崩溃（Ticking entity / block entity）",
+   "category": "world",
+   "url": "/error/错误码/ticking-entity",
+   "severity": "crash"
+  },
+  {
+   "id": "ticking-world",
+   "title": "世界 tick 崩溃（Exception ticking world / 战利品表未就绪）",
+   "category": "world",
+   "url": "/error/错误码/ticking-world",
+   "severity": "crash"
+  },
+  {
+   "id": "til-burningwave-init",
+   "title": "反射库初始化失败（BurningWave / ToolFactory，TIL）",
+   "category": "crash",
+   "url": "/error/错误码/til-burningwave-init",
+   "severity": "crash"
+  },
+  {
+   "id": "unionfilesystem-nosuchfileexception",
+   "title": "Forge 联合文件系统找不到文件（UnionFileSystem$NoSuchFileException）",
+   "category": "crash",
+   "url": "/error/错误码/unionfilesystem-nosuchfileexception",
+   "severity": "crash"
+  },
+  {
+   "id": "unsatisfied-link-error",
+   "title": "本地库缺失或不兼容（UnsatisfiedLinkError）",
+   "category": "native",
+   "url": "/error/错误码/unsatisfied-link-error",
+   "severity": "crash"
+  },
+  {
+   "id": "unsupported-class-version",
+   "title": "Java 版本过低（UnsupportedClassVersionError）",
+   "category": "java",
+   "url": "/error/错误码/unsupported-class-version",
+   "severity": "crash"
+  },
+  {
+   "id": "unsupported-look-and-feel",
+   "title": "启动器 GTK 主题不支持（UnsupportedLookAndFeelException）",
+   "category": "java",
+   "url": "/error/错误码/unsupported-look-and-feel",
+   "severity": "blocking"
+  },
+  {
+   "id": "unsupportedoperationexception",
+   "title": "不支持的操作（UnsupportedOperationException）",
+   "category": "crash",
+   "url": "/error/错误码/unsupportedoperationexception",
+   "severity": "crash"
+  },
+  {
+   "id": "verifyerror",
+   "title": "VerifyError：Bad local variable type",
+   "category": "mods",
+   "url": "/error/错误码/verifyerror",
+   "severity": "crash"
+  },
+  {
+   "id": "vulkan",
+   "title": "Vulkan 驱动 / 设备问题",
+   "category": "vulkan",
+   "url": "/error/错误码/vulkan",
+   "severity": "crash"
+  },
+  {
+   "id": "vulkan-backend-init-warning",
+   "title": "Vulkan 设备枚举失败（警告）",
+   "category": "vulkan",
+   "url": "/error/错误码/vulkan-backend-init-warning",
+   "severity": "warning"
+  },
+  {
+   "id": "vulkan-missing-feature",
+   "title": "Vulkan 缺少必需特性（Device missing capabilities）",
+   "category": "vulkan",
+   "url": "/error/错误码/vulkan-missing-feature",
+   "severity": "crash"
+  },
+  {
+   "id": "vulkan-semaphore-timeout",
+   "title": "Vulkan 渲染超时（等待 VK semaphore）",
+   "category": "render",
+   "url": "/error/错误码/vulkan-semaphore-timeout",
+   "severity": "crash"
+  },
+  {
+   "id": "watchdog-shutdown",
+   "title": "主线程卡死（Watchdog）",
+   "category": "crash",
+   "url": "/error/错误码/watchdog-shutdown",
+   "severity": "crash"
+  },
+  {
+   "id": "writingexception",
+   "title": "配置写入失败（WritingException: An I/O error occured）",
+   "category": "file",
+   "url": "/error/错误码/writingexception",
+   "severity": "blocking"
+  },
+  {
+   "id": "zip-end-header",
+   "title": "jar / 压缩包损坏（ZipException）",
+   "category": "file",
+   "url": "/error/错误码/zip-end-header",
+   "severity": "blocking"
+  },
+  {
+   "id": "holy-gl4es-native-crash",
+   "title": "Holy-GL4ES（gl4es）渲染器原生崩溃（SIGSEGV）",
+   "category": "crash",
+   "url": "/error/错误码/holy-gl4es-native-crash",
+   "severity": "crash"
+  }
+ ],
+ "baselineMetrics": {
+  "real_top1": 0.8729,
+  "real_top3": 0.9724
+ },
+ "tuning": {
+  "method": "targeted-softmax-v1",
+  "rows": 46,
+  "epochs": 24,
+  "baseSha256": "b8dd2c4ca94a2734174074a892a84940d21dec48ab8be8c106a38cccf6123831"
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "label": "启动与 Java",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "游戏根本起不来、或启动就报错时先看这里：Java 版本、内存、启动参数。"
+  }
+}

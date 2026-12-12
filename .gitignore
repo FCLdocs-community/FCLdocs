@@ -2,3 +2,11 @@
 node_modules
 .yarn
 build
+
+# 由 scripts/build-fault-kb.mjs 生成，不进入站点仓库
+error-kb/
+
+# 测试/覆盖率产物
+test-results/
+playwright-report/
+coverage/

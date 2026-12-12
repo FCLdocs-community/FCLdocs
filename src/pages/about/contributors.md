@@ -83,6 +83,9 @@ import AboutBackButton from '@site/src/components/AboutBackButton';
 />
 
 # 🙏 致谢
+
+感谢[logshare](https://logshare.cn/)站长 **燕随YanSui** 提供的15.8万份日志用于编写文档
+
 感谢以下人员的图片提供，为本教程提供了更多参考
 
 - [胡桃⁡⁢ᵐⁱʰᵒʸᵒ®认证](tencent://message/?uin=939***505)

@@ -1,11 +1,38 @@
 {
-  "generatedAt": "2026-11-21T13:07:04.454Z",
+  "generatedAt": "2026-12-20T07:40:53.286Z",
+  "lastSuccessAt": "2026-12-20T07:40:53.286Z",
+  "stale": false,
   "repo": "FCLdocs-community/FCLdocs",
   "limit": 8,
   "contributors": {
     "WaterGodFurina": [
       {
-        "sha": "d16629552e73ff52014d11e6283e76fa8adb3e72",
+        "sha": "0db26e01b143f945e34406f58be12c8388ccab07",
+        "message": "feat:添加正版登录文档",
+        "date": "2026-12-20T05:31:43Z"
+      },
+      {
+        "sha": "8c14b7e8d57b3a77ddcc1562c537072cc4dba488",
+        "message": "feat:完善错误日志排查页面且内嵌前端小模型",
+        "date": "2026-12-12T17:03:27Z"
+      },
+      {
+        "sha": "bd310328a0f08f2cf20bfb3424eb489c948b7205",
+        "message": "fix:修改首页（第四部分），解决了首页滑动问题",
+        "date": "2026-12-05T17:02:15Z"
+      },
+      {
+        "sha": "f5972c57231d56a1ce86ed007ae7542aa442c275",
+        "message": "feat:添加了管理版本、版本设置、管理模组页面的图片",
+        "date": "2026-12-05T15:05:54Z"
+      },
+      {
+        "sha": "85ef5c75306880ff1a7681ed615c7b760319110f",
+        "message": "新增FAQ文档",
+        "date": "2026-11-29T08:20:54Z"
+      },
+      {
+        "sha": "f76718b72243885c8f81a87baed55b700c907a3c",
         "message": "修改交互逻辑",
         "date": "2026-11-21T12:13:38Z"
       },
@@ -18,31 +45,6 @@
         "sha": "8145c4cf687c009e61585f11f4dc7df8934d4981",
         "message": "更新了进阶文档中的部分的内容",
         "date": "2026-11-07T12:31:00Z"
-      },
-      {
-        "sha": "de9b9bc39467a9e5932150a0cc5d12db0cadca5e",
-        "message": "添加更多专业术语弹窗",
-        "date": "2026-10-02T02:15:11Z"
-      },
-      {
-        "sha": "85cc2cf87755bafa8d78348d9c1c332aa5362732",
-        "message": "进阶教程和新手教程分离",
-        "date": "2026-09-13T06:58:39Z"
-      },
-      {
-        "sha": "672b51ec343421221840f7507389e7a9c2576f83",
-        "message": "把img引用的链接修正",
-        "date": "2026-08-12T09:18:31Z"
-      },
-      {
-        "sha": "cb9116aa08f585638187d98f482cb1c8924c8217",
-        "message": "修改首页（第三部分）",
-        "date": "2026-08-06T03:37:06Z"
-      },
-      {
-        "sha": "25b008a99b5cc085ce4399595537be5b405de96b",
-        "message": "修改首页（第二部分）",
-        "date": "2026-08-05T06:03:25Z"
       }
     ],
     "yang09-yang": [

@@ -1,0 +1,4087 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-26T12:13:00.993Z",
+  "count": 156,
+  "entries": [
+    {
+      "id": "错误码/access-disk",
+      "title": "权限或磁盘空间错误",
+      "category": "access",
+      "url": "/error/错误码/access-disk",
+      "fingerprints": [
+        "caused by: java.nio.file.accessdeniedexception: <path>",
+        "caused by: android.system.errnoexception: open failed: enospc (no space left on device)",
+        "caused by: java.nio.file.accessdeniedexception: <path> mc [forge] bmc4 (1)\\config\\fml.toml",
+        "[render thread/info]: [stderr]: caused by: java.io.ioexception: exec failed, error: 13 (permission denied)"
+      ],
+      "aliases": [
+        "caused by: android.system.errnoexception: open failed: enospc (no space left on device)",
+        "caused by: java.nio.file.accessdeniedexception: <path> mc [forge] bmc4 (1)\\config\\fml.toml",
+        "[render thread/info]: [stderr]: caused by: java.io.ioexception: exec failed, error: 13 (permission denied)",
+        "caused by: java.nio.file.accessdeniedexception: <path>"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "在系统设置里给 FCL“所有文件访问”权限；清理至少 2～3G 空间；仍失败就把实例换到内置存储的可写目录。"
+      ]
+    },
+    {
+      "id": "错误码/minecraftclienthttpexception",
+      "title": "MinecraftClientHttpException：Caused by： MinecraftClientHttpException]",
+      "category": "auth",
+      "url": "/error/错误码/minecraftclienthttpexception",
+      "fingerprints": [
+        "Caused by: MinecraftClientHttpException]"
+      ],
+      "aliases": [
+        "MinecraftClientHttpException]",
+        "Caused by: MinecraftClientHttpException",
+        "<log#j:Throwable><!]"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "MinecraftClientHttpException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "重新登录刷新 token；确认认证服务器可用。"
+      ]
+    },
+    {
+      "id": "错误码/notauthorizedexception",
+      "title": "NotAuthorizedException：Could not authorize you against Realms s",
+      "category": "auth",
+      "url": "/error/错误码/notauthorizedexception",
+      "fingerprints": [
+        ": Could not authorize you against Realms server: javax.ws.rs.NotAuthorizedException: HTTP # Unauthorized"
+      ],
+      "aliases": [
+        "gce: Realms authentication error with message 'javax.ws.rs.NotAuthorizedException: HTTP # Unauthorized'",
+        "net.minecraft.class_#: Realms authentication error with message 'javax.ws.rs.NotAuthorizedException: HTTP # Unauthorized"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NotAuthorizedException"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "重新登录刷新 token。",
+        "确认认证服务器地址/账号有效。"
+      ]
+    },
+    {
+      "id": "错误码/http-401",
+      "title": "账号认证失败（401 / Realms）（401 未授权）",
+      "category": "auth",
+      "url": "/error/错误码/http-401",
+      "fingerprints": [
+        "com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401 / InvalidCredentialsException: Status: 401",
+        "com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: minecraftclienthttpexception[type=http_error, status=401, response=null]",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms service error (401) java.lang.runtimeexception: failed to parse into signedjwt: ****************************"
+      ],
+      "aliases": [
+        "Status: 401",
+        "HTTP 401 Unauthorized",
+        "Failed to verify username",
+        "caused by: com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "caused by: minecraftclienthttpexception[type=http_error, status=401, response=errorresponse[path=/player/attributes, error=null, errormessage=null, details=null",
+        "minecraftclienthttpexception[type=http_error, status=401, response=errorresponse[path=/player/certificates, error=null, errormessage=null, details=null]]",
+        "com.mojang.authlib.exceptions.minecraftclienthttpexception: status: 401",
+        "net.minecraft.client.realms.exception.realmsserviceexception: realms authentication error with message 'javax.ws.rs.notauthorizedexception: http 401 unauthorize",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms authentication error with message 'javax.ws.rs.notauthorizedexception: http 401 unauthorized'"
+      ],
+      "keywords": [
+        "401",
+        "InvalidCredentials",
+        "Realms",
+        "离线账户",
+        "offline",
+        "online-mode"
+      ],
+      "exceptionClasses": [
+        "MinecraftClientHttpException",
+        "InvalidCredentialsException"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "Realms 需要正版账户；",
+        "正版服务器需要 online-mode=false 才接受离线账户，或用正版账户登录。"
+      ]
+    },
+    {
+      "id": "错误码/realmsserviceexception",
+      "title": "账号认证失败（401 / Realms）（Realms 认证）",
+      "category": "auth",
+      "url": "/error/错误码/realmsserviceexception",
+      "fingerprints": [
+        "com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: #'",
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: 0'",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms service error (500) with message '无法连接至realm：connect timed out'",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms service error (500) with message '无法连接至realm：pc.realms.minecraft.net'",
+        "[realms notification availability checker #1] [com.mojang.realmsclient.client.realmsclient/info]: could not authorize you against realms server: java.lang.runtimeexception: failed to parse into signedjwt: 0"
+      ],
+      "aliases": [
+        "com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeExc",
+        "com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'javax.ws.rs.NotAutho",
+        "com.mojang.realmsclient.exception.RealmsServiceException: Realms service error (#) with message '无法连接至Realm：pc.realms.mi",
+        "com.mojang.realmsclient.exception.realmsserviceexception: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt:",
+        "[realms notification availability checker #1/info]: could not authorize you against realms server: java.lang.runtimeexception: failed to parse into signedjwt: *",
+        "net.minecraft.client.realms.exception.realmsserviceexception: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedj",
+        "[realms notification availability checker #1/info]: could not authorize you against realms server: java.lang.runtimeexception: failed to parse into signedjwt: 0",
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: ****************************'",
+        "gce: realms authentication error with message 'java.lang.runtimeexception: failed to parse into signedjwt: 0'"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RealmsServiceException",
+        "RuntimeException"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "退出启动器账号后重新登录，刷新正版令牌；多设备登录时先把旧会话踢掉。",
+        "确认账号有 Realms 订阅，且当前账号就是被邀请的那个。",
+        "确认认证服务器地址有效（浏览器能打开），外置登录检查皮肤站证书。",
+        "只玩单人/局域网时，Realms 的 401 可能只是警告，先确认游戏能不能进。"
+      ]
+    },
+    {
+      "id": "错误码/auth-cert",
+      "title": "账号认证失败（401 / Realms）（证书问题）",
+      "category": "auth",
+      "url": "/error/错误码/auth-cert",
+      "fingerprints": [
+        "caused by: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "javax.net.ssl.sslhandshakeexception: pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification p",
+        "javax.net.ssl.sslhandshakeexception: (certificate_unknown) pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find",
+        "javax.net.ssl.sslhandshakeexception: (certificate_unknown) pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target"
+      ],
+      "aliases": [
+        "javax.net.ssl.sslhandshakeexception: pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification p",
+        "caused by: sun.security.provider.certpath.suncertpathbuilderexception: unable to find valid certification path to requested target",
+        "javax.net.ssl.sslhandshakeexception: (certificate_unknown) pkix path building failed: sun.security.provider.certpath.suncertpathbuilderexception: unable to find"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先校准设备和系统时间，打开自动同步网络时间。",
+        "退出启动器账号后重新登录，刷新令牌；多设备登录时先踢掉旧会话。",
+        "外置登录检查皮肤站证书是否过期（浏览器打开看证书），必要时换启动器内置账号。",
+        "不要关闭证书校验来“修复”，那样只是绕过问题。"
+      ]
+    },
+    {
+      "id": "错误码/auth-general",
+      "title": "账号认证失败（401 / Realms）（通用）",
+      "category": "auth",
+      "url": "/error/错误码/auth-general",
+      "fingerprints": [
+        "[user authenticator #1/warn]: failed to verify username but will let them in anyway!",
+        "[user authenticator #2/warn]: failed to verify username but will let them in anyway!"
+      ],
+      "aliases": [
+        "[user authenticator #1/warn]: failed to verify username but will let them in anyway!",
+        "[user authenticator #2/warn]: failed to verify username but will let them in anyway!"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "退出启动器账号后重新登录，刷新正版/外置令牌；多设备登录时先踢掉旧会话。",
+        "确认外置认证服务器地址有效（浏览器能打开），检查皮肤站证书和令牌是否过期。",
+        "换启动器内置账号登录，或重新签发外置登录令牌。",
+        "只玩单人/局域网时，401 可能只是警告；先确认游戏能不能进。"
+      ]
+    },
+    {
+      "id": "错误码/arrayindexoutofboundsexception",
+      "title": "ArrayIndexOutOfBoundsException：Index ＃ out of bounds for length ＃",
+      "category": "crash",
+      "url": "/error/错误码/arrayindexoutofboundsexception",
+      "fingerprints": [
+        "java.lang.ArrayIndexOutOfBoundsException: Index # out of bounds for length #"
+      ],
+      "aliases": [
+        "Exception in thread \"main\" : : java.lang.ArrayIndexOutOfBoundsException: #",
+        "java.lang.ArrayIndexOutOfBoundsException: Index -# out of bounds for length #",
+        "java.lang.ArrayIndexOutOfBoundsException: null"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ArrayIndexOutOfBoundsException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "看堆栈定位模组并更新。"
+      ]
+    },
+    {
+      "id": "错误码/imgui-assertion",
+      "title": "Dear ImGui 断言失败（字体图集构建）",
+      "category": "crash",
+      "url": "/error/错误码/imgui-assertion",
+      "fingerprints": [
+        "Dear ImGui Assertion Failed",
+        "imgui.moulberry92.ImFontAtlas.build",
+        "ImFontAtlas.nBuild"
+      ],
+      "aliases": [],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "根据断言栈中 ImFontAtlas.build 后面的第一个模组帧，更新或回退负责调用的模组。",
+        "暂时关闭自定义字体、字体资源包和界面扩展，再用实例副本验证。",
+        "若仍复现，附上断言位置、完整调用栈、模组版本和 latest.log，反馈给对应模组作者。"
+      ]
+    },
+    {
+      "id": "错误码/classtweakerformatexception",
+      "title": "Fabric Class Tweaker 格式/命名空间不匹配",
+      "category": "crash",
+      "url": "/error/错误码/classtweakerformatexception",
+      "fingerprints": [
+        "Caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException: line #: Namespace (intermediary) does not match current runtime namespace (official)",
+        "caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.classtweakerformatexception: namespace (intermediary) does not match current runtime namespace (offi",
+        "caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.classtweakerformatexception: line 1: namespace (intermediary) does not match current runtime namespa",
+        "caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.classtweakerformatexception: line 1: unsupported class tweaker format: v2",
+        "Caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException: Namespace (intermediary) does not match current runtime namespace (official)",
+        "Caused by: ... ClassTweakerFormatException: line 1: Unsupported class tweaker format: v2"
+      ],
+      "aliases": [
+        "Caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException: Namespace (intermediary) does n",
+        "Caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException: line #: Namespace (named) does",
+        "Caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException: line #: Unsupported class tweak",
+        "caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.classtweakerformatexception: namespace (named) does not match current runtime namespace (intermediar",
+        "caused by: net.fabricmc.loader.impl.lib.classtweaker.reader.classtweakerformatexception: line 1: unsupported class tweaker format: v2"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ClassTweakerFormatException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新 Fabric Loader。更新前备份整合包。",
+        "换用官方发布版本，或向作者索取与当前加载器匹配的构建。",
+        "只保留整合包指定的模组版本，删除手动加入的同名模组。"
+      ]
+    },
+    {
+      "id": "错误码/unionfilesystem-nosuchfileexception",
+      "title": "Forge 联合文件系统找不到文件（UnionFileSystem$NoSuchFileException）",
+      "category": "crash",
+      "url": "/error/错误码/unionfilesystem-nosuchfileexception",
+      "fingerprints": [
+        "Caused by: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: <path>",
+        "caused by: cpw.mods.niofs.union.unionfilesystem$nosuchfileexception: ＜path＞",
+        "caused by: cpw.mods.niofs.union.unionfilesystem$nosuchfileexception: assets/goety/textures",
+        "caused by: cpw.mods.niofs.union.unionfilesystem$nosuchfileexception: shaders",
+        "Caused by: java.io.UncheckedIOException: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: /META-INF/versions",
+        "Caused by: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: assets/desiderio/textures/intro_zh_cn"
+      ],
+      "aliases": [
+        "Caused by: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: assets<path>",
+        "Caused by: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: shaders",
+        "Caused by: cpw.mods.niofs.union.UnionFileSystem$NoSuchFileException: net<path>",
+        "java.lang.runtimeexception: java.util.concurrent.completionexception: java.io.uncheckedioexception: cpw.mods.niofs.union.unionfilesystem$nosuchfileexception: as"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "UnionFileSystem$NoSuchFileException",
+        "UncheckedIOException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重新下载该模组。不要手动改 jar 内的文件结构。",
+        "换用与当前游戏版本匹配的模组；仍不行则向作者反馈缺失资源。",
+        "用启动器重新安装 Forge/NeoForge，补齐 libraries，不要手动复制旧库。"
+      ]
+    },
+    {
+      "id": "错误码/holy-gl4es-native-crash",
+      "title": "Holy-GL4ES（gl4es）渲染器原生崩溃（SIGSEGV）",
+      "category": "crash",
+      "url": "/error/错误码/holy-gl4es-native-crash",
+      "fingerprints": [
+        "# Problematic frame: # C [libgl4es",
+        "# Problematic frame: # C [libgl4es_114.so",
+        "Problematic frame: C [libgl4es"
+      ],
+      "aliases": [
+        "libgl4es.so+0x",
+        "libgl4es_114.so+0x",
+        "Problematic frame: C [libgl4es_114.so"
+      ],
+      "keywords": [
+        "libgl4es",
+        "holy-gl4es",
+        "gl4es",
+        "sigsegv",
+        "sodium",
+        "iris"
+      ],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "在 FCL 的版本设置里把 OpenGL 实现方式从 Holy-GL4ES 换成支持当前游戏版本的 MobileGlues（MG），重启后再试。",
+        "若仍然崩溃，可尝试设备支持的 Zink 或 Krypton Wrapper 进行对照。",
+        "如果换渲染器后还是崩，先关闭光影并把 .minecraft/shaderpacks 里启用的光影移出，再暂时移除 Sodium / Iris，确认能否正常进游戏。",
+        "确认 Sodium / Iris 的发布说明支持当前游戏版本和渲染器后，再逐个启用。"
+      ]
+    },
+    {
+      "id": "错误码/hs-err-access-violation",
+      "title": "JVM / 本地库崩溃（hs_err）",
+      "category": "crash",
+      "url": "/error/错误码/hs-err-access-violation",
+      "fingerprints": [
+        "A fatal error has been detected by the Java Runtime Environment: ... siginfo: EXCEPTION_ACCESS_VIOLATION ...",
+        "# a fatal error has been detected by the java runtime environment:",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid=#",
+        "siginfo: exception_access_violation ( <hex> ), reading address <hex>",
+        "siginfo: exception_access_violation ( ＜hex＞ ), data execution prevention violation at address ＜hex＞"
+      ],
+      "aliases": [
+        "EXCEPTION_ACCESS_VIOLATION",
+        "hs_err",
+        "A fatal error has been detected",
+        "siginfo: exception_access_violation ( <hex> ), data execution prevention violation at address <hex>",
+        "# a fatal error has been detected by the java runtime environment:",
+        "siginfo: exception_access_violation ( <hex> ), reading address <hex>",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid=#",
+        "# exception_access_violation ( <hex> ) at pc= <hex> , pid=#, tid= <hex>",
+        "siginfo: exception_access_violation ( <hex> ), writing address <hex>"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按 Problematic frame 找到出问题的 dll/so，先换渲染器（MG / KW / Zink）；手机端不能单独换 GPU 驱动，更新系统版本或换设备。",
+        "去掉 native 模组，恢复默认 JVM 参数。"
+      ]
+    },
+    {
+      "id": "错误码/kotlinnullpointerexception",
+      "title": "KotlinNullPointerException：instanceKlass kotlin＜path＞",
+      "category": "crash",
+      "url": "/error/错误码/kotlinnullpointerexception",
+      "fingerprints": [
+        "instanceKlass kotlin<path>"
+      ],
+      "aliases": [],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "看崩溃报告 Description、主异常与 Caused by。",
+        "按类名/包名锁定模组并更新或移除。"
+      ]
+    },
+    {
+      "id": "错误码/nosuchelementexception",
+      "title": "Optional 取值为空（NoSuchElementException: No value present）",
+      "category": "crash",
+      "url": "/error/错误码/nosuchelementexception",
+      "fingerprints": [
+        "Caused by: java.util.NoSuchElementException: No value present",
+        "java.util.nosuchelementexception: no value present"
+      ],
+      "aliases": [
+        "java.util.NoSuchElementException: No value present",
+        "java.util.NoSuchElementException: null",
+        "java.util.NoSuchElementException",
+        "java.util.nosuchelementexception: can't find part cyndaquil_hisui_bias",
+        "java.util.nosuchelementexception: can't find part head_parts"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchElementException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "删除/重建该模组的配置文件。只删配置，不删模组。",
+        "补装依赖或恢复对应资源包；版本不匹配时换匹配版本。",
+        "备份世界后把相关模组装回去；确定不用时可能需要新建世界。"
+      ]
+    },
+    {
+      "id": "错误码/loadexception",
+      "title": "Voxy 进入世界时强制崩溃（Voxy LoadException）",
+      "category": "crash",
+      "url": "/error/错误码/loadexception",
+      "fingerprints": [
+        "me.cortex.voxy.client.LoadException: Force crashing due to exception during on game join",
+        "Caused by: java.lang.RuntimeException: Mixin transformation of net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer failed"
+      ],
+      "aliases": [
+        "caused by: java.lang.runtimeexception: mixin transformation of net.caffeinemc.mods.sodium.client.render.chunk.defaultchunkrenderer failed",
+        "Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Callback method voxy$injectRender..."
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "LoadException",
+        "RuntimeException",
+        "InjectionError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按 Voxy 要求安装对应 Sodium 版本；不要只看“都是最新”。",
+        "删除重复的 Sodium 分支和附属，只保留一套。",
+        "移除 Voxy 即可恢复；等作者更新后再装。"
+      ]
+    },
+    {
+      "id": "错误码/unsupportedoperationexception",
+      "title": "不支持的操作（UnsupportedOperationException）",
+      "category": "crash",
+      "url": "/error/错误码/unsupportedoperationexception",
+      "fingerprints": [
+        "Caused by: java.lang.UnsupportedOperationException: Not implemented",
+        "java.lang.unsupportedoperationexception: payload",
+        "java.lang.unsupportedoperationexception: attempted to retrieve active rendering plug-in before one was registered.",
+        "java.lang.UnsupportedOperationException: Not implemented",
+        "java.lang.UnsupportedOperationException: Payload ftbultimine:key_pressed_packet may not be sent to the server!",
+        "java.lang.UnsupportedOperationException: A mod tried to access the state neighbor table directly. Please report this at https://github.com/malte0811/FerriteCore/issues. As a temporary workaround you can enable \"populateNeighborTable\" in the FerriteCore config"
+      ],
+      "aliases": [
+        "java.lang.UnsupportedOperationException: null",
+        "java.lang.UnsupportedOperationException: Attempted to retrieve active rendering plug-in before one was registered.",
+        "java.lang.UnsupportedOperationException: Payload ftbultimine:key_pressed_packet may not be sent to the server!",
+        "java.lang.unsupportedoperationexception: no bounds for empty shape.",
+        "java.lang.unsupportedoperationexception: cannot request modeldata refresh outside the owning thread",
+        "CrashNeighborTable.crashOnAccess",
+        "FastImmutableTable.<init>",
+        "populateNeighborTable"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "UnsupportedOperationException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "服务端和客户端装同一套模组；不要在只有一端装需要双端通信的模组。",
+        "更新模组；仍不行则移除，并确认不是把 Fabric 模组装进 Forge。",
+        "更新/移除渲染模组，避免混装分支。"
+      ]
+    },
+    {
+      "id": "错误码/watchdog-shutdown",
+      "title": "主线程卡死（Watchdog）",
+      "category": "crash",
+      "url": "/error/错误码/watchdog-shutdown",
+      "fingerprints": [
+        "java.lang.Error: Watchdog (Client shutdown from post-main / window close callback)",
+        "java.lang.error: watchdog",
+        "java.lang.error: watchdog (client shutdown from post-main)",
+        "java.lang.error: watchdog (client shutdown from window close callback)",
+        "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long"
+      ],
+      "aliases": [
+        "Watchdog",
+        "Client shutdown",
+        "java.lang.error: watchdog (client shutdown from window close callback)",
+        "java.lang.error: watchdog (client shutdown from post-main)",
+        "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long",
+        "java.lang.error: watchdog"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "Error"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "看线程堆栈定位卡住的模组。",
+        "降负载、按堆栈点名模组更新；仍失败就移除它。"
+      ]
+    },
+    {
+      "id": "错误码/til-burningwave-init",
+      "title": "反射库初始化失败（BurningWave / ToolFactory，TIL）",
+      "category": "crash",
+      "url": "/error/错误码/til-burningwave-init",
+      "fingerprints": [
+        "io.github.toolfactory.jvm.util.ObjectProvider$BuildingException",
+        "java.lang.NoClassDefFoundError: Could not initialize class org.burningwave.core.assembler.StaticComponentContainer"
+      ],
+      "aliases": [
+        "ObjectProvider$BuildingException: Exception occurred while retrieving the implementation of class",
+        "ServiceConfigurationError: net.minecraftforge.forgespi.locating.IModLocator: Provider mods.thecomputerizer.theimpossiblelibrary.forge.core.bootstrap.TILServiceLauncherForge could not be instantiated"
+      ],
+      "keywords": [
+        "objectprovider$buildingexception",
+        "burningwave",
+        "theimpossiblelibrary",
+        "imodlocator"
+      ],
+      "exceptionClasses": [
+        "ObjectProvider$BuildingException",
+        "NoClassDefFoundError",
+        "ServiceConfigurationError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先移除日志里点名的那个用到 BurningWave 的模组，确认游戏能正常启动。",
+        "把 FCL 里该版本使用的 Java 换回加载器推荐的大版本（1.20.1 Forge 用 Java 17），不要用 Java 21/25 跑老模组。",
+        "确认设备架构是 arm64，反射库对 Android / AArch64 的兼容性差，尽量用 Java 17 且不要加自定义 JVM 架构参数。",
+        "如果这个模组只是别的前置库，同时更新依赖它的模组，或等作者适配新版 Java。"
+      ]
+    },
+    {
+      "id": "错误码/entity-desync-npe",
+      "title": "实体数据包空指针（客户端找不到实体）",
+      "category": "crash",
+      "url": "/error/错误码/entity-desync-npe",
+      "fingerprints": [
+        "net.minecraft.network.play.server.SPacketEntity.getEntity",
+        "net.minecraft.network.play.server.SPacketEntityHeadLook.getEntity",
+        "net.minecraft.client.network.NetHandlerPlayClient.handleEntityMovement"
+      ],
+      "aliases": [
+        "Caused by: java.lang.NullPointerException: null at net.minecraft.network.play.server.SPacketEntity.getEntity",
+        "Caused by: java.lang.NullPointerException: null at net.minecraft.network.play.server.SPacketEntityHeadLook.getEntity",
+        "Description: Error executing task"
+      ],
+      "keywords": [
+        "spacketentity.getentity",
+        "spacketentityheadlook.getentity",
+        "nethandlerplayclient.handleentitymovement",
+        "handleentityproperties",
+        "handleentityheadlook"
+      ],
+      "exceptionClasses": [
+        "NullPointerException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先去掉实体优化/剔除类模组（如 entityculling 之类的实体渲染剔除、区块优化），重启进游戏复现。",
+        "如果只在联机/服务器里出现，先在单人世界测试，判断是不是服务端实体卸载与客户端不同步。",
+        "把 OptiFine 换成不冲突的优化组合，或暂时移除 OptiFine 排查。",
+        "仍然崩溃就带上完整 latest.log 和 crash-reports 报告求助。"
+      ]
+    },
+    {
+      "id": "错误码/concurrentmodificationexception",
+      "title": "并发修改异常（ConcurrentModificationException）",
+      "category": "crash",
+      "url": "/error/错误码/concurrentmodificationexception",
+      "fingerprints": [
+        "java.util.ConcurrentModificationException: null",
+        "java.util.concurrentmodificationexception",
+        "exception in thread \"thread-0\" java.util.concurrentmodificationexception",
+        "java.util.concurrentmodificationexception: threadlocalrandom accessed from a different thread (owner: render thread, current: server thread)"
+      ],
+      "aliases": [
+        "java.util.ConcurrentModificationException",
+        "Exception in thread \"Thread-#\" java.util.ConcurrentModificationException",
+        "java.util.ConcurrentModificationException: ThreadLocalRandom accessed from a different thread (owner: Render thread, cur",
+        "java.util.concurrentmodificationexception: null",
+        "exception in thread \"thread-0\" java.util.concurrentmodificationexception",
+        "java.util.concurrent.completionexception: java.util.concurrentmodificationexception",
+        "java.util.concurrentmodificationexception: threadlocalrandom accessed from a different thread (owner: render thread, current: server thread)"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ConcurrentModificationException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按堆栈点名的模组更新到同一游戏版本；仍报就把完整堆栈反馈给作者。"
+      ]
+    },
+    {
+      "id": "错误码/nosuchfileexception",
+      "title": "找不到文件（NoSuchFileException）",
+      "category": "crash",
+      "url": "/error/错误码/nosuchfileexception",
+      "fingerprints": [
+        "java.nio.file.NoSuchFileException: <path>"
+      ],
+      "aliases": [
+        "Caused by: java.nio.file.NoSuchFileException: <path>",
+        "Caused by: java.nio.file.NoSuchFileException: <path> Files\\Microsoft\\jdk-#.#.#.#-hotspot\\conf\\security\\java.security",
+        "Caused by: java.nio.file.NoSuchFileException: <path> ATTACK"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchFileException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "启动一次让游戏生成；或删除旧配置重建。",
+        "重装完整 64 位 Java 17/21，别用裁剪过的运行时。",
+        "按缺失路径确认是哪个模组，重新下载完整 jar；别只补单个文件。"
+      ]
+    },
+    {
+      "id": "错误码/indexoutofboundsexception",
+      "title": "数组/列表越界（IndexOutOfBounds）",
+      "category": "crash",
+      "url": "/error/错误码/indexoutofboundsexception",
+      "fingerprints": [
+        "java.lang.IndexOutOfBoundsException: Index # out of bounds for length #",
+        "java.lang.indexoutofboundsexception",
+        "java.lang.arrayindexoutofboundsexception",
+        "java.lang.indexoutofboundsexception: null",
+        "java.lang.runtimeexception: java.util.concurrent.completionexception: java.lang.arrayindexoutofboundsexception: index {minecraft_username}#{minecraft_username} out of bounds for length 57{minecraft_username}3"
+      ],
+      "aliases": [
+        "java.lang.IndexOutOfBoundsException: Index: #, Size: #",
+        "java.lang.IndexOutOfBoundsException",
+        "java.lang.IndexOutOfBoundsException: null",
+        "caused by: java.lang.arrayindexoutofboundsexception: index # out of bounds for length #",
+        "java.lang.indexoutofboundsexception: index: 1, size: 0",
+        "exception in thread \"main\" [main/info]: [java.lang.throwable$wrappedprintstream:println:-1]: java.lang.arrayindexoutofboundsexception: 5",
+        "java.lang.arrayindexoutofboundsexception: index 16 out of bounds for length 16",
+        "java.lang.arrayindexoutofboundsexception: index 1 out of bounds for length 1"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IndexOutOfBoundsException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "看堆栈里第一个非原版帧（TRANSFORMER/模组名@ 或 jar 名），把那个模组更新到匹配版本。"
+      ]
+    },
+    {
+      "id": "错误码/log-truncated",
+      "title": "日志不完整（启动早期就结束）",
+      "category": "crash",
+      "url": "/error/错误码/log-truncated",
+      "fingerprints": [
+        "Trying GL version",
+        "Magic cookie",
+        "Mixing client.DebugMainMixin from veil.debug.mixins.json into net.minecraft.client.main.Main"
+      ],
+      "aliases": [
+        "日志截断",
+        "日志不完整"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "warning",
+      "quickSteps": [
+        "重新启动一次，等它彻底退出后再复制 latest.log，别复制一半。",
+        "有 crash-reports 的话打开最新一份，那里才有真正原因。",
+        "启动器如果直接闪退，先在启动器设置里打开“保留日志 / 输出到文件”。",
+        "再不行就换 Java / 启动器版本复现一次，确认是不是启动器自身问题。"
+      ]
+    },
+    {
+      "id": "错误码/jit-log",
+      "title": "日志是 JVM JIT 编译输出（version 2 / instanceKlass）",
+      "category": "crash",
+      "url": "/error/错误码/jit-log",
+      "fingerprints": [
+        "version 2",
+        "JvmtiExport can_access_local_variables 0",
+        "instanceKlass com/electronwill/nightconfig/toml/Toml"
+      ],
+      "aliases": [
+        "JIT 编译日志",
+        "PrintCompilation 日志",
+        "instanceKlass / ciMethodData"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "warning",
+      "quickSteps": [
+        "重新导出启动器里的普通 latest.log。",
+        "关掉启动器 / JVM 参数里的 PrintCompilation、LogCompilation 之类开关，再复现一次。",
+        "有 crash-reports 的话打开最新一份，那里才有真正原因。",
+        "仍要使用当前日志的话，只把异常附近的几十行发出来，不要整份贴。"
+      ]
+    },
+    {
+      "id": "错误码/stackoverflowerror-ticking",
+      "title": "栈溢出（StackOverflowError）",
+      "category": "crash",
+      "url": "/error/错误码/stackoverflowerror-ticking",
+      "fingerprints": [
+        "java.lang.StackOverflowError: Ticking entity",
+        "java.lang.stackoverflowerror",
+        "caused by: java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: exception in server tick loop"
+      ],
+      "aliases": [
+        "StackOverflowError",
+        "Ticking entity",
+        "java.lang.stackoverflowerror: ticking entity",
+        "caused by: java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: rendering screen",
+        "java.lang.stackoverflowerror: unexpected error",
+        "java.lang.stackoverflowerror",
+        "java.lang.stackoverflowerror: ticking block entity"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "StackOverflowError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按堆栈点名的模组更新或移除；找不到就二分禁用模组定位。"
+      ]
+    },
+    {
+      "id": "错误码/exit-code-139",
+      "title": "段错误退出（exit with 139 / SIGSEGV）",
+      "category": "crash",
+      "url": "/error/错误码/exit-code-139",
+      "fingerprints": [
+        "exit with 139",
+        "exit code 139",
+        "openjdk exited with code : 139"
+      ],
+      "aliases": [
+        "139"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按 移动端原生崩溃（SIGSEGV / SIGABRT） 的步骤换渲染器。",
+        "更新 FCL 和渲染器插件；Android 的 GPU 驱动通常随系统更新，可检查系统更新。",
+        "关闭光影，降低渲染距离。",
+        "检查最近是否换了原生库、Java 或渲染器版本。"
+      ]
+    },
+    {
+      "id": "错误码/process-exit",
+      "title": "游戏进程异常退出（日志里没有 Java 异常）",
+      "category": "crash",
+      "url": "/error/错误码/process-exit",
+      "fingerprints": [
+        "Process exited with status: exit code: 0xcfffffff",
+        "OpenJDK exited with code : 1"
+      ],
+      "aliases": [
+        "进程异常退出",
+        "没有异常栈就退出"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先看 crash-reports 里有没有同时生成的报告；有就按报告点名的模组处理。",
+        "启动器设置里把内存调到 2～4G，并确认没开“快速启动 / 预加载”之类实验项。",
+        "更新启动器和 Java，再启动一次；移动端顺带换一个渲染器试。",
+        "仍无报告就把 latest.log 和退出码一起发出来，别只按最后一行猜。"
+      ]
+    },
+    {
+      "id": "错误码/exit-code-137",
+      "title": "游戏进程被杀（exit with 137）",
+      "category": "crash",
+      "url": "/error/错误码/exit-code-137",
+      "fingerprints": [
+        "exit with 137",
+        "exit code 137",
+        "process exited with code 137",
+        "openjdk exited with code : 137"
+      ],
+      "aliases": [
+        "137"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "降低游戏最大内存，给系统留出空间。",
+        "移动端关闭后台应用，清理缓存。",
+        "降低渲染距离、模拟距离，减少大型整合包内存占用。",
+        "确认设备剩余存储和可用 RAM 足够。"
+      ]
+    },
+    {
+      "id": "错误码/npe-player-tick",
+      "title": "玩家尚未进入世界时的空指针（LocalPlayer / player is null）",
+      "category": "crash",
+      "url": "/error/错误码/npe-player-tick",
+      "fingerprints": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.player.localplayer.m_6117_()\" because \"this.f_91074_\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.multiplayer.clientpacketlistener.m_104910_()\" because the return value of \"net.minecraft.cli",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.player.localplayer.getinventory()\" because \"this.minecraft.player\" is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.player.localplayer.getinventory()\" because \"this.player\" is null",
+        "java.lang.classcastexception: class net.minecraft.client.player.localplayer cannot be cast to class net.minecraft.server.level.serverplayer",
+        "java.lang.NullPointerException: Cannot invoke \"net.minecraft.client.multiplayer.ClientPacketListener.m_104910_()\" because the return value is null"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NullPointerException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新该模组。若开发者已修复，这是最安全的做法。",
+        "暂时移除最近添加的 HUD、按键、小地图、聊天或自动连接类模组，确认是否恢复。",
+        "避免在连接过程中快速切换服务器；同时更新所有修改连接流程的模组。若仍复现，向模组作者提供完整日志。"
+      ]
+    },
+    {
+      "id": "错误码/foodlist-foodlistnotfoundexception",
+      "title": "生活调味料 FoodList 缺失（Player must have food capability attached）",
+      "category": "crash",
+      "url": "/error/错误码/foodlist-foodlistnotfoundexception",
+      "fingerprints": [
+        "com.cazsius.solcarrot.tracking.FoodList$FoodListNotFoundException: Player must have food capability attached, but none was found."
+      ],
+      "aliases": [
+        "caused by: com.cazsius.solcarrot.tracking.foodlist$foodlistnotfoundexception: player must have food capability attached, but none was found."
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "FoodList$FoodListNotFoundException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把 SolCarrot 恢复回去，或新建世界。旧存档缺少 capability 时，直接删模组可能持续报错。",
+        "统一客户端与服务端的 SolCarrot 版本。",
+        "备份世界后，尝试重置该玩家的 capability 数据（需要工具/模组支持）。不确定时不要直接删玩家数据。"
+      ]
+    },
+    {
+      "id": "错误码/sigsegv-sigabrt",
+      "title": "移动端原生崩溃（SIGSEGV / SIGABRT）",
+      "category": "crash",
+      "url": "/error/错误码/sigsegv-sigabrt",
+      "fingerprints": [
+        "signal 11 (sigsegv)",
+        "sigsegv / sigabrt (native crash)",
+        "fatal signal 11 (sigsegv)"
+      ],
+      "aliases": [
+        "libgl4es.so",
+        "libEGL.so",
+        "libOSMesa",
+        "Problematic frame"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "换渲染器：Krypton Wrapper → MobileGlues → Zink → LTW，逐个试。",
+        "关闭光影，降低渲染距离到 8 区块以下，关闭粒子和动态光源。",
+        "适当降低 -Xmx，给系统留内存；移动端不要超过设备可用 RAM 的 60%。",
+        "更新启动器和渲染器插件；不要混用多个版本的 so。"
+      ]
+    },
+    {
+      "id": "错误码/exit-code-6",
+      "title": "移动端退出码 6（渲染器/原生库初始化失败）",
+      "category": "crash",
+      "url": "/error/错误码/exit-code-6",
+      "fingerprints": [
+        "exit with 6",
+        "exit code 6",
+        "openjdk exited with code : 6"
+      ],
+      "aliases": [
+        "so 库加载失败",
+        "渲染器初始化失败"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先看日志开头的 Renderer：KW 换 MG，MG 关扩展或换 Zink（FCL 长按“启动”选择渲染器）。",
+        "打开手机文件管理，进入 .minecraft/shaderpacks，把启用的光影 zip/文件夹移出或删除，再重启。",
+        "仍 exit 6 就更新 FCL 和渲染器插件、清渲染器缓存；有 SIGSEGV 时按原生崩溃页的换渲染器顺序排查。"
+      ]
+    },
+    {
+      "id": "错误码/npe-world",
+      "title": "空指针崩溃（NullPointerException）（世界/区块加载时）",
+      "category": "crash",
+      "url": "/error/错误码/npe-world",
+      "fingerprints": [
+        "java.lang.nullpointerexception: exception ticking world",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.entity.m_20182_()\" because \"e\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.inventory.slot.m_7993_()\" because \"slot\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.ai.attributes.attributeinstance.m_22115_()\" because the return value of \"net.minecraft.world.entity.livingentity.m_21051_(net.minecraft.world.entity.ai.attributes.att"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.level.level.tickratemanager()\" because \"this.level\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.inventory.slot.m_7993_()\" because \"slot\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.server.world.serverworld.getworldborder()\" because \"$$5\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.entity.getcapability(net.minecraftforge.common.capabilities.capability, net.minecraft.",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.server.level.serverlevel.m_8895_()\" because \"overworld\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.world.entity.ai.attributes.attributeinstance.m_22115_()\" because the return value of \"net.minecraft"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "展开 Caused by 看最内层异常，按堆栈第一个非原版模组更新或回退；别只盯着 NullPointerException。"
+      ]
+    },
+    {
+      "id": "错误码/npe-entity",
+      "title": "空指针崩溃（NullPointerException）（实体处理时）",
+      "category": "crash",
+      "url": "/error/错误码/npe-entity",
+      "fingerprints": [
+        "java.lang.nullpointerexception: ticking entity",
+        "java.lang.nullpointerexception: ticking block entity",
+        "entity's vehicle: ~~error~~ nullpointerexception: null",
+        "java.lang.nullpointerexception: cannot invoke \"net.caffeinemc.mods.lithium.common.block.entity.tickingblockentitywrapper.lithium$getlastticktime()\" because \"lastticktimeprovider\" is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: ticking entity",
+        "java.lang.nullpointerexception: cannot invoke \"yesman.epicfight.api.utils.math.openmatrix4f.setidentity()\" because \"dest\" is null",
+        "java.lang.nullpointerexception: ticking block entity",
+        "java.lang.nullpointerexception: cannot invoke \"net.caffeinemc.mods.lithium.common.block.entity.tickingblockentitywrapper.lithium$getlastticktime()\" because \"las",
+        "entity's vehicle: ~~error~~ nullpointerexception: null",
+        "java.lang.nullpointerexception: registry object not present: mob_effects_vfx:rising_particles"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "展开 Caused by 看最内层异常，按堆栈第一个非原版模组更新或回退；别只盯着 NullPointerException。"
+      ]
+    },
+    {
+      "id": "错误码/npe-render",
+      "title": "空指针崩溃（NullPointerException）（渲染时）",
+      "category": "crash",
+      "url": "/error/错误码/npe-render",
+      "fingerprints": [
+        "java.lang.nullpointerexception: rendering item",
+        "java.lang.nullpointerexception: rendering screen",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.renderer.texture.textureatlassprite.m_118367_(double)\" because \"sprite\" is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.fabricmc.fabric.api.renderer.v1.renderer.meshbuilder()\"",
+        "java.lang.nullpointerexception: cannot invoke \"com.mojang.renderpearl.api.buffers.gpubufferslice.buffer()\" because \"bufferview\" is null",
+        "java.lang.nullpointerexception: cannot read field \"fastbreakingtexture\" because \"com.moepus.flerovium.flerovium.config\" is null",
+        "java.lang.NullPointerException: Cannot invoke \"...TextureAtlasSprite.m_118367_(double)\" because \"sprite\" is null",
+        "java.lang.NullPointerException: Cannot invoke \"...BufferSlice.buffer()\" because \"bufferView\" is null"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NullPointerException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "补回模型/贴图，或移除引用它的资源包/模组。",
+        "更新/回退渲染模组，只保留一套。",
+        "更新模组；仍不行则移除并反馈。"
+      ]
+    },
+    {
+      "id": "错误码/npe-config",
+      "title": "空指针崩溃（NullPointerException）（读取配置时）",
+      "category": "crash",
+      "url": "/error/错误码/npe-config",
+      "fingerprints": [
+        "java.lang.nullpointerexception: mod with id reeses_sodium_options not found in modlist",
+        "java.lang.nullpointerexception: cannot set config value without assigned config object present",
+        "java.lang.nullpointerexception: cannot read field \"compat\" because \"pigcart.particlerain.config.configmanager.config\" is null",
+        "java.lang.runtimeexception: java.util.concurrent.executionexception: java.lang.nullpointerexception: cannot invoke \"java.lang.boolean.booleanvalue()\" because the return value of \"net.minecraftforge.fml.loading.fmlconfig$configvalue.getconfi"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot read field \"reverbgain\" because \"com.sonicether.soundphysics.soundphysicsmod.config\" is null",
+        "java.lang.runtimeexception: java.util.concurrent.executionexception: java.lang.nullpointerexception: cannot invoke \"java.lang.boolean.booleanvalue()\" because th",
+        "java.lang.nullpointerexception: cannot set config value without assigned config object present",
+        "java.lang.nullpointerexception: cannot read field \"compat\" because \"pigcart.particlerain.config.configmanager.config\" is null",
+        "java.lang.nullpointerexception: cannot invoke \"dev.huskuraft.effortless.api.platform.client.getoptions()\" because the return value of \"dev.huskuraft.effortless.",
+        "java.lang.nullpointerexception: mod with id reeses_sodium_options not found in modlist"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "展开 Caused by 看最内层异常，按堆栈第一个非原版模组更新或回退；别只盯着 NullPointerException。"
+      ]
+    },
+    {
+      "id": "错误码/null-pointer-exception",
+      "title": "空指针崩溃（NullPointerException）（通用）",
+      "category": "crash",
+      "url": "/error/错误码/null-pointer-exception",
+      "fingerprints": [
+        "java.lang.NullPointerException: Cannot invoke \"...\" because \"...\" is null",
+        "java.lang.nullpointerexception",
+        "java.lang.nullpointerexception: null",
+        "caused by: java.lang.nullpointerexception"
+      ],
+      "aliases": [
+        "NullPointerException",
+        "because \"...\" is null",
+        "java.lang.nullpointerexception: unexpected error",
+        "java.lang.nullpointerexception: initializing game",
+        "java.lang.nullpointerexception: exception in server tick loop",
+        "Caused by: java.lang.NullPointerException"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NullPointerException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新/回退该模组；检查它依赖的前置是否齐全、版本是否匹配。",
+        "按阶段排查：启动阶段看依赖和配置；进世界看存档与注册表；渲染阶段看渲染模组。",
+        "保留完整日志和崩溃报告，使用折半法；不要只发 NullPointerException: null，那一条没有诊断价值。"
+      ]
+    },
+    {
+      "id": "错误码/exceptionininitializererror",
+      "title": "类初始化失败（ExceptionInInitializerError）",
+      "category": "crash",
+      "url": "/error/错误码/exceptionininitializererror",
+      "fingerprints": [
+        "java.lang.ExceptionInInitializerError: null",
+        "java.lang.exceptionininitializererror",
+        "[main/error]: java.lang.exceptionininitializererror",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: io.github.toolfactory.jvm.util.objectprovider$buildingexception: exception occurred while retrieving the implementation of class io.github.toolfactory.j"
+      ],
+      "aliases": [
+        "Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.RuntimeException: java.lang.UnsatisfiedLinkError:",
+        "java.lang.ExceptionInInitializerError",
+        "Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.RuntimeException: io.github.toolfactory.jvm.util.O",
+        "java.lang.exceptionininitializererror: null",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: io.github.toolfactory.jvm.util.objectprovider$buildingexception: excepti",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of com.mojang.authl",
+        "net.minecraftforge.fml.common.loaderexception: java.lang.exceptionininitializererror",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.exceptionininitializererror [in thread \"main\"]"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ExceptionInInitializerError",
+        "RuntimeException",
+        "UnsatisfiedLinkError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "展开 Caused by 找根因，补缺失前置或对齐模组版本；仍报就移除该模组。"
+      ]
+    },
+    {
+      "id": "错误码/classcastexception",
+      "title": "类型转换失败（ClassCastException）",
+      "category": "crash",
+      "url": "/error/错误码/classcastexception",
+      "fingerprints": [
+        "Caused by: java.lang.ClassCastException: class jdk.internal.loader.ClassLoaders$AppClassLoader cannot be cast to class java.net.URLClassLoader (jdk.internal.loader.ClassLoaders$AppClassLoader and java.net.URLClassLoader are in module java.base of loader 'bootstrap')",
+        "java.lang.classcastexception",
+        "java.lang.classcastexception: null",
+        "java.lang.classcastexception: com.google.android.material.textview.materialtextview cannot be cast to com.tungsten.fcllibrary.component.view.fcltextview",
+        "java.lang.classcastexception: class net.caffeinemc.mods.sodium.client.world.levelslice cannot be cast to class net.fabricmc.fabric.api.blockgetter.v2.fabricblockgetter (net.caffeinemc.mods.sodium.client.world.levelslice is in module sodium@"
+      ],
+      "aliases": [
+        "Caused by: java.lang.ClassCastException: class java.util.ArrayList cannot be cast to class org.objectweb.asm.tree.Annota",
+        "java.lang.ClassCastException: null",
+        "Exception in thread \"main\" java.lang.ClassCastException: class jdk.internal.loader.ClassLoaders$AppClassLoader cannot be",
+        "caused by: java.lang.classcastexception: class jdk.internal.loader.classloaders$appclassloader cannot be cast to class java.net.urlclassloader (jdk.internal.loa",
+        "java.lang.classcastexception: class net.minecraft.client.player.localplayer cannot be cast to class net.minecraft.server.level.serverplayer (net.minecraft.clien",
+        "caused by: java.lang.classcastexception: class java.util.arraylist cannot be cast to class org.objectweb.asm.tree.annotationnode (java.util.arraylist is in modu",
+        "java.lang.internalerror: cannot create instance of org.bouncycastle.jcajce.provider.digest.gost3411$mappings : java.lang.classcastexception: org.bouncycastle.jc",
+        "java.lang.classcastexception: class net.minecraft.world.entity.projectile.arrow cannot be cast to class net.minecraft.world.entity.livingentity (net.minecraft.w",
+        "java.lang.classcastexception: class net.minecraft.client.multiplayer.clientchunkcache cannot be cast to class net.minecraft.server.level.serverchunkcache (net.m"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ClassCastException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新/对齐相关模组版本，或移除冲突方。"
+      ]
+    },
+    {
+      "id": "错误码/npe-language-manager",
+      "title": "语言/资源重载时的空指针（LanguageManager is null）",
+      "category": "crash",
+      "url": "/error/错误码/npe-language-manager",
+      "fingerprints": [
+        "current language: ~~error~~ nullpointerexception: null",
+        "current language: ~~error~~ nullpointerexception: cannot invoke \"net.minecraft.client.resources.languagemanager.func_135041_c()\" because the return value is nul",
+        "Current language: ~~ERROR~~ NullPointerException: Cannot invoke \"net.minecraft.client.resources.LanguageManager.func_135041_c()\" because the return value is null"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.resources.languagemanager.func_135041_c()\" because \"this.this$0.field_1350\" is null"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NullPointerException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把语言改回 enus 或 zhcn，进入游戏后再切换。若切换后再次崩溃，问题在对应语言文件或语言模组。",
+        "更新该模组；仍不行则移除。中文字体、翻译补全、语言选择类模组最容易触发。",
+        "移除最近加入的资源包，确认是否恢复。资源包版本必须与当前游戏版本匹配。"
+      ]
+    },
+    {
+      "id": "错误码/modelblockdefinition-missingvariantexception",
+      "title": "资源解析失败（模型 / 物品属性 / 贴图）",
+      "category": "crash",
+      "url": "/error/错误码/modelblockdefinition-missingvariantexception",
+      "fingerprints": [
+        "Caused by: net.minecraft.client.renderer.block.model.ModelBlockDefinition$MissingVariantException",
+        "[render thread/warn]: failed to parse an identifier in item.properties for the key item.#",
+        "[render thread/warn]: failed to parse an resourcelocation in item.properties for the key item.#",
+        "com.google.gson.jsonsyntaxexception: missing texture, expected to find a string",
+        "[Render thread/WARN]: Failed to parse an identifier in item.properties for the key item.0"
+      ],
+      "aliases": [
+        "[worker-resourcereload-3/warn]: unable to load model: 'cobblemon-additions:item/pokemon_spawner' referenced from: cobblemon-additions:item/pokemon_spawner",
+        "[render thread/warn] [iris/]: failed to parse an resourcelocation in item.properties for the key item.#",
+        "[render thread] [oculus/warn]: failed to parse an resourcelocation in item.properties for the key item.#",
+        "[Render thread/WARN]: Failed to parse an ResourceLocation in item.properties for the key item.0",
+        "[Render thread/WARN]: Unable to load model: 'cobblemon-additions:item/pokemon_spawner'",
+        "com.google.gson.JsonSyntaxException: Missing texture, expected to find a string"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ModelBlockDefinition$MissingVariantException",
+        "JsonSyntaxException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "换用与游戏版本匹配的资源包；不要跨版本使用。",
+        "重新下载模组；仍缺失则向作者反馈资源 ID。",
+        "删除/修正对应 item.properties，不要给物品写方块状态；或更新资源包。"
+      ]
+    },
+    {
+      "id": "错误码/illegal-state-config-not-loaded",
+      "title": "配置未加载就读取（Cannot get config value before config is loaded）",
+      "category": "crash",
+      "url": "/error/错误码/illegal-state-config-not-loaded",
+      "fingerprints": [
+        "java.lang.illegalstateexception: cannot get config value before config is loaded."
+      ],
+      "aliases": [],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "更新模组；仍不行则移除并向作者反馈。",
+        "删除旧配置让其重建；不要手动创建空配置。",
+        "更新相关模组；必要时调整模组组合。"
+      ]
+    },
+    {
+      "id": "错误码/illegal-state-multiple-servers",
+      "title": "重复启动服务器（Multiple servers running at once）",
+      "category": "crash",
+      "url": "/error/错误码/illegal-state-multiple-servers",
+      "fingerprints": [
+        "java.lang.illegalstateexception: multiple servers running at once is not supported!"
+      ],
+      "aliases": [],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "结束残留进程，只保留一个实例。",
+        "按堆栈点名的模组更新；仍冲突就移除它，并确认只启动一个游戏实例。",
+        "修正启动脚本，避免重复执行。"
+      ]
+    },
+    {
+      "id": "错误码/arithmeticexception",
+      "title": "除零错误（ArithmeticException: / by zero）",
+      "category": "crash",
+      "url": "/error/错误码/arithmeticexception",
+      "fingerprints": [
+        "java.lang.ArithmeticException: / by zero"
+      ],
+      "aliases": [],
+      "keywords": [],
+      "exceptionClasses": [
+        "ArithmeticException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "恢复默认 GUI 缩放/分辨率。",
+        "按堆栈点名的模组更新到同一游戏版本；仍崩溃就移出它，再恢复默认 GUI 缩放/分辨率复测。"
+      ]
+    },
+    {
+      "id": "错误码/illegalargumentexception",
+      "title": "非法参数（IllegalArgumentException）",
+      "category": "crash",
+      "url": "/error/错误码/illegalargumentexception",
+      "fingerprints": [
+        "java.lang.IllegalArgumentException: No delegate exists for value null",
+        "java.lang.illegalargumentexception: null",
+        "caused by: java.lang.illegalargumentexception",
+        "java.lang.illegalargumentexception: invalid hand null",
+        "[main/info]: [java.lang.throwable:printstacktrace:643]: caused by: java.lang.illegalargumentexception: the requested compatibility level java_11 could not be set. level is not supported by the active jre or asm version (java 1.8, asm 9.6 (a"
+      ],
+      "aliases": [
+        "caused by: java.lang.illegalargumentexception: : invalid module name: '' is not a java identifier",
+        "java.lang.illegalargumentexception: itemsocketingevent$modifyresult produced an empty output stack.",
+        "caused by: java.lang.illegalargumentexception: the requested compatibility level java_25 could not be set. level is not supported by the active jre or asm versi",
+        "java.lang.illegalargumentexception: no window pointer found: 0",
+        "java.lang.illegalargumentexception: ingredients must not be empty.",
+        "java.lang.illegalargumentexception: start element (#) is larger than end element (-#)"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalArgumentException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按报错路径修正配置/资源；涉及模组时更新到与当前游戏匹配的版本，别跨版本复制文件。"
+      ]
+    },
+    {
+      "id": "错误码/illegalstateexception",
+      "title": "非法状态（IllegalStateException）（通用）",
+      "category": "crash",
+      "url": "/error/错误码/illegalstateexception",
+      "fingerprints": [
+        "java.lang.IllegalStateException: Cannot get config value before config is loaded.",
+        "java.lang.illegalstateexception",
+        "java.lang.illegalstateexception: null",
+        "java.lang.illegalstateexception:"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: failed to load registries due to errors",
+        "caused by: java.lang.illegalstateexception: failed to load registries due to above errors",
+        "java.lang.IllegalStateException: Failed to load registries due to above errors"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按对应专题文章的步骤处理。",
+        "更新触发模组，检查配置与安装完整性；保留完整日志再求助。",
+        "不要只看 Failed to load registries，要往上找第一条 Failed to register / Error loading。"
+      ]
+    },
+    {
+      "id": "错误码/manual-debug-crash",
+      "title": "手动触发的调试崩溃（F3+C / Ctrl+F3+C）",
+      "category": "debug",
+      "url": "/error/错误码/manual-debug-crash",
+      "fingerprints": [
+        "java.lang.error: manually triggered debug crash",
+        "manually triggered debug crash"
+      ],
+      "aliases": [
+        "F3+C",
+        "Ctrl+F3+C"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "warning",
+      "quickSteps": [
+        "不需要修复，正常重启游戏即可。",
+        "删除游戏目录下生成的 hserrpidXXXX.log。",
+        "F3+C 的正常功能是复制坐标，点按即可，不要长按超过 10 秒，注意别按到 Ctrl。"
+      ]
+    },
+    {
+      "id": "错误码/findexception",
+      "title": "FindException：Caused by： java.lang.module.FindExceptio",
+      "category": "file",
+      "url": "/error/错误码/findexception",
+      "fingerprints": [
+        "Caused by: java.lang.module.FindException: Module kotlin.stdlib not found, required by kotlin.stdlib.jdk#"
+      ],
+      "aliases": [
+        "java.lang.module.FindException: Module java.instrument not found",
+        "Caused by: java.lang.module.FindException: Module jdk.dynalink not found, required by org.openjdk.nashorn",
+        "Caused by: java.lang.module.FindException: Module org.apache.logging.log#j.core not found, required by cpw.mods.modlaunc"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "FindException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "按 FindException 的模块名补对应库；移出重复的模块；让启动器重装该版本，统一 libraries 版本。"
+      ]
+    },
+    {
+      "id": "错误码/classnotfound-bootstraplauncher",
+      "title": "Forge 启动器类缺失（BootstrapLauncher ClassNotFound）",
+      "category": "file",
+      "url": "/error/错误码/classnotfound-bootstraplauncher",
+      "fingerprints": [
+        "java.lang.classnotfoundexception: cpw.mods.bootstraplauncher.bootstraplauncher",
+        "caused by: java.lang.module.findexception: module cpw.mods.securejarhandler not found, required by cpw.mods.bootstraplauncher"
+      ],
+      "aliases": [
+        "exception in thread \"main\" java.lang.illegalaccessexception: class com.modrinth.theseus.minecraftlaunch cannot access class cpw.mods.bootstraplauncher.bootstrap",
+        "java.lang.IllegalAccessException: class com.modrinth.theseus.MinecraftLaunch cannot access class cpw.mods.bootstraplauncher.BootstrapLauncher"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalAccessException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重新安装，等待全部库下载完成。",
+        "删除该版本 libraries，重新安装；不要手动补单个 jar。",
+        "换用官方或整合包指定启动器。"
+      ]
+    },
+    {
+      "id": "错误码/zip-end-header",
+      "title": "jar / 压缩包损坏（ZipException）",
+      "category": "file",
+      "url": "/error/错误码/zip-end-header",
+      "fingerprints": [
+        "java.util.zip.ZipException: zip END header not found",
+        "error: invalid or corrupt jarfile <path>",
+        "java.util.zip.zipexception: zip file is empty",
+        "java.util.zip.ziperror: zip end header not found",
+        "caused by: java.util.zip.zipexception: invalid cen header (bad entry name or comment)"
+      ],
+      "aliases": [
+        "zip END header not found",
+        "corrupt jarfile",
+        "caused by: java.util.zip.zipexception: zip end header not found",
+        "java.util.zip.zipexception: zip end header not found",
+        "error: invalid or corrupt jarfile <path>",
+        "caused by: java.util.zip.zipexception: only deflated entries can have ext descriptor",
+        "caused by: java.util.zip.zipexception: invalid cen header (bad signature)",
+        "java.util.zip.zipexception: zip file is empty"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ZipException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "删除该文件并重新下载。",
+        "确认下载源可用、磁盘空间足够。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-game-not-found",
+      "title": "启动器找不到游戏（Cannot find launch target）",
+      "category": "file",
+      "url": "/error/错误码/launcher-game-not-found",
+      "fingerprints": [
+        "caused by: java.lang.runtimeexception: cannot find launch target",
+        "caused by: java.lang.runtimeexception: minecraft game provider couldn't locate the game! the game may be absent from the class path, lacks some expected files",
+        "Caused by: java.lang.RuntimeException: Minecraft game provider couldn't locate the game! The game may be absent from the class path, lacks some expected files..."
+      ],
+      "aliases": [
+        "caused by: java.lang.illegalargumentexception: cannot find launch target forge_client known: minecraft,testharness"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "重新安装版本与加载器，等待启动器完成全部下载。",
+        "删除错误实例配置，重新创建；不要把 Forge 实例指向 Fabric 版本。",
+        "让启动器重新校验/修复版本文件。"
+      ]
+    },
+    {
+      "id": "错误码/ioexception",
+      "title": "启动器找不到游戏核心 jar（Invalid paths argument）",
+      "category": "file",
+      "url": "/error/错误码/ioexception",
+      "fingerprints": [
+        "Caused by: java.io.IOException: Invalid paths argument, contained no existing paths: [<path> <path>",
+        "Caused by: java.io.IOException: Invalid paths argument, contained no existing paths: [/storage/emulated/0/FCL/.minecraft/libraries/net/minecraft/client/1.20.1-.../client-1.20.1-...-srg.jar, ...]",
+        "caused by: java.io.ioexception: invalid paths argument, contained no existing paths: [/storage/emulated/0/fcl/.minecraft/libraries/net/minecraft/client/1.20.1-#",
+        "caused by: java.io.ioexception: invalid paths argument, contained no existing paths: [/storage/emulated/0/fcl/.minecraft/libraries/net/minecraftforge/fmlcore/1."
+      ],
+      "aliases": [
+        "Caused by: java.io.IOException: Invalid paths argument, contained no existing paths:"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IOException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "用启动器重新安装对应版本（Forge/NeoForge/Fabric 都要重新安装），让它自动补齐 libraries。",
+        "授予存储权限，或把游戏目录放到启动器可访问的位置。不要使用被系统限制的目录。",
+        "删除该版本的 libraries 后重新安装；不要只补单个 jar，依赖关系容易漏。"
+      ]
+    },
+    {
+      "id": "错误码/resolutionexception",
+      "title": "模块解析冲突（ResolutionException）",
+      "category": "file",
+      "url": "/error/错误码/resolutionexception",
+      "fingerprints": [
+        "Caused by: java.lang.module.ResolutionException: Module sodium_service reads another module named sodium_service",
+        "java.lang.module.findexception: module java.instrument not found",
+        "caused by: java.lang.module.findexception: module kotlin.stdlib not found, required by kotlin.stdlib.jdk7",
+        "caused by: java.lang.module.findexception: module jdk.dynalink not found, required by org.openjdk.nashorn",
+        "caused by: java.lang.module.resolutionexception: modules jsr305 and java.annotation export package javax.annotation to module sherpa.onnx._native.lib.win.x64.v1._13._3"
+      ],
+      "aliases": [
+        "Caused by: java.lang.module.ResolutionException: Modules jsr# and java.annotation export package javax.annotation to mod",
+        "caused by: java.lang.module.resolutionexception: modules jsr305 and java.annotation export package javax.annotation to module forge",
+        "caused by: java.lang.module.findexception: module kotlin.stdlib not found, required by kotlin.stdlib.jdk7",
+        "java.lang.module.findexception: module java.instrument not found",
+        "caused by: java.lang.module.findexception: module jdk.dynalink not found, required by org.openjdk.nashorn",
+        "caused by: java.lang.module.findexception: module jopt.simple not found, required by cpw.mods.modlauncher",
+        "caused by: java.lang.module.resolutionexception: modules jsr305 and java.annotation export package javax.annotation to module com.google.auth.oauth2"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ResolutionException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "移出重复或冲突的文件，核对版本要求。"
+      ]
+    },
+    {
+      "id": "错误码/invalid-path-illegal-char",
+      "title": "路径包含非法字符（InvalidPathException）",
+      "category": "file",
+      "url": "/error/错误码/invalid-path-illegal-char",
+      "fingerprints": [
+        "java.nio.file.InvalidPathException: Illegal char"
+      ],
+      "aliases": [
+        "Illegal char <?> at index",
+        "WindowsPathParser"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "InvalidPathException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "重命名文件夹，去掉 ? : \" ＜ ＞ |。",
+        "在启动器里重新选择改名后的目录。",
+        "重新下载并手动命名，避免浏览器自动加 ?。"
+      ]
+    },
+    {
+      "id": "错误码/writingexception",
+      "title": "配置写入失败（WritingException: An I/O error occured）",
+      "category": "file",
+      "url": "/error/错误码/writingexception",
+      "fingerprints": [
+        "com.electronwill.nightconfig.core.io.WritingException: An I<path> error occured"
+      ],
+      "aliases": [
+        "com.electronwill.nightconfig.core.io.WritingException: Failed to write (REPLACE_ATOMIC) the config to: <path> #.#.#\\save",
+        "com.electronwill.nightconfig.core.io.WritingException: Failed to write (REPLACE_ATOMIC) the config to: <path> era PRO\\sa"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "WritingException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "给游戏目录写权限，取消只读。",
+        "关闭占用程序，或重启后再启动。",
+        "删除对应配置文件重建。"
+      ]
+    },
+    {
+      "id": "错误码/unsupported-class-version",
+      "title": "Java 版本过低（UnsupportedClassVersionError）",
+      "category": "java",
+      "url": "/error/错误码/unsupported-class-version",
+      "fingerprints": [
+        "java.lang.UnsupportedClassVersionError: <class> has been compiled by a more recent version of the Java Runtime (class file version XX.0), this version ... recognizes ... up to YY.0",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0),",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 69.0),",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 61.0),",
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: java.lang.unsupportedclassversionerror: net/minecraft/util has been compiled by a more recent version of the java runtime (class file version 65.0), this version of the java"
+      ],
+      "aliases": [
+        "Unsupported class file major version",
+        "has been compiled by a more recent version",
+        "caused by: java.lang.unsupportedclassversionerror: net/devtech/arrp/arrp has been compiled by a more recent version of the java runtime (class file version 69.0",
+        "caused by: java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file ver",
+        "caused by: java.lang.unsupportedclassversionerror: com/ishland/c2me/opts/accel/opencl/wrapper/modwrapper has been compiled by a more recent version of the java",
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: java.lang.unsupportedclassversionerror: net/minecraft/util has been compiled by a more recent",
+        "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0),",
+        "java.lang.unsupportedclassversionerror: net/minecraftforge/bootstrap/forgebootstrap has been compiled by a more recent version of the java runtime (class file v"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "UnsupportedClassVersionError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按游戏版本切换到匹配 Java（1.16.5 及以下 Java 8、1.18–1.20.4 Java 17、1.20.5+ Java 21、26.x Java 25）。"
+      ]
+    },
+    {
+      "id": "错误码/java-runtime-broken",
+      "title": "Java 运行时损坏（VM 初始化失败）",
+      "category": "java",
+      "url": "/error/错误码/java-runtime-broken",
+      "fingerprints": [
+        "Error occurred during initialization of VM",
+        "java/lang/NoClassDefFoundError: java/lang/Object"
+      ],
+      "aliases": [
+        "NoClassDefFoundError: java/lang/Object"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoClassDefFoundError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "在 FCL 版本设置 → Java 版本里换一个 Java 再启动。",
+        "例如 1.12.2 通常使用 Java 8。其他版本请按 Minecraft 和加载器的要求选择 Java。",
+        "列表里没有合适的 Java，就先下载/导入一个。",
+        "先换一个完整 Java 再复测；删模组、改内存、换渲染器都不影响这个错误。"
+      ]
+    },
+    {
+      "id": "错误码/jvm-instrument-assert",
+      "title": "JVM Instrument 断言失败（!errorOutstanding）",
+      "category": "java",
+      "url": "/error/错误码/jvm-instrument-assert",
+      "fingerprints": [
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\"",
+        "*** java.lang.instrument ASSERTION FAILED ***: \"!errorOutstanding\" with message ..."
+      ],
+      "aliases": [
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message can't create name string",
+        "*** java.lang.instrument assertion failed ***: \"!erroroutstanding\" with message find class on instrumentationimpl failed"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "删掉冲突的 -javaagent，恢复默认启动参数。",
+        "只保留一套优化模组，删除重复的注入工具。",
+        "切换到匹配的 Java 版本。"
+      ]
+    },
+    {
+      "id": "错误码/jvm-option-invalid",
+      "title": "JVM 启动失败（参数 / 内存设置）",
+      "category": "java",
+      "url": "/error/错误码/jvm-option-invalid",
+      "fingerprints": [
+        "Unrecognized VM option '...' / Invalid maximum heap size: -Xmx...",
+        "invalid maximum heap size: -xmx4300m",
+        "improperly specified vm option '...'",
+        "error: could not create the java virtual machine.",
+        "did you mean '(+/-)useg1gc'? error: could not create the java virtual machine.",
+        "did you mean '(+/-)unlockexperimentalvmoptions'? error: could not create the java virtual machine."
+      ],
+      "aliases": [
+        "Could not create the Java Virtual Machine",
+        "Invalid maximum heap size",
+        "Improperly specified VM option",
+        "error: could not create the java virtual machine.",
+        "invalid maximum heap size: -xmx4300m",
+        "did you mean '(+/-)useg1gc'? error: could not create the java virtual machine.",
+        "did you mean '(+/-)unlockexperimentalvmoptions'? error: could not create the java virtual machine."
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "清空/恢复默认 JVM 参数，确认可启动。",
+        "报 Improperly specified VM option 或 Unrecognized VM option 时，把该参数删掉或换成当前 Java 版本支持的写法；参数名要对应这个 JDK 才认得。",
+        "报 Invalid maximum heap size 时调整 -Xmx，不要一次分配超过物理内存的堆。"
+      ]
+    },
+    {
+      "id": "错误码/out-of-memory-heap",
+      "title": "内存不足（OutOfMemoryError）",
+      "category": "java",
+      "url": "/error/错误码/out-of-memory-heap",
+      "fingerprints": [
+        "java.lang.OutOfMemoryError: Java heap space",
+        "java.lang.outofmemoryerror: null",
+        "caused by: java.lang.outofmemoryerror",
+        "com.google.common.util.concurrent.executionerror: java.lang.outofmemoryerror: gc overhead limit exceeded"
+      ],
+      "aliases": [
+        "Java heap space",
+        "OutOfMemoryError: Java heap space",
+        "java.lang.outofmemoryerror: java heap space",
+        "java.lang.outofmemoryerror: failed to resize buffer from # bytes to -# bytes",
+        "java.util.concurrent.completionexception: java.lang.outofmemoryerror: java heap space",
+        "caused by: java.lang.outofmemoryerror: java heap space",
+        "java.lang.outofmemoryerror: failed to resize buffer from # bytes to # bytes",
+        "caused by: java.lang.outofmemoryerror"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "OutOfMemoryError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "适当调大最大内存，但给系统留足空间。",
+        "关闭光影、降低视距与渲染距离。",
+        "先把 -Xmx 调大并给系统留 1～2G；仍涨内存就用二分法移出大型或泄漏模组。"
+      ]
+    },
+    {
+      "id": "错误码/multipleargumentsforoptionexception",
+      "title": "启动参数重复（MultipleArgumentsForOptionException）",
+      "category": "java",
+      "url": "/error/错误码/multipleargumentsforoptionexception",
+      "fingerprints": [
+        "Caused by: joptsimple.MultipleArgumentsForOptionException: Found multiple arguments for option gameDir, but you asked for only one"
+      ],
+      "aliases": [
+        "Caused by: joptsimple.MultipleArgumentsForOptionException: Found multiple arguments for option launchTarget, but you ask",
+        "Caused by: joptsimple.MultipleArgumentsForOptionException: Found multiple arguments for option , but you asked for only",
+        "Caused by: joptsimple.MultipleArgumentsForOptionException: Found multiple arguments for option width, but you asked for"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "MultipleArgumentsForOptionException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "恢复默认参数，只保留一份 --gameDir。",
+        "只用一个启动器/包装器。"
+      ]
+    },
+    {
+      "id": "错误码/unsupported-look-and-feel",
+      "title": "启动器 GTK 主题不支持（UnsupportedLookAndFeelException）",
+      "category": "java",
+      "url": "/error/错误码/unsupported-look-and-feel",
+      "fingerprints": [
+        "javax.swing.UnsupportedLookAndFeelException: [GTK look and feel - com.sun.java.swing.plaf.gtk.GTKLookAndFeel] not supported on this platform"
+      ],
+      "aliases": [
+        "Error thrown while opening sentinel! Exiting",
+        "com.sun.java.swing.plaf.gtk.GTKLookAndFeel"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "UnsupportedLookAndFeelException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "安装 GTK 运行库后重试。",
+        "换用适配当前设备的启动器，或改用命令行安装方式。",
+        "用官方启动器重新安装 Forge/NeoForge；不要用旧安装器。"
+      ]
+    },
+    {
+      "id": "错误码/java-path-not-found",
+      "title": "启动器设置的 Java 路径不存在（CreateProcess error=2）",
+      "category": "java",
+      "url": "/error/错误码/java-path-not-found",
+      "fingerprints": [
+        "Cannot run program \"D:\\JAVA\\jdk-25",
+        "CreateProcess error=2"
+      ],
+      "aliases": [
+        "Cannot run program \"...javaw.exe\": CreateProcess error=2",
+        "error=2, 系统找不到指定的文件"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "进启动器的 Java 设置，重新选一个当前设备上真实存在的 Java，失效条目先删掉。",
+        "确认配置路径的盘符和目录没有改名、移动或被卸载；Windows 下必须指向完整的 bin\\javaw.exe。",
+        "没有可用 Java 就重新下载/导入一个 64 位运行时，再启动。",
+        "Relauncher 会按版本设置再启动一次，第一段 Java 8 能跑不代表配置的 Java 25 存在。"
+      ]
+    },
+    {
+      "id": "错误码/provider-jar-not-found",
+      "title": "缺少 jar 文件系统提供者（ProviderNotFoundException: jar）",
+      "category": "java",
+      "url": "/error/错误码/provider-jar-not-found",
+      "fingerprints": [
+        "java.nio.file.ProviderNotFoundException: Provider \"jar\" not found"
+      ],
+      "aliases": [
+        "FileSystems.getFileSystem",
+        "FileSystemReference.open"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ProviderNotFoundException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "换一个完整的 64 位 Java 17/21，别用裁剪过的运行时；再重装启动器。",
+        "更新/重装启动器，或手动指定完整 Java。"
+      ]
+    },
+    {
+      "id": "错误码/oshi-system-info-missing",
+      "title": "缺少 oshi 系统信息库（No SystemInfoProvider found）",
+      "category": "java",
+      "url": "/error/错误码/oshi-system-info-missing",
+      "fingerprints": [
+        "software: ~~error~~ illegalstateexception: no systeminfoprovider found. add oshi-core or oshi-core-ffm as a dependency, or use oshi-common alone if on linux or",
+        "java.lang.IllegalStateException: No SystemInfoProvider found. Add oshi-core or oshi-core-ffm as a dependency, or use oshi-common alone if on Linux or NetBSD (native-free provider)."
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: no systeminfoprovider found. add oshi-core or oshi-core-ffm as a dependency"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "忽略即可。重点看日志里有没有更早的 ERROR 或 FATAL。",
+        "更新该模组或整合包。若你是整合包作者，确保 oshi-core 作为库被正确打包。",
+        "切换到整合包要求的 Java 版本。旧版 oshi 在新 Java 上可能无法提供系统信息。"
+      ]
+    },
+    {
+      "id": "错误码/filenotfoundexception",
+      "title": "FileNotFoundException：minecraft：textures＜path＞",
+      "category": "json",
+      "url": "/error/错误码/filenotfoundexception",
+      "fingerprints": [
+        "java.io.FileNotFoundException: minecraft:textures<path>"
+      ],
+      "aliases": [
+        ": Unable to load model: 'minecraft:guduo' referenced from: chineseweapons:custom<path>: java.io.FileNotFoundException: m",
+        ": : java.io.FileNotFoundException: <path> Invade # Days\\cloth_local\\Vanilla Cape.dae (ϵͳ�Ҳ���ָ����·����)",
+        ": Unable to load model: 'flammpfeil.slashblade:lc#<path> referenced from: flammpfeil_slashblade:slashblade#inventory: ja"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "FileNotFoundException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "按路径看缺的是什么，补回资源或重新下载对应包。"
+      ]
+    },
+    {
+      "id": "错误码/jsonparseexception",
+      "title": "JsonParseException：Pack declares support for version newer",
+      "category": "json",
+      "url": "/error/错误码/jsonparseexception",
+      "fingerprints": [
+        "com.google.gson.JsonParseException: Pack declares support for version newer than #, but is missing mandatory fields min_format and max_format"
+      ],
+      "aliases": [
+        "com.google.gson.JsonParseException: there is no corresponding data file",
+        "com.google.gson.JsonParseException: for LLibrary bug not putting particle into textures set is not valid resource locati",
+        "com.google.gson.JsonParseException: Invalid rotation #.# found, only -#<path> allowed"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "JsonParseException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "换与当前游戏版本匹配的资源包/数据包；先移出最近加入的包复测。"
+      ]
+    },
+    {
+      "id": "错误码/malformedjsonexception",
+      "title": "MalformedJsonException：Caused by： com.google.gson.stream.Malfor",
+      "category": "json",
+      "url": "/error/错误码/malformedjsonexception",
+      "fingerprints": [
+        "Caused by: com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON at line # column # path $"
+      ],
+      "aliases": [
+        "Caused by: com.google.gson.stream.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at li",
+        "Caused by: com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictness.LENIENT) to accept mal",
+        ": Couldn't load mru pack metadata: com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictnes"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "MalformedJsonException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "按报错文件名重新下载或还原备份；要手改就按行号修 JSON，保存为 UTF-8。"
+      ]
+    },
+    {
+      "id": "错误码/commandsyntaxexception",
+      "title": "手册/数据引用未知物品（CommandSyntaxException）",
+      "category": "json",
+      "url": "/error/错误码/commandsyntaxexception",
+      "fingerprints": [
+        ": Invalid icon item stack: com.mojang.brigadier.exceptions.CommandSyntaxException: 未知的物品“botania:terrasteel_barrel” at position #: <--"
+      ],
+      "aliases": [
+        ": Invalid icon item stack: com.mojang.brigadier.exceptions.CommandSyntaxException: 缺少“#” at position #: ...t_building<--",
+        "Caused by: com.mojang.brigadier.exceptions.CommandSyntaxException: 未知的物品“yuushya:get_showblock_item” at position #: <--",
+        ": Invalid icon item stack: com.mojang.brigadier.exceptions.CommandSyntaxException: 未知的物品“industrialforegoing:range_addon"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "CommandSyntaxException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "装回模组，或删除手册中对应条目。",
+        "把数据包/手册更新到与当前游戏版本匹配的版本；仍报就删掉对应条目。"
+      ]
+    },
+    {
+      "id": "错误码/data-parse-item",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（物品 ID）",
+      "category": "json",
+      "url": "/error/错误码/data-parse-item",
+      "fingerprints": [
+        "[render thread/warn]: invalid icon item stack: unknown item id: bakeries:oven",
+        "caused by: java.lang.runtimeexception: unknown item id: yuushya:get_showblock_item",
+        "[render thread/warn]: invalid icon item stack: unknown item id: modulargolems:teleport",
+        "[render thread/warn]: invalid icon item stack: unknown item id: minecraft:parrot_bear_spawn_egg"
+      ],
+      "aliases": [
+        "[render thread/warn]: invalid icon item stack: unknown item id: minecraft:parrot_bear_spawn_egg",
+        "[render thread/warn]: invalid icon item stack: unknown item id: apotheosis:potion_charm",
+        "[render thread/warn]: invalid icon item stack: unknown item id: modulargolems:teleport",
+        "[render thread/warn]: invalid icon item stack: unknown item id: bakeries:oven",
+        "[render thread/warn]: invalid icon item stack: unknown item id: appliedcooking:kitchen_station",
+        "caused by: java.lang.runtimeexception: unknown item id: yuushya:get_showblock_item"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按报错里的 ID 找到对应模组/资源包，更新到匹配版本并修正引用；找不到就移出它。"
+      ]
+    },
+    {
+      "id": "错误码/data-parse-general",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（通用）",
+      "category": "json",
+      "url": "/error/错误码/data-parse-general",
+      "fingerprints": [
+        "[render thread/error]: parsing error loading custom advancement lootr:100loot: missing criteria, expected to find a jsonobject",
+        "[render thread/error]: parsing error loading custom advancement legendary_monsters:defeat_ambusher: expected item to be an item, was unknown string 'legendary_m",
+        "[render thread/warn] [patchouli/]: invalid icon item stack: com.mojang.brigadier.exceptions.commandsyntaxexception",
+        "[Render thread/ERROR]: Parsing error loading custom advancement legendary_monsters:defeat_ambusher: Expected item to be an item, was unknown string 'legendary_monsters:ancient_dripstone_shard'"
+      ],
+      "aliases": [
+        "[render thread/error]: parsing error loading custom advancement kaleidoscope_dim_wine:the_bumblezone_mead_essence: expected item to be an item, was unknown stri",
+        "[render thread/warn] [patchouli/]: invalid extra recipe mapping",
+        "[Render thread/WARN] [Patchouli/]: Invalid icon item stack: com.mojang.brigadier.exceptions.CommandSyntaxException: 未知的物品“botania:terrasteel_barrel”",
+        "[Render thread/WARN] [Patchouli/]: Invalid extra recipe mapping: ... CommandSyntaxException"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "CommandSyntaxException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "补装对应模组，或移除引用它的数据包/进度。",
+        "更新数据包；不要手动补不认识的字段。",
+        "更新手册模组；只是显示问题时可暂时忽略。"
+      ]
+    },
+    {
+      "id": "错误码/data-parse-recipe",
+      "title": "资源 / 数据内容不匹配（配方、物品、模型）（配方解析）",
+      "category": "json",
+      "url": "/error/错误码/data-parse-recipe",
+      "fingerprints": [
+        "[render thread/warn]: invalid extra recipe mapping: goety_revelation:ice_focus_el to page 1 in entry goety:crafts/ice_focus: unknown item id: goety_revelation:i",
+        "[render thread/warn]: invalid extra recipe mapping: goety_revelation:ice_focus_el to page 1 in entry goety:crafts/ice_focus: unknown item id: goety_revelation:ice_focus_el"
+      ],
+      "aliases": [
+        "[render thread/warn]: invalid extra recipe mapping: goety_revelation:ice_focus_el to page 1 in entry goety:crafts/ice_focus: unknown item id: goety_revelation:i"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按报错里的 ID 找到对应模组/资源包，更新到匹配版本并修正引用；找不到就移出它。"
+      ]
+    },
+    {
+      "id": "错误码/jsonsyntaxexception",
+      "title": "资源包 / 配置 JSON 解析错误",
+      "category": "json",
+      "url": "/error/错误码/jsonsyntaxexception",
+      "fingerprints": [
+        ": Skipped language file: mythicmetals:lang<path> (com.google.gson.JsonSyntaxException: Expected tooltip.mythril_drill.refuel to be a string, was an array ())",
+        "com.google.gson.jsonsyntaxexception: unknown type 'alternative'",
+        "com.google.gson.jsonparseexception: 雪婆婆 is not valid resource location",
+        "com.google.gson.jsonparseexception: there is no corresponding data file",
+        "[render thread/warn]: ysm-geo compat: failed to parse tlm animation authors_and_credits:animation/float.js: com.google.gson.jsonsyntaxexception: com.google.gson.stream.malformedjsonexception: use jsonreader.setlenient(true) to accept malfor"
+      ],
+      "aliases": [
+        ": : Caused by: com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonObject but was com.google.gson.JsonPr",
+        ": Skipped language file: minecells:lang<path> (com.google.gson.JsonSyntaxException: Expected chat.minecells.wipe_try to",
+        "com.google.gson.JsonSyntaxException: Expected slashblade:user to be a Float, was \"exists\"",
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: com.google.gson.jsonsyntaxexception: expected a com.google.gson.jsonobject but was com.google",
+        "[render thread/warn] [net.minecraft.client.resources.language.clientlanguage/]: skipped language file: isometric-renders:lang/zh_cn.json (com.google.gson.jsonsy",
+        "com.google.gson.jsonparseexception: for llibrary bug not putting particle into textures set is not valid resource location",
+        "com.google.gson.jsonparseexception: pack declares support for version newer than 64, but is missing mandatory fields min_format and max_format",
+        "[render thread/warn]: skipped language file: mythicmetals:lang/zh_cn.json (com.google.gson.jsonsyntaxexception: expected tooltip.mythril_drill.refuel to be a st",
+        "com.google.gson.jsonparseexception: 雪婆婆 is not valid resource location"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "JsonSyntaxException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "先移出最近加入的资源包/数据包；按报错行号修正 JSON，修不好就重下匹配版本。"
+      ]
+    },
+    {
+      "id": "错误码/duplicate-asm-classes",
+      "title": "classpath 里有重复的 ASM（duplicate ASM classes）",
+      "category": "launcher",
+      "url": "/error/错误码/duplicate-asm-classes",
+      "fingerprints": [
+        "java.lang.IllegalStateException: duplicate ASM classes found on classpath"
+      ],
+      "aliases": [
+        "duplicate ASM classes found on classpath"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "删除旧版 asm-all-5.0.4.jar（libraries/org/ow2/asm/asm-all/5.0.4）。",
+        "或在 FCL 里重新安装该版本、更新 FCL，让 libraries 重新生成。",
+        "问题是运行库重复，不用删模组。"
+      ]
+    },
+    {
+      "id": "错误码/fabric-loader-too-old",
+      "title": "Fabric Loader 太旧（读不了 Java 25 类）",
+      "category": "launcher",
+      "url": "/error/错误码/fabric-loader-too-old",
+      "fingerprints": [
+        "java.lang.IllegalArgumentException: Unsupported class file major version 69",
+        "org.objectweb.asm.ClassReader.<init>"
+      ],
+      "aliases": [
+        "McVersionLookup.fromAnalyzer",
+        "Unsupported class file major version 69"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalArgumentException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重新安装该版本的 Fabric Loader（用 0.20.x），不要用 0.9.3 这种旧版。",
+        "在启动器里重建对应版本的 Fabric 实例，让 Loader 与 Minecraft 匹配。",
+        "Java 25 可以保留，旧的是 Loader / ASM。",
+        "仍然失败就更新启动器。"
+      ]
+    },
+    {
+      "id": "错误码/fcl-launcher-crash",
+      "title": "FCL 启动器自身崩溃（JVMActivity / Android Surface）",
+      "category": "launcher",
+      "url": "/error/错误码/fcl-launcher-crash",
+      "fingerprints": [
+        "NoSuchMethodError: No virtual method clearFrameRate()V in class Landroid/view/Surface;"
+      ],
+      "aliases": [
+        "com.tungsten.fcl.activity.JVMActivity.clearSurfaceFrameRate"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchMethodError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把 FCL 更新到已修复的版本：新版只在 Android 14（API 34）调用 clearFrameRate，Android 13 会改成 setFrameRate(0)。",
+        "旧版临时规避：把游戏菜单里的“请求最高刷新率”打开。旧版关闭该选项时会调用 clearSurfaceFrameRate，反而触发这个崩溃。",
+        "这是启动器自身崩溃，保留堆栈反馈；删模组、换渲染器都不会影响它。",
+        "反馈时附上这段堆栈。"
+      ]
+    },
+    {
+      "id": "错误码/loader-entry-class-missing",
+      "title": "加载器启动入口类缺失（BootstrapLauncher / KnotClient）",
+      "category": "launcher",
+      "url": "/error/错误码/loader-entry-class-missing",
+      "fingerprints": [],
+      "aliases": [
+        "cpw.mods.bootstraplauncher.BootstrapLauncher",
+        "net.fabricmc.loader.impl.launch.knot.KnotClient",
+        "org.quiltmc.loader.impl.launch.knot.KnotClient",
+        "Forge 启动入口类缺失",
+        "Fabric Loader 启动入口类缺失"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "在启动器中校验或重新安装当前实例的 Minecraft 与加载器版本，让启动器重新生成对应的 libraries 文件。",
+        "检查实例没有混用其他游戏版本或其他加载器实例的文件。",
+        "如果重新安装后仍缺类，检查下载是否中断、文件是否被清理软件删除，并保留启动器完整日志。",
+        "不要把 Forge / Fabric Loader 的启动 jar 放进 mods 目录。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-launch-failed",
+      "title": "启动器拉起游戏失败（unable to launch，exit code 1）",
+      "category": "launcher",
+      "url": "/error/错误码/launcher-launch-failed",
+      "fingerprints": [
+        "Summarize: Application error, unable to launch, exit code = 1"
+      ],
+      "aliases": [
+        "Application error, unable to launch"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先把 FCL 更新到最新版。1.3.0.x 这类旧版对新 Java 和新渲染器兼容较差。",
+        "检查实例的 Java 版本是否符合当前 Minecraft 和加载器的要求。不同游戏版本所需的 Java 版本可能不同。",
+        "若日志显示 Holy-GL4ES 初始化失败，可切换至支持当前游戏版本的 MobileGlues 等渲染器测试。",
+        "仍然只有这一段日志的话，补完整的 latest.log（带异常和 Caused by）再分析。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-sqlite-io",
+      "title": "启动器数据库损坏（SQLite disk I/O error）",
+      "category": "launcher",
+      "url": "/error/错误码/launcher-sqlite-io",
+      "fingerprints": [
+        "android.database.sqlite.SQLiteDiskIOException: disk I/O error (code 4874 SQLITE_IOERR_SHMSIZE)",
+        "while compiling: PRAGMA journal_mode"
+      ],
+      "aliases": [
+        "SQLITE_IOERR_SHMSIZE",
+        "启动器闪退 SQLite",
+        "PRAGMA journal_mode 失败"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "SQLiteDiskIOException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先看手机存储是否已满，腾出至少 2～3G 空间。",
+        "设置 → 应用 → FCL → 存储，先清“缓存”；不行再清“存储空间”（会丢启动器设置，存档先另备份）。",
+        "把 FCL 的 .minecraft 目录移到内置存储其它路径，避开被系统只读挂载的外置卡。",
+        "重启手机后再打开启动器；仍报同一错误就重装 FCL。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-badtoken-window",
+      "title": "启动器界面弹窗失效（BadTokenException）",
+      "category": "launcher",
+      "url": "/error/错误码/launcher-badtoken-window",
+      "fingerprints": [
+        "android.view.windowmanager$badtokenexception: unable to add window -- token",
+        "unable to add window -- token android.os.binderproxy@",
+        "com.tungsten.fcl.ui.download.version.versioninstallinfopage.alertfailuremessage"
+      ],
+      "aliases": [
+        "android.view.WindowManager$BadTokenException: Unable to add window",
+        "Unable to add window -- token android.os.BinderProxy is not valid; is your activity running?"
+      ],
+      "keywords": [
+        "badtokenexception",
+        "unable to add window",
+        "is your activity running",
+        "VersionInstallInfoPage"
+      ],
+      "exceptionClasses": [
+        "WindowManager$BadTokenException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "完全退出启动器（包括后台卡片），重新打开。",
+        "重新执行一次下载/安装，过程中不要离开启动器。",
+        "把 FCL 更新到最新版，旧版的下载弹窗更容易触发这个错误。",
+        "仍然复现就清掉启动器的下载缓存，换一个目录重试。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-theme-appcompat",
+      "title": "宿主 Activity 缺少 AppCompat 主题（IllegalStateException）",
+      "category": "launcher",
+      "url": "/error/错误码/launcher-theme-appcompat",
+      "fingerprints": [
+        "java.lang.IllegalStateException: You need to use a Theme.AppCompat theme (or descendant) with this activity.",
+        "androidx.appcompat.app.AppCompatDelegateImpl.createSubDecor"
+      ],
+      "aliases": [
+        "You need to use a Theme.AppCompat theme (or descendant) with this activity",
+        "androidx.appcompat.app.AppCompatDelegateImpl.createSubDecor"
+      ],
+      "keywords": [
+        "theme.appcompat",
+        "appcompatdelegateimpl",
+        "you need to use a theme.appcompat theme",
+        "fclalertdialog"
+      ],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把 FCL 更新到最新版，新版已给各 Activity 统一声明 AppCompat 系主题。",
+        "仍复现就在 FCL 里清缓存后重装，避免残留旧版 Activity 配置。",
+        "若在第三方 App 内嵌 FCL 库，需要那个 App 给 Activity 声明 AppCompat 系主题（如 Theme.MaterialComponents.DayNight.NoActionBar），或改用官方 FCL 启动。",
+        "换一台系统版本更高的设备或升级系统版本再试。"
+      ]
+    },
+    {
+      "id": "错误码/out-of-memory-metaspace",
+      "title": "Metaspace 内存不足（OutOfMemoryError: Metaspace）",
+      "category": "memory",
+      "url": "/error/错误码/out-of-memory-metaspace",
+      "fingerprints": [
+        "java.lang.outofmemoryerror: metaspace",
+        "outofmemoryerror: metaspace"
+      ],
+      "aliases": [
+        "metaspace"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "添加或调大 JVM 参数：-XX:MaxMetaspaceSize=512m。",
+        "减少不必要的大型模组。",
+        "分次重启排查，别在同一进程里反复热重载资源。",
+        "仍不足可继续调到 768m，但要给系统留内存。"
+      ]
+    },
+    {
+      "id": "错误码/out-of-memory-native",
+      "title": "原生内存不足（OutOfMemoryError: Native memory allocation failed）",
+      "category": "memory",
+      "url": "/error/错误码/out-of-memory-native",
+      "fingerprints": [
+        "java.lang.outofmemoryerror: native memory allocation failed",
+        "native memory allocation (mmap) failed"
+      ],
+      "aliases": [
+        "native memory allocation failed"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "降低 -Xmx，给系统和原生库留空间。",
+        "减少模组数量，降低渲染距离和视距。",
+        "关闭后台应用，释放设备内存。",
+        "关掉其它占内存的程序，给系统和原生库留出余量。"
+      ]
+    },
+    {
+      "id": "错误码/mixin-apply-failed",
+      "title": "Mixin 注入失败（Critical injection failure）",
+      "category": "mixin",
+      "url": "/error/错误码/mixin-apply-failed",
+      "fingerprints": [
+        "Mixin apply failed ...: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Critical injection failure ...",
+        "org.spongepowered.asm.mixin.transformer.throwables.mixintransformererror: an unexpected critical error was encountered",
+        "org.spongepowered.asm.mixin.injection.throwables.injectionerror: critical injection failure",
+        "org.spongepowered.asm.mixin.injection.throwables.invalidinjectionexception: invalid descriptor",
+        "Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Callback method ..."
+      ],
+      "aliases": [
+        "InvalidInjectionException",
+        "MixinTransformerError",
+        "InvalidAccessorException",
+        "Critical injection failure",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.injectionerror: critical injection failure: callback method",
+        "caused by: org.spongepowered.asm.mixin.injection.throwables.invalidinjectionexception: invalid descriptor",
+        "Caused by: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Invalid descriptor on ..."
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "InvalidInjectionException",
+        "InjectionError",
+        "MixinTransformerError",
+        "InvalidAccessorException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按模组发布页要求配对版本，不要只更新其中一个。",
+        "检查 createcraftedbeginning 和 Sable Aeronautics Scaling 是否有兼容版本。必要时在备份实例中暂时停用其中一方测试，保留 Create 本体。",
+        "更新模组；若作者已修复，旧版本无法自行解决。"
+      ]
+    },
+    {
+      "id": "错误码/mixin-class-target-missing",
+      "title": "Mixin 目标/定义不匹配（The specified mixin / InvalidMixinException）",
+      "category": "mixin",
+      "url": "/error/错误码/mixin-class-target-missing",
+      "fingerprints": [
+        "caused by: java.lang.classnotfoundexception: the specified mixin 'fi.dy.masa.litematica.mixin.block.imixinabstractblock' was not found",
+        "caused by: java.lang.classnotfoundexception: the specified mixin 'me.jellysquid.mods.sodium.mixin.core.windowmixin' was not found",
+        "caused by: org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: @shadow field tooltipstack was not located in the target class",
+        "caused by: org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: @mixin target type mismatch"
+      ],
+      "aliases": [
+        "caused by: java.lang.classnotfoundexception: the specified mixin 'fi.dy.masa.malilib.mixin.mixiningamehud' was not found",
+        "org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: @shadow method checktexture(z)v",
+        "caused by: org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: private @overwrite method",
+        "caused by: org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: the mixin 'com.vnap.mixin.client.villagerrendersta",
+        "Caused by: org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: @Shadow field tooltipStack was not located in the target class",
+        "Caused by: ... InvalidMixinException: @Mixin target type mismatch",
+        "Caused by: ... InvalidMixinException: private @Overwrite method ...",
+        "Caused by: ... InvalidMixinException: @Shadow method checkTexture(Z)V ...",
+        "caused by: org.spongepowered.asm.mixin.transformer.throwables.invalidmixinexception: @mixin target type mismatch"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "InvalidMixinException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重新下载/更新模组；删除旧版本；仍失败则向作者反馈缺失的 mixin 类。",
+        "更新 mixin 拥有者；没有更新就回退目标模组，或移除该模组。",
+        "确认双方版本/分支一致；不要混装两个 Sodium/Iris 分支。",
+        "模组构建问题，更新/移除，玩家侧无法修复。"
+      ]
+    },
+    {
+      "id": "错误码/mixin-accessor",
+      "title": "Mixin 访问器 / 元数据错误",
+      "category": "mixin",
+      "url": "/error/错误码/mixin-accessor",
+      "fingerprints": [
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.tacz.guns.item.ammoboxitem",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: net.minecraft.client.minecraft",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.lazrproductions.lazrslib.common.config.configproperty",
+        "caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching worldgeneratorbylevelwrapper:ljava/util/hashmap; in com/seibel/distanthorizons/coreapi/dependencyinjection/worldgeneratorinjec"
+      ],
+      "aliases": [
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: com.tacz.guns.item.ammoboxitem",
+        "caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching worldgeneratorbylevelwrapper:ljava/util/hashma",
+        "caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates were found matching deltatracker:lnet/minecraft/client/deltatracke",
+        "caused by: org.spongepowered.asm.mixin.throwables.classmetadatanotfoundexception: net.minecraft.client.minecraft",
+        "[level shutdown/info] [stderr/]: [java.lang.throwable:printstacktrace:673]: caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no c",
+        "[level shutdown/info]: [java.lang.throwable:printstacktrace:659]: caused by: org.spongepowered.asm.mixin.gen.throwables.invalidaccessorexception: no candidates"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "更新对应模组到匹配版本；冲突则移除其一。"
+      ]
+    },
+    {
+      "id": "错误码/abstractmethoderror",
+      "title": "AbstractMethodError：Receiver class rbasamoyai.createbigcanno",
+      "category": "mods",
+      "url": "/error/错误码/abstractmethoderror",
+      "fingerprints": [
+        "java.lang.AbstractMethodError: Receiver class rbasamoyai.createbigcannons.compat.sable.ShellSubLevelImpactCallback does not define or inherit an implementation of the resolved method 'abstract dev.ryanhcode.sable.api.physics.callback.BlockSubLevelCollisionCallback$CollisionResult sable$onCollision(net.minecraft.core.BlockPos, net.minecraft.core.BlockPos, org.joml.Vector#d, double)' of interface dev.ryanhcode.sable.api.physics.callback.BlockSubLevelCollisionCallback."
+      ],
+      "aliases": [
+        "java.lang.AbstractMethodError: Receiver class io.wispforest.accessories.client.MPOATVConstructingVertexConsumer does not",
+        "Caused by: java.lang.AbstractMethodError: Receiver class io.github.memorytoame.immersiveeating.fabric.plugin.Plugins doe",
+        "java.lang.AbstractMethodError: Receiver class meteordevelopment.meteorclient.utils.render.MeshVertexConsumerProvider$Mes"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "AbstractMethodError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新相关模组与前置到匹配版本。"
+      ]
+    },
+    {
+      "id": "错误码/classnotfound-customskinloader",
+      "title": "CustomSkinLoader 版本不匹配（IFakeIResourceManager）",
+      "category": "mods",
+      "url": "/error/错误码/classnotfound-customskinloader",
+      "fingerprints": [
+        "caused by: java.lang.classnotfoundexception: customskinloader.fake.itf.ifakeiresourcemanager$v1",
+        "java.lang.NoClassDefFoundError: customskinloader/fake/itf/IFakeIResourceManager$V1"
+      ],
+      "aliases": [
+        "java.lang.runtimeexception: java.lang.noclassdeffounderror: customskinloader/fake/itf/ifakeiresourcemanager$v1",
+        "java.lang.nosuchmethoderror: 'void customskinloader.fake.fakeskinmanager.loadprofiletextures(java.lang.object, java.lang.runnable)'",
+        "java.lang.NoSuchMethodError: 'void customskinloader.fake.FakeSkinManager.loadProfileTextures(...)'"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoClassDefFoundError",
+        "NoSuchMethodError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "换用与当前游戏版本匹配的 CustomSkinLoader。不要跨大版本直接复制 jar。",
+        "删除重复文件，只保留一个。注意 .jar.disabled 也可能被某些启动器忽略。",
+        "暂时移除其他皮肤/披风模组，确认恢复后再逐个加回。"
+      ]
+    },
+    {
+      "id": "错误码/earlyloadingexception",
+      "title": "EarlyLoadingException：Duplicate mods found",
+      "category": "mods",
+      "url": "/error/错误码/earlyloadingexception",
+      "fingerprints": [
+        "net.minecraftforge.fml.loading.EarlyLoadingException: Duplicate mods found"
+      ],
+      "aliases": [
+        "net.minecraftforge.fml.loading.EarlyLoadingException: Could not execute entrypoint stage 'client' due to errors, provide",
+        "net.minecraftforge.fml.loading.EarlyLoadingException: Could not execute entrypoint stage 'main' due to errors, provided",
+        "net.minecraftforge.fml.loading.EarlyLoadingException: Duplicate mod{MINECRAFT_USERNAME} found"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "EarlyLoadingException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "移出重复的模组/版本，只留一份。"
+      ]
+    },
+    {
+      "id": "错误码/fabric-loader-not-initialized",
+      "title": "Fabric Loader 未初始化（Fabric Loader is not initialized）",
+      "category": "mods",
+      "url": "/error/错误码/fabric-loader-not-initialized",
+      "fingerprints": [
+        "java.lang.illegalstateexception: fabric loader is not initialized"
+      ],
+      "aliases": [
+        "Fabric Loader is not initialized"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "blocking",
+      "quickSteps": [
+        "用官方 Fabric Installer 或启动器重新安装对应版本的 Fabric Loader。",
+        "确认启动的是 Fabric 版本，而不是原版/Forge 版本。",
+        "检查 fabric-loader 版本与 Minecraft 版本是否匹配。",
+        "删除损坏的版本目录后重装，不要手动拼 libraries。"
+      ]
+    },
+    {
+      "id": "错误码/mod-loading-failed",
+      "title": "Forge / NeoForge 模组加载失败",
+      "category": "mods",
+      "url": "/error/错误码/mod-loading-failed",
+      "fingerprints": [
+        "net.neoforged...ModLoadingCrashException: Mod loading has failed / net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible ...",
+        "java.lang.exception: mod loading has failed",
+        "net.neoforged.neoforge.logging.crashreportextender$modloadingcrashexception: mod loading has failed",
+        "net.neoforged.fml.modloadingexception: loading errors encountered:"
+      ],
+      "aliases": [
+        "Mod Loading has failed",
+        "ModLoadingException",
+        "Skipping early mod setup due to previous error",
+        "[main/error]: failed to start fml: net.neoforged.fml.modloadingexception: loading errors encountered:",
+        "net.minecraftforge.fml.modloadingexception: create (create) encountered an error during the common_setup event phase",
+        "net.neoforged.fml.ModLoadingException: Loading errors encountered:",
+        "net.minecraftforge.fml.ModLoadingException: 模组名 (modid) encountered an error during the common_setup event phase"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ModLoadingCrashException",
+        "FormattedException",
+        "ModLoadingException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新该模组；仍失败则移除，并向作者提供完整崩溃报告。",
+        "按崩溃报告列出的依赖补装或对齐版本。",
+        "找出注册同一对象的两个模组，二选一或换兼容版本。",
+        "只删除该模组的配置文件，不要删整个模组。"
+      ]
+    },
+    {
+      "id": "错误码/fml-exit-trapped",
+      "title": "Forge 安全管理器拦截退出（FMLSecurityManager$ExitTrappedException）",
+      "category": "mods",
+      "url": "/error/错误码/fml-exit-trapped",
+      "fingerprints": [
+        "cpw.mods.fml.relauncher.FMLSecurityManager$ExitTrappedException"
+      ],
+      "aliases": [
+        "net.minecraftforge.fml.relauncher.FMLSecurityManager$ExitTrappedException",
+        "checkExit"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "FMLSecurityManager$ExitTrappedException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按堆栈找到调用 System.exit 的模组，更新或移除它；只删配置或换 Java 没用。",
+        "重新安装 Forge，不要手动复制库。",
+        "切换到旧版 Forge 支持的 Java。"
+      ]
+    },
+    {
+      "id": "错误码/failed-to-apply-patch",
+      "title": "Forge 补丁/转换失败（Failed to apply patch）",
+      "category": "mods",
+      "url": "/error/错误码/failed-to-apply-patch",
+      "fingerprints": [
+        "failed to apply patch",
+        "cannot apply transform"
+      ],
+      "aliases": [
+        "Failed to apply patch / Cannot apply transform"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "blocking",
+      "quickSteps": [
+        "把 Forge 更新到该 Minecraft 版本的最新推荐版。",
+        "更新日志里提到的冲突模组。",
+        "移除旧版 coremod 或重复的 Mixin 模组。",
+        "确认没有混用不同 Minecraft 版本的模组。"
+      ]
+    },
+    {
+      "id": "错误码/forge-install-corrupted",
+      "title": "Forge/NeoForge 安装损坏或库冲突",
+      "category": "mods",
+      "url": "/error/错误码/forge-install-corrupted",
+      "fingerprints": [
+        "caused by: java.lang.illegalstateexception: failed to find system mod: minecraft",
+        "caused by: java.lang.illegalstateexception: could not find .forge_patched_minecraft in classloader securemoduleclassloader[secure-bootstrap]@#",
+        "caused by: java.lang.illegalstateexception: module named org.objectweb.asm was already on the jvms module path",
+        "Caused by: java.lang.IllegalStateException: Could not find .forge_patched_minecraft in classloader SecureModuleClassLoader[SECURE-BOOTSTRAP]"
+      ],
+      "aliases": [
+        "exception in thread \"main\" java.lang.illegalstateexception: failed to find system mod: minecraft",
+        "caused by: java.lang.illegalstateexception: module named org.objectweb.asm.commons was already on the jvms module path",
+        "Caused by: java.lang.IllegalStateException: Module named org.objectweb.asm was already on the JVM's module path loaded from ... but class-path contains it at ...",
+        "ForgeProdLaunchHandler$Client.getMinecraftPaths"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "重新安装 Forge/NeoForge，让启动器补齐库和补丁 jar。",
+        "移除重复的 ASM jar、旧 javaagent 或手动 -cp 参数。不要同时放多个版本的 ASM。",
+        "给每个整合包独立游戏目录，避免共用 libraries。"
+      ]
+    },
+    {
+      "id": "错误码/illegalaccesserror",
+      "title": "IllegalAccessError：failed to access class net.minecraft.cli",
+      "category": "mods",
+      "url": "/error/错误码/illegalaccesserror",
+      "fingerprints": [
+        "java.lang.IllegalAccessError: failed to access class net.minecraft.client.renderer.block.model.ItemModelGenerator$SpanFacing from class net.mehvahdjukaar.modelfix.ModelFix (net.minecraft.client.renderer.block.model.ItemModelGenerator$SpanFacing is in module minecraft@#.#.# of loader 'TRANSFORMER' @"
+      ],
+      "aliases": [
+        "java.lang.IllegalAccessError: tried to access field com.pixelmonmod.pixelmon.enums.EnumBossMode.extraLevels from class p",
+        "Caused by: java.lang.IllegalAccessError: tried to access class net.minecraft.potion.PotionHelper$MixPredicate from class",
+        "java.lang.IllegalAccessError: failed to access class com.mojang.blaze#d.platform.GlStateManager$TextureState from class"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalAccessError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "看异常里点名的模组/类，锁定嫌疑模组。",
+        "更新到与游戏/加载器匹配的版本；缺前置补前置。",
+        "按异常里的类名/包名锁定模组，更新或补前置；仍找不到就二分禁用模组定位。"
+      ]
+    },
+    {
+      "id": "错误码/incompatibleclasschangeerror",
+      "title": "IncompatibleClassChangeError：null",
+      "category": "mods",
+      "url": "/error/错误码/incompatibleclasschangeerror",
+      "fingerprints": [
+        "java.lang.IncompatibleClassChangeError: null"
+      ],
+      "aliases": [
+        "java.lang.IncompatibleClassChangeError: class net.coderbot.iris.gui.option.ShadowDistanceOption cannot inherit from fina",
+        "java.lang.IncompatibleClassChangeError: Expecting non-static method 'net.minecraft.world.phys.Vec# com.atsuishio.superbw",
+        "java.lang.IncompatibleClassChangeError: Expected static field net.minecraft.client.renderer.Tessellator.field_#_d"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IncompatibleClassChangeError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把模组和它的前置对齐到同一 Minecraft/加载器版本，移出重复或不兼容的 JAR 文件。"
+      ]
+    },
+    {
+      "id": "错误码/kilt-hybrid-loader",
+      "title": "Kilt 混合加载器启动失败（Fabric 注入 Forge 模组）",
+      "category": "mods",
+      "url": "/error/错误码/kilt-hybrid-loader",
+      "fingerprints": [
+        "KnotClassLoader, you fool! You fell victim to one of the classic blunders!",
+        "Injecting loaded Knit mods into Fabric",
+        "kilt_forge_injects.mixins.json"
+      ],
+      "aliases": [
+        "loaded by kilt",
+        "Kilt"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "换纯 Fabric 或纯 Forge 版本，别在同一实例用 Kilt 混装 Forge 模组，这是最稳定的解。",
+        "必须用 Kilt 的话，先移除 VulkanMod 等对加载器敏感的渲染模组再试。",
+        "不要靠删单个 Forge 模组硬凑，Kilt 的类映射问题会反复出现。",
+        "换回单一加载器后，再按需找对应版本的模组。"
+      ]
+    },
+    {
+      "id": "错误码/nosuchfielderror",
+      "title": "NoSuchFieldError：东",
+      "category": "mods",
+      "url": "/error/错误码/nosuchfielderror",
+      "fingerprints": [
+        "java.lang.NoSuchFieldError: 东"
+      ],
+      "aliases": [
+        "Caused by: java.lang.NoSuchFieldError: biomeWaterColor",
+        "java.lang.NoSuchFieldError: Class traben.entity_model_features.EMFManager does not have member field 'it.unimi.dsi.fastu",
+        "java.lang.NoSuchFieldError: TESSELATION_SHADERS"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchFieldError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "把该模组更新到匹配版本。",
+        "用二分法排查冲突。"
+      ]
+    },
+    {
+      "id": "错误码/quilt-loader-crash",
+      "title": "Quilt Loader 启动失败（错误界面通信超时）",
+      "category": "mods",
+      "url": "/error/错误码/quilt-loader-crash",
+      "fingerprints": [
+        "org.quiltmc.loader.api.gui.LoaderGuiException: Forked communication failure; check the log for details!",
+        "Quilt Loader Version: 0.30.2",
+        "Failed to open the error gui - please see the original crash report"
+      ],
+      "aliases": [
+        "Forked communication failure",
+        "Quilt Loader"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "LoaderGuiException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先打开日志里 original crash report 指向的文件，看 -- Crash -- 里第一个模组相关的 Caused by。",
+        "把 Quilt Loader 更新到最新版，再启动一次。",
+        "仍失败就临时移出一半模组，二分定位；Quilt 与部分 Forge 模组混装也容易触发。",
+        "不需要 Quilt 独占功能的话，换 Fabric 或 Forge 对应版本更稳。"
+      ]
+    },
+    {
+      "id": "错误码/no-class-def-sdl-lwjgl",
+      "title": "SDL / LWJGL 本地库初始化失败（NoClassDefFoundError）",
+      "category": "mods",
+      "url": "/error/错误码/no-class-def-sdl-lwjgl",
+      "fingerprints": [
+        "sdl platform: ~~error~~ noclassdeffounderror: org/lwjgl/sdl/sdlplatform",
+        "sdl platform: ~~error~~ noclassdeffounderror: could not initialize class org.lwjgl.sdl.sdl"
+      ],
+      "aliases": [
+        "java.lang.noclassdeffounderror: could not initialize class org.lwjgl.sdl.sdl",
+        "sdl platform: ~~error~~ noclassdeffounderror: org/lwjgl/sdl/sdlplatform"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "重新安装版本，让启动器补齐 libraries。",
+        "安装对应系统的运行库；Linux 注意发行版包名。",
+        "使用与系统架构匹配的 Java 和启动器。"
+      ]
+    },
+    {
+      "id": "错误码/verifyerror",
+      "title": "VerifyError：Bad local variable type",
+      "category": "mods",
+      "url": "/error/错误码/verifyerror",
+      "fingerprints": [
+        "java.lang.VerifyError: Bad local variable type"
+      ],
+      "aliases": [
+        "java.lang.VerifyError: Bad type on operand stack",
+        "java.lang.VerifyError: Expecting a stackmap frame at branch target #",
+        "Caused by: java.lang.VerifyError: Bad type on operand stack"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "VerifyError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先重下该模组；仍报 VerifyError 就换与当前游戏版本匹配的构建，别混用旧 jar。"
+      ]
+    },
+    {
+      "id": "错误码/classnotfound-vanilla-version",
+      "title": "找不到原版类（MappedRegistry / Overlay / Main）——模组与游戏版本不匹配",
+      "category": "mods",
+      "url": "/error/错误码/classnotfound-vanilla-version",
+      "fingerprints": [
+        "[main/warn]: error loading class: net/minecraft/core/mappedregistry (java.lang.classnotfoundexception: net.minecraft.core.mappedregistry)",
+        "caused by: java.lang.classnotfoundexception: net.minecraft.client.gui.screens.overlay",
+        "caused by: java.lang.classnotfoundexception: net.minecraft.client.gui.screens.loadingoverlay",
+        "java.lang.classnotfoundexception: net.minecraft.client.main.main"
+      ],
+      "aliases": [
+        "[main] [mixin/warn]: error loading class: net/minecraft/client/gui/components/abstractscrollarea (java.lang.classnotfoundexception: net.minecraft.client.gui.com",
+        "caused by: java.lang.classnotfoundexception: net.minecraft.client.gui.screens.loadingoverlay",
+        "[main] [Mixin/WARN]: Error loading class: net/minecraft/client/gui/components/AbstractScrollArea",
+        "java.lang.ClassNotFoundException: net.minecraft.client.main.Main"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ClassNotFoundException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "在模组发布页选择支持当前 Minecraft 和加载器的版本，替换原文件。模组版本号不一定包含游戏版本号。",
+        "在启动器里重新选择实例，确认“游戏版本”不是另一个整合包的版本。必要时重新创建实例。",
+        "用启动器重新安装对应版本。缺失 net.minecraft.client.main.Main 基本都指向版本文件不完整。",
+        "更新对应模组即可；如果游戏正常运行，不必为了这一条警告重装。"
+      ]
+    },
+    {
+      "id": "错误码/classnotfoundexception",
+      "title": "找不到类（ClassNotFoundException）（通用）",
+      "category": "mods",
+      "url": "/error/错误码/classnotfoundexception",
+      "fingerprints": [
+        "java.lang.ClassNotFoundException: cpw.mods.bootstraplauncher.BootstrapLauncher",
+        "caused by: java.lang.classnotfoundexception",
+        "suppressed: java.lang.classnotfoundexception",
+        "java.lang.classnotfoundexception:",
+        "Caused by: java.lang.ClassNotFoundException: ...",
+        "Suppressed: java.lang.ClassNotFoundException: ..."
+      ],
+      "aliases": [
+        "Caused by: java.lang.ClassNotFoundException: customskinloader.fake.itf.IFakeIResourceManager$V#",
+        ": Error loading class: org<path> (java.lang.ClassNotFoundException: org.jetbrains.annotations.ApiStatus$Internal)",
+        ": Error loading class: net<path> (java.lang.ClassNotFoundException: net.minecraft.core.MappedRegistry)",
+        "caused by: java.lang.classnotfoundexception:"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ClassNotFoundException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "加载器明确列出缺失前置时，安装支持当前 Minecraft 和加载器、且满足日志版本范围的前置。",
+        "换用当前游戏版本的模组；不要跨版本复制。",
+        "重新安装 Forge/NeoForge/Fabric，或按专题文章处理。"
+      ]
+    },
+    {
+      "id": "错误码/invalid-module-name",
+      "title": "模组 jar 文件名不合法（Invalid module name）",
+      "category": "mods",
+      "url": "/error/错误码/invalid-module-name",
+      "fingerprints": [
+        "java.lang.IllegalArgumentException: : Invalid module name: '' is not a Java identifier"
+      ],
+      "aliases": [
+        "Invalid module name",
+        "ModDirTransformerDiscoverer"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalArgumentException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "根据堆栈中的 JAR 路径确认出错文件，检查是否为正确的模组版本。",
+        "若错误来自自动模块名，可备份后将文件重命名为以英文字母开头的简单名称，再重试。",
+        "若仍报错，重新下载对应版本，或向模组作者反馈完整异常栈。"
+      ]
+    },
+    {
+      "id": "错误码/nosuchfieldexception",
+      "title": "模组与字段不匹配（NoSuchFieldError / NoSuchFieldException）",
+      "category": "mods",
+      "url": "/error/错误码/nosuchfieldexception",
+      "fingerprints": [
+        ": : java.lang.NoSuchFieldException: pokemonEntityFunctions",
+        "java.lang.nosuchfielderror: animatedsprites",
+        "java.lang.nosuchfielderror: tesselation_shaders",
+        "java.lang.nosuchfieldexception: pokemonentityfunctions",
+        "caused by: java.lang.nosuchfieldexception: xaero_chunkdirty",
+        "java.lang.NoSuchFieldError: class io.github.reserveword.imblocker... does not have member field '... windowsCompatibilitySettings'"
+      ],
+      "aliases": [
+        "Caused by: java.lang.NoSuchFieldException: xaero_chunkDirty",
+        "java.lang.NoSuchFieldException: health",
+        "Caused by: java.lang.NoSuchFieldException: path",
+        "java.lang.nosuchfielderror: class fi.dy.masa.litematica.config.configs$infooverlays does not have member field 'fi.dy.masa.malilib.config.options.configdouble v",
+        "java.lang.nosuchfielderror: class traben.entity_model_features.emfmanager does not have member field 'it.unimi.dsi.fastutil.objects.object2objectlinkedopenhashm",
+        "java.lang.nosuchfielderror: class io.github.reserveword.imblocker.common.imblockerautoconfig does not have member field 'io.github.reserveword.imblocker.common.",
+        "java.lang.NoSuchFieldError: tesselation_shaders",
+        "java.lang.NoSuchFieldException: pokemonEntityFunctions",
+        "class 目标类 does not have member field '字段类型 字段名'"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchFieldException",
+        "NoSuchFieldError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新附属；没有更新就回退主体或移除附属。",
+        "更新模组；只影响局部功能时可暂时忽略。",
+        "统一 Litematica/MaLiLib、Xaero 系列等成套版本。"
+      ]
+    },
+    {
+      "id": "错误码/nosuchmethoderror",
+      "title": "模组与方法不匹配（NoSuchMethodError / NoSuchMethodException）",
+      "category": "mods",
+      "url": "/error/错误码/nosuchmethoderror",
+      "fingerprints": [
+        "java.lang.NoSuchMethodError: '...' / java.lang.NoSuchFieldError: ...",
+        "java.lang.nosuchmethoderror: 'java.lang.object java.util.list.getfirst()'",
+        "java.lang.nosuchmethoderror: 'double net.minecraft.client.util.window.getscalefactor()'",
+        "java.lang.nosuchmethodexception: net.minecraft.nbt.compoundtag.putstring(java.lang.string,java.lang.string)",
+        "java.lang.nosuchmethoderror: 'boolean net.caffeinemc.mods.sodium.client.model.quad.bakedquadview.hascolor()'",
+        "java.lang.NoSuchMethodError: 'void net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter.push(...)'"
+      ],
+      "aliases": [
+        "AbstractMethodError",
+        "IncompatibleClassChangeError",
+        "Incompatible mod set",
+        "java.lang.nosuchmethoderror: 'net.minecraft.resources.resourcelocation net.minecraft.resources.resourcelocation.parse(java.lang.string)'",
+        "java.lang.nosuchmethoderror: 'void net.caffeinemc.mods.sodium.api.vertex.buffer.vertexbufferwriter.push(org.lwjgl.system.memorystack, long, int, com.mojang.blaz",
+        "java.lang.abstractmethoderror: receiver class meteordevelopment.meteorclient.utils.render.meshvertexconsumerprovider$meshvertexconsumer does not define or inher",
+        "java.lang.NoSuchMethodException: net.minecraft.nbt.CompoundTag.putString(java.lang.String,java.lang.String)",
+        "返回类型 类名.方法名(参数类型)",
+        "boolean net.caffeinemc.mods.sodium.client.model.quad.BakedQuadView.hasColor()",
+        "java.lang.nosuchmethoderror: 'boolean net.caffeinemc.mods.sodium.client.model.quad.bakedquadview.hascolor()'"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoSuchMethodError",
+        "NoSuchFieldError",
+        "AbstractMethodError",
+        "IncompatibleClassChangeError",
+        "NoSuchMethodException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新附属；没有更新就回退 Sodium/Iris，保持配套。",
+        "重装匹配版本的 Forge/游戏，不要跨版本混装。",
+        "更新模组；只影响局部功能时可暂时忽略，但不要长期保留。"
+      ]
+    },
+    {
+      "id": "错误码/fabric-incompatible",
+      "title": "模组与游戏或彼此不兼容（Fabric）",
+      "category": "mods",
+      "url": "/error/错误码/fabric-incompatible",
+      "fingerprints": [
+        "net.fabricmc.loader.impl.formattedexception: some of your mods are incompatible with the game or each other!",
+        "net.fabricmc.loader.impl.formattedexception: mod resolution encountered an incompatible mod set!",
+        "net.fabricmc.loader.impl.discovery.modresolutionexception: some of your mods are incompatible with the game or each other!"
+      ],
+      "aliases": [
+        "caused by: net.fabricmc.loader.impl.discovery.modresolutionexception: some of your mods are incompatible with the game or each other!",
+        "- Mod 'Sodium Extra' (sodium-extra) 0.5.4 requires version 0.5.0 or later of sodium, which is missing!",
+        "- Mod 'Iris' (iris) 1.7.0 requires version 1.20.1 of minecraft, but only 1.21.1 is present!",
+        "- Mod 'Fabric API' (fabric-api) 0.90.0 requires version 0.91.0 or later of fabricloader, which is missing!"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按 requires ... of ... 补装。注意是 modid，不是显示名。",
+        "核对模组发布页标注的 Minecraft 和加载器版本，选择支持当前实例的构建。",
+        "选择一个能同时满足所有模组的版本；做不到时移除冲突的一方。",
+        "更新 Fabric Loader / Fabric API，再重启。"
+      ]
+    },
+    {
+      "id": "错误码/npe-modlist-missing-mod",
+      "title": "模组列表里找不到依赖模组（mod with id ... not found in modlist）",
+      "category": "mods",
+      "url": "/error/错误码/npe-modlist-missing-mod",
+      "fingerprints": [
+        "java.lang.nullpointerexception: mod with id iris not found in modlist",
+        "java.lang.nullpointerexception: mod with id sodium_extra not found in modlist",
+        "java.lang.nullpointerexception: mod with id reeses_sodium_options not found in modlist"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: mod with id sodium not found in modlist",
+        "java.lang.nullpointerexception: mod with id chunksfadein not found in modlist"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "iris：安装 Iris（或整合包指定的光影加载器）。",
+        "sodiumextra：安装 Sodium Extra，并确认 Sodium 已安装。",
+        "reesessodiumoptions：安装 Reese's Sodium Options，并确认 Sodium 已安装。"
+      ]
+    },
+    {
+      "id": "错误码/fabric-entrypoint",
+      "title": "模组初始化失败（Fabric entrypoint 报错）",
+      "category": "mods",
+      "url": "/error/错误码/fabric-entrypoint",
+      "fingerprints": [
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'aurora' at 'dev.aurora.aurora'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'pehkui' at 'virtuoel.pehkui.pehkui'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'create' at 'com.simibubi.create.create'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'smartblockplacement' at 'com.enderium.smartblockplacement.client.smartblockplacementclientfabric'!"
+      ],
+      "aliases": [
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'jade' at 'snownee.jade.util.clientproxy'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'veinminer' at 'de.mir{minecraft_username}ulixx.veinminer.veinm",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'architectury' at 'dev.architectury.utils.fabric.gameinstanceim",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'client' due to errors, provided by 'imblocker' at 'com.ddwhm.jesen.imblocker.imblocker'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'jade' at 'snownee.jade.util.commonproxy'!",
+        "java.lang.runtimeexception: could not execute entrypoint stage 'main' due to errors, provided by 'create_questing' at 'elocindev.create_questing.fabric.createqu"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "把提示的模组更新到匹配版本；缺前置就补前置。",
+        "若仍失败，先移除该模组确认能启动，再联系模组作者。"
+      ]
+    },
+    {
+      "id": "错误码/damaged-mod-assets",
+      "title": "模组资源损坏（Missing fallback icons / The mod is damaged）",
+      "category": "mods",
+      "url": "/error/错误码/damaged-mod-assets",
+      "fingerprints": [
+        "java.lang.RuntimeException: Missing fallback icons. The mod is damaged"
+      ],
+      "aliases": [
+        "Missing fallback icons",
+        "The mod is damaged"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重新下载日志里点名的模组，替换旧 jar（常见于下载不完整或解压损坏）。",
+        "不需要这个模组的话，暂时移除它。",
+        "先重下模组 jar；资源包和存档不用动，问题在 jar 本身。",
+        "整合包用户可以直接校验文件，或重新解压整合包。"
+      ]
+    },
+    {
+      "id": "错误码/class-transform-conflict",
+      "title": "模组转换器冲突导致缺类（Transformer / NoClassDefFoundError）",
+      "category": "mods",
+      "url": "/error/错误码/class-transform-conflict",
+      "fingerprints": [
+        "Caused by: java.lang.IllegalArgumentException ... at dev.galacticshaders.loader.UniformTransformer.transform"
+      ],
+      "aliases": [
+        "NoClassDefFoundError: net/coderbot/iris/Iris",
+        "dev.galacticshaders.loader.UniformTransformer"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalArgumentException",
+        "NoClassDefFoundError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "先移除或更新日志里那个 transformer 所属的模组（示例是 GalacticShaders）。",
+        "移除或更新转换器所属的模组；缺类会随转换器一起恢复，别单独补 jar。",
+        "1.7.10 的光影入口由 Angelica 提供；要用光影就用 Angelica 自带的，不要同时装这个转换器。",
+        "确认 Angelica 和 GTNHLib 是最新版本。"
+      ]
+    },
+    {
+      "id": "错误码/id-already-registered",
+      "title": "注册 ID 冲突（ID already registered）",
+      "category": "mods",
+      "url": "/error/错误码/id-already-registered",
+      "fingerprints": [
+        "illegalargumentexception: id already registered",
+        "id already registered"
+      ],
+      "aliases": [
+        "ID 冲突"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "在 mods 目录搜索同名模组，删除重复版本。",
+        "根据报错里的 ID 找到对应的两个模组，二选一移除。",
+        "检查整合包里是否同时带了官方版和 fork 版。",
+        "更新模组到修复了注册冲突的版本。"
+      ]
+    },
+    {
+      "id": "错误码/npe-registry-object-missing",
+      "title": "注册表对象缺失（Registry object not present / not registered yet）",
+      "category": "mods",
+      "url": "/error/错误码/npe-registry-object-missing",
+      "fingerprints": [
+        "java.lang.nullpointerexception: registry object not present: xiaoxiang_cultivation:spell_book_void_transfer",
+        "java.lang.nullpointerexception: registry object not present: mob_effects_vfx:lowering_particles",
+        "java.lang.illegalstateexception: resourcekey[minecraft:item / unbound:fluid_capsule] is not registered yet",
+        "java.lang.illegalstateexception: missing registry: resourcekey[minecraft:root / minecraft:trade_set]"
+      ],
+      "aliases": [
+        "java.lang.nullpointerexception: registry object not present: satisfying_buttons:button_hover",
+        "java.lang.nullpointerexception: registry object not present: yyzsbackpack:iron_backpack",
+        "java.lang.illegalstateexception: resourcekey[minecraft:item / unbound:fluid_capsule] is not registered yet",
+        "java.lang.IllegalStateException: Missing registry: ResourceKey[minecraft:root / minecraft:trade_set]"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "安装/更新提供该对象的模组。更新后仍报错，说明该版本没有这个对象，换回能提供它的版本。",
+        "删除最近加入的数据包，或把它更新到与当前游戏版本匹配的版本。数据包里的交易表、维度、物品标签最容易出现这种问题。",
+        "先备份世界，再把提供对象的模组装回去。若确定不再需要该模组，通常需要新建世界；直接删模组进旧世界可能持续报错。",
+        "根据异常栈确认提供该注册项的模组和调用方，核对两者的兼容版本。"
+      ]
+    },
+    {
+      "id": "错误码/noclassdeffounderror",
+      "title": "类初始化失败（NoClassDefFoundError）（类依赖）",
+      "category": "mods",
+      "url": "/error/错误码/noclassdeffounderror",
+      "fingerprints": [
+        "SDL Platform: ~~ERROR~~ NoClassDefFoundError: org<path>",
+        "java.lang.noclassdeffounderror: kotlin/time/instant",
+        "java.lang.noclassdeffounderror: mezz/jei/api/imodplugin",
+        "java.lang.noclassdeffounderror: baritone/api/pathing/goals/goal",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.noclassdeffounderror: com/ccr4ft3r/lightspeed/startup/compat/resourcelocationlookupsupport [in thread \"main\"]"
+      ],
+      "aliases": [
+        "SDL Platform: ~~ERROR~~ NoClassDefFoundError: Could not initialize class org.lwjgl.sdl.SDL",
+        "software: ~~ERROR~~ NoClassDefFoundError: Could not initialize class oshi.software.os.linux.LinuxOperatingSystemFFM",
+        "SDL Platform: ~~ERROR~~ NoClassDefFoundError: Could not initialize class org.lwjgl.system.JNI",
+        "java.lang.noclassdeffounderror: baritone/api/pathing/goals/goal",
+        "java.lang.noclassdeffounderror: kotlin/coroutines/jvm/internal/spillingkt",
+        "java.lang.noclassdeffounderror: could not initialize class org.anti_ad.mc.ipnext.config.configscreensettings",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.noclassdeffounderror: com/ccr4ft3r/lightspeed/startup/compat/resourcelocationlookupsupport",
+        "java.lang.noclassdeffounderror: could not initialize class dynamic_fps.impl.config.dynamicfpsconfig",
+        "java.lang.noclassdeffounderror: could not initialize class bond.thematic.mod.thematic"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoClassDefFoundError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "展开 Caused by，检查是否有更早的初始化异常或本地库加载错误。",
+        "若加载器明确提示缺少前置，按要求安装对应版本。否则结合调用方和模组列表核对类的来源与版本。"
+      ]
+    },
+    {
+      "id": "错误码/no-class-def-oshi",
+      "title": "类初始化失败（NoClassDefFoundError）（系统信息库(oshi)）",
+      "category": "mods",
+      "url": "/error/错误码/no-class-def-oshi",
+      "fingerprints": [
+        "software: ~~error~~ noclassdeffounderror: could not initialize class oshi.software.os.linux.linuxoperatingsystemffm"
+      ],
+      "aliases": [
+        "software: ~~error~~ noclassdeffounderror: could not initialize class oshi.software.os.linux.linuxoperatingsystemffm"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应组件/本地库，统一架构与版本。",
+        "展开 Caused by 处理根因。"
+      ]
+    },
+    {
+      "id": "错误码/linkageerror",
+      "title": "类链接 / 字节码错误（LinkageError、VerifyError 等）",
+      "category": "mods",
+      "url": "/error/错误码/linkageerror",
+      "fingerprints": [
+        "java.lang.LinkageError: loader constraint violation: loader 'MC-BOOTSTRAP' @#c# wants to load interface org.apache.logging.log#j.util.MessageSupplier. (org.apache.logging.log#j.util.MessageSupplier is in module org.apache.logging.log#j@#.#.# of loader 'MC-BOOTSTRAP' @#c#, parent loader 'bootstrap')",
+        "java.lang.verifyerror: bad local variable type",
+        "java.lang.verifyerror: bad type on operand stack",
+        "java.lang.linkageerror: loader constraint violation"
+      ],
+      "aliases": [
+        "java.lang.LinkageError: loader constraint violation: loader 'MC-BOOTSTRAP' @#f# wants to load interface org.apache.loggi",
+        "java.lang.LinkageError: loader constraint violation: loader 'MC-BOOTSTRAP' @# wants to load interface org.apache.logging",
+        "java.lang.LinkageError: loader constraint violation: loader 'MC-BOOTSTRAP' @#cf#d#be wants to load interface org.apache.",
+        "java.lang.illegalaccesserror: failed to access class",
+        "java.lang.bootstrapmethoderror: java.lang.runtimeexception: mixin transformation of",
+        "java.lang.LinkageError: loader constraint violation",
+        "java.lang.IllegalAccessError: Failed to access class ...",
+        "java.lang.BootstrapMethodError: java.lang.RuntimeException: Mixin transformation of ... failed"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "LinkageError",
+        "IllegalAccessError",
+        "BootstrapMethodError",
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "统一版本，删除多余 jar。不要手动替换 libraries 里的库。",
+        "重新下载模组，不要使用被修改过的 jar。",
+        "二选一，或换兼容版本。"
+      ]
+    },
+    {
+      "id": "错误码/kotlin-adapter-missing",
+      "title": "缺少 Kotlin 语言适配器（Fabric / Forge）",
+      "category": "mods",
+      "url": "/error/错误码/kotlin-adapter-missing",
+      "fingerprints": [
+        "caused by: java.lang.exception: could not find adapter 'kotlin' (mod zoomify!)",
+        "caused by: java.util.serviceconfigurationerror: net.minecraftforge.forgespi.language.imodlanguageprovider: provider dev.nyon.klf.kotlinlanguageprovider not foun",
+        "Caused by: java.util.ServiceConfigurationError: net.minecraftforge.forgespi.language.IModLanguageProvider: Provider dev.nyon.klf.KotlinLanguageProvider not found"
+      ],
+      "aliases": [
+        "java.lang.exception: could not find adapter 'kotlin' (mod zoomify!)",
+        "java.util.serviceconfigurationerror: net.minecraftforge.forgespi.language.imodlanguageprovider: provider dev.nyon.klf.kotlinlanguageprovider not found",
+        "ServiceConfigurationError: com.github.exopandora.shouldersurfing.api... Provider ... not found",
+        "ServiceConfigurationError: mezz.jei... Provider ... not found"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ServiceConfigurationError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "安装 fabric-language-kotlin。",
+        "安装/更新 Kotlin for Forge（KotlinLanguageProvider 由它提供）。",
+        "更新/回退 Kotlin 前置，直到与 Kotlin 模组要求一致。",
+        "删除对应 Kotlin 模组即可。"
+      ]
+    },
+    {
+      "id": "错误码/mod-dependency-missing",
+      "title": "缺少前置模组或依赖版本不满足",
+      "category": "mods",
+      "url": "/error/错误码/mod-dependency-missing",
+      "fingerprints": [
+        "Missing or unsupported mandatory dependencies: Mod ID: ... Requested by: ... / ... requires ... which is missing",
+        "[main/error]: missing or unsupported mandatory dependencies:",
+        "common network requires any version of fabric-api, which is missing!",
+        "- mod 'trender' (trender) 1.0.17 requires any version of fabric-api, which is missing!",
+        "- mod 'just enough items' (jei) **.**.**.** requires any version between 0.6.10 (inclusive) and 1.0.0 (exclusive) of mezz_config, which is missing!"
+      ],
+      "aliases": [
+        "which is missing",
+        "mandatory dependency",
+        "[main/error]: missing or unsupported mandatory dependencies:",
+        "[main/error] [net.minecraftforge.fml.loading.modsorter/loading]: missing or unsupported mandatory dependencies:",
+        "- mod 'trender' (trender) 1.0.17 requires any version of fabric-api, which is missing!",
+        "- mod 'just enough items' (jei) **.**.**.** requires any version between 0.6.10 (inclusive) and 1.0.0 (exclusive) of mezz_config, which is missing!",
+        "common network requires any version of fabric-api, which is missing!",
+        "- mod 'combine' (combine) 0.0.1 requires any version of fabric-language-kotlin, which is missing!"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "按日志里的 requires / which is missing，安装对应游戏版本、对应加载器的前置。",
+        "把前置更新或回退到日志给出的版本区间；仍不满足就移除依赖它的模组。"
+      ]
+    },
+    {
+      "id": "错误码/forbric-loader",
+      "title": "融合加载器 Forbric（不建议使用）",
+      "category": "mods",
+      "url": "/error/错误码/forbric-loader",
+      "fingerprints": [
+        "forbric",
+        "net.forbric.kernel",
+        "[forbric/abiaudit]",
+        "[forbric/load]",
+        "java.lang.IncompatibleClassChangeError: Method 'net.minecraftforge.fml.loading.LoadingModList net.minecraftforge.fml.loading.LoadingModList.get()' must be InterfaceMethodref constant"
+      ],
+      "aliases": [
+        "Forbric 兼容性",
+        "Forbric 崩溃",
+        "Fabric Forge NeoForge 三合一加载器",
+        "Payload may not be sent to the server"
+      ],
+      "keywords": [
+        "forbric",
+        "融合加载器",
+        "三合一加载器",
+        "fabric forge neoforge"
+      ],
+      "exceptionClasses": [
+        "IncompatibleClassChangeError"
+      ],
+      "severity": "blocking",
+      "quickSteps": [
+        "换回纯 Fabric 或纯 NeoForge 的对应版本。这是唯一稳定的解，不要指望通过删几个模组把 Forbric 修好。",
+        "确有跨加载器需求时，优先使用成熟的兼容层方案，而不是把三套运行时合并在一起的融合内核。",
+        "已经用 Forbric 崩溃过的实例：先备份存档，再新建一个纯 Fabric / 纯 NeoForge 实例，把世界目录复制过去；不要原地替换 libraries。",
+        "如果只是想在 NeoForge 上用个别 Fabric 模组，优先找该模组的 NeoForge 版本或替代品。"
+      ]
+    },
+    {
+      "id": "错误码/resource-location-invalid-char",
+      "title": "资源 ID 含非法字符（ResourceLocationException）",
+      "category": "mods",
+      "url": "/error/错误码/resource-location-invalid-char",
+      "fingerprints": [
+        "net.minecraft.resources.ResourceLocationException: Non [a-z0-9/._-] character in path of location",
+        "non [a-z0-9/._-] character in path of location",
+        "non [a-z0-9_.-] character in namespace"
+      ],
+      "aliases": [
+        "ResourceLocationException",
+        "Invalid resource location",
+        "模组把中文拼进了资源 ID"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ResourceLocationException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新日志里点名的模组到修复版本；Alpha/Beta 版本优先怀疑。",
+        "没有修复版本时，直接移除该模组。移除模组不会损坏存档。",
+        "临时验证：把游戏语言切成英文后再进一次世界。如果不再崩，说明确实是本地化名称被拼进了 ID；这只是验证手段，不是长期方案。",
+        "如果是自定义数据包/配方：把 namespace 和 path 改成小写英文、数字、下划线或短横线。"
+      ]
+    },
+    {
+      "id": "错误码/configfiletypehandler-configloadingexception",
+      "title": "重复模组与配置加载失败",
+      "category": "mods",
+      "url": "/error/错误码/configfiletypehandler-configloadingexception",
+      "fingerprints": [
+        "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException: Failed loading config file curios-server.toml of type SERVER for modid curios",
+        "net.minecraftforge.fml.loading.earlyloadingexception: duplicate mods found"
+      ],
+      "aliases": [
+        "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException: Failed loading config file castle_in_the_sky",
+        "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException: Failed loading config file eidolon<path> of",
+        "net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException: Failed loading config file fastleafdecay-ser",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file eidolon/dark_prayer.toml of type server for modid eidolon",
+        "net.minecraftforge.fml.config.configfiletypehandler$configloadingexception: failed loading config file modernfix-common.toml of type common for modid modernfix"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ConfigFileTypeHandler$ConfigLoadingException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "只保留一个版本。注意客户端/服务端是否需要不同版本。",
+        "删除对应配置文件重建。若重建后仍报错，说明模组版本与配置格式不匹配，更新/回退模组。",
+        "关闭占用配置文件的程序，确认游戏目录可写。"
+      ]
+    },
+    {
+      "id": "错误码/unsatisfied-link-error",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）",
+      "category": "native",
+      "url": "/error/错误码/unsatisfied-link-error",
+      "fingerprints": [
+        "java.lang.UnsatisfiedLinkError: ... dlopen failed: library \"...\" not found / Failed to locate library: ...",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path>",
+        "java.lang.unsatisfiedlinkerror: no zip in java.library.path",
+        "java.lang.unsatisfiedlinkerror: org.libsdl.sdl.sdl_init_timer()i",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: ＜path＞ dlopen failed: \"/data/data/com.tungsten.fcl/cache/fclauncher/lwjgl_u0_a289/3.3.3-snapshot+snapshot/arm64/l"
+      ],
+      "aliases": [
+        "dlopen failed",
+        "Failed to locate library",
+        "no ... in java.library.path",
+        "java.lang.unsatisfiedlinkerror: no zip in java.library.path",
+        "java.lang.unsatisfiedlinkerror: no sherpa-onnx-jni in java.library.path: <path>",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path>",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: <path> dlopen failed: \"/data/data/com.tungsten.fcl/cache/fclauncher/",
+        "java.lang.unsatisfiedlinkerror: org.libsdl.sdl.sdl_init_timer()i",
+        "java.lang.runtimeexception: java.lang.unsatisfiedlinkerror: can't load library: <path>"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "UnsatisfiedLinkError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-d3dcompiler-47-dll",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（d3dcompiler_47.dll）",
+      "category": "native",
+      "url": "/error/错误码/native-link-d3dcompiler-47-dll",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans ({minecraft_username})\\mods\\mcef-libraries\\windows_amd64\\d3dcompil",
+        "java.lang.unsatisfiedlinkerror: can't load library: ＜path＞ on titan - awakening of the titans ({minecraft_username})\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans ({minecraft_username})\\mods\\mcef-libraries\\windows_amd64\\d3dcompil",
+        "java.lang.unsatisfiedlinkerror: can't load library: <path> on titan - awakening of the titans\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-libc-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libc.so）",
+      "category": "native",
+      "url": "/error/错误码/native-link-libc-so",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-9",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-4",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libc.so.6(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkloader_nd"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace classloader-namespace",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-9",
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.runtimeexception: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libc",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-10",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found: needed by <path> in namespace clns-4",
+        "java.lang.unsatisfiedlinkerror: <path> dlopen failed: library \"libc.so.6\" not found"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-libdbus-1-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libdbus-1.so）",
+      "category": "native",
+      "url": "/error/错误码/native-link-libdbus-1-so",
+      "fingerprints": [
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = dlopen failed: library \"libdbus-1.so.3\" not found)",
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkl",
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkloader_ndlerror)"
+      ],
+      "aliases": [
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = dlopen failed: library \"libdbus-1.so.3\" not found)",
+        "caused by: java.lang.unsatisfiedlinkerror: failed to dynamically load library: libdbus-1.so.3(error = undefined symbol: java_org_lwjgl_system_linux_dynamiclinkl"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-liblwjgl-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（liblwjgl.so）",
+      "category": "native",
+      "url": "/error/错误码/native-link-liblwjgl-so",
+      "fingerprints": [
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: failed to locate library: liblwjgl.so [in thread \"main\"]"
+      ],
+      "aliases": [
+        "caused by: java.lang.exceptionininitializererror: exception java.lang.unsatisfiedlinkerror: failed to locate library: liblwjgl.so [in thread \"main\"]"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-libsdl3-so",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（libsdl3.so）",
+      "category": "native",
+      "url": "/error/错误码/native-link-libsdl3-so",
+      "fingerprints": [
+        "sdl platform: ~~error~~ unsatisfiedlinkerror: failed to locate library: libsdl3.so"
+      ],
+      "aliases": [
+        "sdl platform: ~~error~~ unsatisfiedlinkerror: failed to locate library: libsdl3.so"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/native-link-vulkan-1-dll",
+      "title": "本地库缺失或不兼容（UnsatisfiedLinkError）（vulkan-1.dll）",
+      "category": "native",
+      "url": "/error/错误码/native-link-vulkan-1-dll",
+      "fingerprints": [
+        "java.lang.unsatisfiedlinkerror: failed to locate library: vulkan-1.dll"
+      ],
+      "aliases": [
+        "java.lang.unsatisfiedlinkerror: failed to locate library: vulkan-1.dll"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "补齐对应运行库或组件。",
+        "统一 64/ARM64 架构，重装渲染器；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/mismatched-mod-list",
+      "title": "客户端与服务端模组列表不一致（Mismatched mod list）",
+      "category": "network",
+      "url": "/error/错误码/mismatched-mod-list",
+      "fingerprints": [
+        "java.io.ioexception: mismatched mod list",
+        "mismatched mod list"
+      ],
+      "aliases": [
+        "客户端与服务端模组不一致"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "blocking",
+      "quickSteps": [
+        "对比两端 mods 列表，确保模组 ID 和版本完全一致。",
+        "客户端可以多装纯客户端模组（小地图、光影），但不能缺少服务端模组。",
+        "核对服务端要求客户端安装的模组及其版本。仅服务端使用的模组通常无需在客户端安装。",
+        "更新整合包后两端一起更新，不要只更新一端。"
+      ]
+    },
+    {
+      "id": "错误码/network-dns",
+      "title": "网络连接失败 / 超时（域名解析）",
+      "category": "network",
+      "url": "/error/错误码/network-dns",
+      "fingerprints": [
+        "java.net.unknownhostexception: paste.dimdev.org",
+        "java.net.unknownhostexception: skins.minecraft.net",
+        "java.net.unknownhostexception: raw.githubusercontent.com"
+      ],
+      "aliases": [
+        "java.net.unknownhostexception: skins.minecraft.net",
+        "java.net.unknownhostexception: raw.githubusercontent.com",
+        "java.net.unknownhostexception: paste.dimdev.org"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "换网络/DNS，确认地址端口与对方在线。",
+        "关闭代理/加速器再试。"
+      ]
+    },
+    {
+      "id": "错误码/connection-refused",
+      "title": "网络连接失败 / 超时（连接被拒）",
+      "category": "network",
+      "url": "/error/错误码/connection-refused",
+      "fingerprints": [
+        "java.net.ConnectException: Connection refused (Connection refused) / Connection timed out",
+        "java.net.socketexception: connection reset",
+        "caused by: java.net.socketexception: connection reset",
+        "java.net.connectexception: connection refused: connect",
+        "[render thread/warn]: client disconnected with reason: internal exception: java.net.socketexception: connection reset"
+      ],
+      "aliases": [
+        "SocketException: Connection reset",
+        "UnknownHostException",
+        "SSLHandshakeException",
+        "caused by: java.net.socketexception: connection reset",
+        "java.net.socketexception: connection reset",
+        "[warning]: error while downloading: java.net.socketexception: connection reset",
+        "java.net.connectexception: connection refused: connect",
+        "[render thread/warn]: client disconnected with reason: internal exception: java.net.socketexception: connection reset",
+        "caused by: java.net.connectexception: connection refused: getsockopt"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ConnectException",
+        "SocketException",
+        "UnknownHostException",
+        "SSLHandshakeException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "换网络/DNS，确认地址端口与对方在线。",
+        "关闭代理/加速器再试。"
+      ]
+    },
+    {
+      "id": "错误码/sockettimeoutexception",
+      "title": "网络连接失败 / 超时（连接超时）",
+      "category": "network",
+      "url": "/error/错误码/sockettimeoutexception",
+      "fingerprints": [
+        ": Error while downloading: java.net.SocketTimeoutException: Read timed out",
+        "severe: connection timed out: connect",
+        "timed out trying to setup the game window.",
+        "java.net.connectexception: operation timed out",
+        "[thread-4/warn]: failed to fetch contributors data from url https://raw.githubusercontent.com/mehvahdjukaar/supplementaries/master/credits.json, java.net.connectexception: connection timed out: connect"
+      ],
+      "aliases": [
+        "Caused by: java.net.SocketTimeoutException: Read timed out",
+        "Caused by: java.net.SocketTimeoutException: Connect timed out",
+        "java.net.SocketTimeoutException: Connect timed out",
+        "[client thread/info]: [goblinbob.mobends.core.connection.connectionmanager:setup:56]: java.net.connectexception: connection timed out: connect",
+        "[warning]: error while downloading: java.net.sockettimeoutexception: read timed out",
+        "[render thread/warn]: io exception while checking patreon: read timed out",
+        "[spark-java-sampler-0-3/warn]: timed out waiting for world statistics",
+        "[modloading-sync-worker/warn]: io exception while checking versions: read timed out",
+        "[spark-monitoring-2-thread-4/warn]: timed out waiting for world statistics"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "SocketTimeoutException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "换网络/DNS，确认地址端口与对方在线。",
+        "关闭代理/加速器再试。"
+      ]
+    },
+    {
+      "id": "错误码/network-general",
+      "title": "网络连接失败 / 超时（通用）",
+      "category": "network",
+      "url": "/error/错误码/network-general",
+      "fingerprints": [
+        "java.net.connectexception: null",
+        "java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.connectexception: permission denied: getsockopt",
+        "[render thread/info] [net.minecraft.server.loggedprintstream/]: [stderr]: java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。"
+      ],
+      "aliases": [
+        "java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.socketexception: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。",
+        "java.net.connectexception: null",
+        "javax.net.ssl.sslhandshakeexception: remote host terminated the handshake",
+        "[render thread/info] [net.minecraft.server.loggedprintstream/]: [stderr]: java.net.socketexception: 你的主机中的软件中止了一个已建立的连接。",
+        "java.net.connectexception: permission denied: getsockopt"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "换网络/DNS，确认地址端口与对方在线。",
+        "关闭代理/加速器再试。"
+      ]
+    },
+    {
+      "id": "错误码/lwjgl-pixel-format",
+      "title": "LWJGL 像素格式不支持（Pixel format not accelerated）",
+      "category": "opengl",
+      "url": "/error/错误码/lwjgl-pixel-format",
+      "fingerprints": [
+        "org.lwjgl.LWJGLException: Pixel format not accelerated"
+      ],
+      "aliases": [
+        "Couldn't set pixel format",
+        "org.lwjgl.opengl.WindowsPeerInfo.nChoosePixelFormat"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "LWJGLException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "在桌面系统上先检查显卡驱动；移动设备可检查系统更新及渲染器兼容性。",
+        "虚拟机需开启 3D 加速；远程桌面/虚拟显卡请改用本机 GPU。",
+        "降低分辨率或关闭高级图形选项可用于测试。若驱动和硬件均不支持所需功能，可在支持相应 OpenGL 功能的设备上运行。"
+      ]
+    },
+    {
+      "id": "错误码/opengl-glfw",
+      "title": "OpenGL / GLFW 渲染错误（GLFW 初始化）",
+      "category": "opengl",
+      "url": "/error/错误码/opengl-glfw",
+      "fingerprints": [
+        "[main/error]: warning : glfwinit took 1.# seconds to start.",
+        "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15",
+        "trying 3.2: glfw error: wgl: the driver does not appear to support opengl",
+        "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: failed to create a glfw window with any profile",
+        "[main/error]: warning : glfwinit took 1.# seconds to start.",
+        "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile",
+        "trying 3.2: glfw error: wgl: the driver does not appear to support opengl",
+        "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "切换稳定渲染器后再试。",
+        "关闭光影/渲染类模组。"
+      ]
+    },
+    {
+      "id": "错误码/glgeterror",
+      "title": "OpenGL / GLFW 渲染错误（OpenGL 调用）",
+      "category": "opengl",
+      "url": "/error/错误码/glgeterror",
+      "fingerprints": [
+        "glgeterror mismatch",
+        "backend failure message: glgeterror mismatch",
+        "[render thread] [com.mojang.blaze3d.platform.gldebug/info]: opengl debug message: id=#, source=api, type=error, severity=high, message='error has been generated. gl error gl_invalid_operation in (null): (id: #) generic error'"
+      ],
+      "aliases": [
+        "glGetError mismatch",
+        "Backend failure message: glGetError mismatch",
+        "[render thread/info]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_value error generated. invalid size and/or offsets.",
+        "[render thread/info] [com.mojang.blaze3d.platform.gldebug/]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_value error",
+        "[render thread/info]: opengl debug message: id=#, source=api, type=error, severity=high, message='error has been generated. gl error gl_invalid_operation in (nu",
+        "[render thread/info] [com.mojang.blaze3d.platform.gldebug/]: opengl debug message: id=#, source=api, type=error, severity=high, message='gl_invalid_operation er"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "glGetError"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "切换稳定渲染器后再试。",
+        "关闭光影/渲染类模组。"
+      ]
+    },
+    {
+      "id": "错误码/surfaceexception",
+      "title": "OpenGL / GLFW 渲染错误（渲染表面）",
+      "category": "opengl",
+      "url": "/error/错误码/surfaceexception",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.SurfaceException: Cannot acquire minimized window"
+      ],
+      "aliases": [
+        ": Couldn't acquire next surface texture with config Optional]: com.mojang.renderpearl.api.device.SurfaceException: Faile",
+        "Caused by: com.mojang.renderpearl.api.device.SurfaceException: Failed to present image, swapchain out of date",
+        "com.mojang.renderpearl.api.device.surfaceexception: cannot acquire minimized window"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "SurfaceException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "切换稳定渲染器后再试。",
+        "关闭光影/渲染类模组。"
+      ]
+    },
+    {
+      "id": "错误码/opengl-general",
+      "title": "OpenGL / GLFW 渲染错误（通用）",
+      "category": "opengl",
+      "url": "/error/错误码/opengl-general",
+      "fingerprints": [
+        "java.lang.illegalstateexception: opengl error #",
+        "opengl error suppressor 1.0.1 (opengl_error_suppressor)",
+        "java.lang.illegalstateexception: there is no opengl context current in the current thread.",
+        "[render thread/warn] [xaero.map.worldmap/]: ignoring opengl error # when preparing to upload a map texture. most likely caused by another mod."
+      ],
+      "aliases": [
+        "[render thread/info]: creating [glproxy]... if this is the last message you see there must have been an opengl error.",
+        "java.lang.illegalstateexception: opengl error #",
+        "java.lang.illegalstateexception: there is no opengl context current in the current thread.",
+        "[client thread/info]: [org.lwjgl.opengl.display:seticon:951]: java.lang.nullpointerexception",
+        "[render thread/warn] [xaero.map.worldmap/]: ignoring opengl error # when preparing to upload a map texture. most likely caused by another mod.",
+        "opengl error suppressor 1.0.1 (opengl_error_suppressor)"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "切换稳定渲染器后再试。",
+        "关闭光影/渲染类模组。"
+      ]
+    },
+    {
+      "id": "错误码/sodium-config-broken",
+      "title": "Sodium 配置缺失（Sodium's config could not be found）",
+      "category": "render",
+      "url": "/error/错误码/sodium-config-broken",
+      "fingerprints": [
+        "java.lang.runtimeexception: sodium's config could not be found; the game is in a broken state most likely caused by an earlier error from another mod. please ch",
+        "java.lang.RuntimeException: Sodium's config could not be found; the game is in a broken state most likely caused by an earlier error from another mod. Please check the game log (latest.log) for any errors first"
+      ],
+      "aliases": [
+        "java.lang.runtimeexception: sodium's config could not be found; the game is in a broken state most likely caused by an earlier error. please check the game log"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "按那条错误对应的文章处理。处理完后 Sodium 通常会自动恢复。",
+        "备份后删除 Sodium 的配置文件，重新生成。只删配置，不要删整个 Sodium。",
+        "把 Sodium 及其附属统一到整合包指定版本，不要混装分支。"
+      ]
+    },
+    {
+      "id": "错误码/vulkan-semaphore-timeout",
+      "title": "Vulkan 渲染超时（等待 VK semaphore）",
+      "category": "render",
+      "url": "/error/错误码/vulkan-semaphore-timeout",
+      "fingerprints": [
+        "java.lang.IllegalStateException: 6s timeout reached when waiting for VK semaphore: Queue",
+        "net.minecraft.ReportedException: Render Frame",
+        "VulkanCommandEncoder.submit(VulkanCommandEncoder.java:280)"
+      ],
+      "aliases": [
+        "VK semaphore 超时",
+        "Vulkan 渲染卡死",
+        "Render Frame ReportedException"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException",
+        "ReportedException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "启动器图形设置里从 Vulkan 切回 OpenGL（或反过来验证），重启。",
+        "手机端不能单独换 GPU 驱动；更新系统版本，或直接切回 OpenGL。",
+        "降低渲染距离、关闭光影和 VSync 后再试。",
+        "仍复现就用 OpenGL 实例运行；Vulkan 后端在 26.x 早期版本还不稳定。"
+      ]
+    },
+    {
+      "id": "错误码/gl-framebuffer-unsupported",
+      "title": "帧缓冲不支持（GL_FRAMEBUFFER_UNSUPPORTED）",
+      "category": "render",
+      "url": "/error/错误码/gl-framebuffer-unsupported",
+      "fingerprints": [
+        "java.lang.runtimeexception: gl_framebuffer_unsupported",
+        "gl_framebuffer_unsupported"
+      ],
+      "aliases": [
+        "GL_FRAMEBUFFER_UNSUPPORTED"
+      ],
+      "keywords": [
+        "framebuffer",
+        "stencil"
+      ],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "把渲染器从 Krypton 换成 MobileGlues（MG），重启后再试。",
+        "仍崩就更新 TACZ 到与当前 Minecraft 和渲染器匹配的版本。",
+        "不需要 TACZ 的话，移除它。"
+      ]
+    },
+    {
+      "id": "错误码/stitcher-texture-too-large",
+      "title": "材质图集过大（StitcherException: Unable to fit）",
+      "category": "render",
+      "url": "/error/错误码/stitcher-texture-too-large",
+      "fingerprints": [
+        "net.minecraft.client.renderer.texture.StitcherException: Unable to fit:"
+      ],
+      "aliases": [
+        "Maybe try a lower resolution resourcepack?",
+        "atlasMax:"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "StitcherException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "删除/替换该材质，或让作者压缩。",
+        "减少高分辨率材质包，只保留必要的。",
+        "只保留一个同类型材质包。"
+      ]
+    },
+    {
+      "id": "错误码/render-pipeline-missing",
+      "title": "渲染管线缺失（Failed to find or load pipeline）",
+      "category": "render",
+      "url": "/error/错误码/render-pipeline-missing",
+      "fingerprints": [
+        "java.lang.illegalstateexception: failed to find or load pipeline minecraft:pipeline/gui_default",
+        "java.lang.illegalstateexception: failed to find or load pipeline minecraft:pipeline/gui",
+        "java.lang.illegalstateexception: unable to initialize quartz gl33core due to missing gl capability, report this error!",
+        "java.lang.IllegalStateException: Failed to find or load pipeline modernui:pipeline/modern_text_gui_normal"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: render type punchy_particle_emissive_overlay does not have oit pipelines set up.",
+        "java.lang.illegalstateexception: failed to find or load pipeline modernui:pipeline/modern_text_gui_normal",
+        "java.lang.IllegalStateException: Unable to initialize Quartz GL33Core due to missing GL capability, report this error!",
+        "java.lang.IllegalStateException: Render type ... does not have OIT pipelines set up."
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "更新/更换渲染模组。不要跨游戏版本直接复制。",
+        "只保留一套渲染优化和界面模组，删除重复替换管线的模组。",
+        "手机端不能单独换 GPU 驱动；先更新系统版本，关闭高级渲染或换 MG / Zink。"
+      ]
+    },
+    {
+      "id": "错误码/illegal-state-render-thread",
+      "title": "渲染线程违规（RenderSystem called from wrong thread / render pass）",
+      "category": "render",
+      "url": "/error/错误码/illegal-state-render-thread",
+      "fingerprints": [
+        "java.lang.illegalstateexception: rendersystem called from wrong thread",
+        "java.lang.illegalstateexception: close the existing render pass before performing additional commands",
+        "java.lang.illegalstateexception: preparedframe already in use"
+      ],
+      "aliases": [
+        "java.lang.illegalstateexception: not building!",
+        "java.lang.illegalstateexception: pose stack not empty",
+        "java.lang.illegalstateexception: image is not allocated.",
+        "java.lang.IllegalStateException: PreparedFrame already in use"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "关闭光影测试；恢复后更换匹配的光影包或 Iris/Oculus 版本。不要同时装两个光影加载器。",
+        "只保留一套 Sodium 及其配套附属。删除重复的优化模组，使用整合包作者指定的版本。",
+        "更新该模组；仍不行则移除。向作者反馈时附上完整崩溃报告和显卡型号。"
+      ]
+    },
+    {
+      "id": "错误码/shader-unknown-variable",
+      "title": "光影变量不被识别（Unknown variable）",
+      "category": "shader",
+      "url": "/error/错误码/shader-unknown-variable",
+      "fingerprints": [
+        "java.lang.runtimeexception: unknown variable: endflashintensity",
+        "java.lang.runtimeexception: unknown variable: biome_ice_caves",
+        "java.lang.runtimeexception: unknown variable: biome_pale_garden"
+      ],
+      "aliases": [
+        "java.lang.runtimeexception: unknown variable: biome_swamp_hills",
+        "java.lang.runtimeexception: unknown variable: ppt_snow",
+        "java.lang.RuntimeException: Unknown variable: biome_pale_garden"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "换光影包或更新 Iris/Oculus。不要同时使用为不同版本设计的光影配置。",
+        "更新光影包或相关群系模组；若该群系已被删除，光影仍引用它，只能换光影或恢复群系模组。",
+        "删除该光影包的配置文件后重新加载。"
+      ]
+    },
+    {
+      "id": "错误码/runtimeexception",
+      "title": "启动时必需着色器程序缺失（Failed to load required shader programs）",
+      "category": "shader",
+      "url": "/error/错误码/runtimeexception",
+      "fingerprints": [
+        "Caused by: java.lang.RuntimeException: Failed to load required shader programs:",
+        "java.lang.runtimeexception: failed to load required shader programs",
+        "minecraft:pipeline/terrain_solid_improved_fog",
+        "minecraft:pipeline/terrain_cutout_improved_fog",
+        "minecraft:pipeline/terrain_translucent_improved_fog"
+      ],
+      "aliases": [
+        "Failed to load required shader programs",
+        "terrain_solid_improved_fog",
+        "terrain_cutout_improved_fog",
+        "terrain_translucent_improved_fog",
+        "improved_fog"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "删除冲突资源包，或换不修改核心 shader 的资源包。",
+        "按堆栈点名的渲染模组更新或回退；只保留一套 Sodium/Iris 分支。",
+        "用启动器修复/重装版本。"
+      ]
+    },
+    {
+      "id": "错误码/shader-compile-failed",
+      "title": "着色器编译 / 链接失败（光影通用）",
+      "category": "shader",
+      "url": "/error/错误码/shader-compile-failed",
+      "fingerprints": [
+        "ShaderCompileException: Couldn't parse GLSL: ... invalid directive: moj_import / failed to compile shader",
+        "java.lang.runtimeexception: could not reload shaders",
+        "caused by: java.lang.runtimeexception: error linking shader",
+        "java.lang.runtimeexception: failed to compile shader: 0"
+      ],
+      "aliases": [
+        "couldn't parse GLSL",
+        "invalid directive: moj_import",
+        "Shader ... could not find sampler/uniform",
+        "caused by: java.lang.illegalstateexception: this pc does not support compute shaders",
+        "java.lang.classcastexception: class net.caffeinemc.mods.sodium.client.render.chunk.compile.chunkbuildbuffers cannot be cast to class net.irisshaders.iris.vertic",
+        "java.lang.nullpointerexception: cannot invoke \"net.minecraft.client.renderer.shaderinstance.m_173350_\"",
+        "Caused by: java.lang.RuntimeException: Error linking shader: ...",
+        "java.lang.ClassCastException: class net.caffeinemc.mods.sodium... cannot be cast to class net.irisshaders.iris..."
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ShaderCompileException",
+        "RuntimeException",
+        "ClassCastException"
+      ],
+      "severity": "degraded",
+      "quickSteps": [
+        "换匹配版本的光影包，或更新 Iris/Oculus。",
+        "按 Iris 发布页要求安装对应 Sodium 版本。",
+        "关闭高级光影特性或换轻量光影；手机端不能单独换驱动，更新系统版本。"
+      ]
+    },
+    {
+      "id": "错误码/gpu-out-of-memory",
+      "title": "GPU 显存不足（GpuOutOfMemoryException）",
+      "category": "vulkan",
+      "url": "/error/错误码/gpu-out-of-memory",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer",
+        "com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture",
+        "com.mojang.renderpearl.api.device.GpuOutOfMemoryException: Could not allocate buffer of ...",
+        "com.mojang.renderpearl.api.device.GpuOutOfMemoryException: Could not allocate texture of 2048x2048"
+      ],
+      "aliases": [
+        "java.util.concurrent.completionexception: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate texture of 2048x2048",
+        "caused by: com.mojang.renderpearl.api.device.gpuoutofmemoryexception: could not allocate buffer"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "GpuOutOfMemoryException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "降低画质/渲染距离，关闭光影或大材质包。",
+        "核对渲染模组的兼容性，暂时停用重复或冲突的渲染优化模组。",
+        "先降低分辨率和渲染距离、关闭光影与高分辨率材质。若仍分配失败，可尝试其他受支持的渲染器，并检查系统或显卡驱动更新。"
+      ]
+    },
+    {
+      "id": "错误码/gpudevicelossexception",
+      "title": "GpuDeviceLossException：VK_ERROR_DEVICE_LOST： Failed to wait for",
+      "category": "vulkan",
+      "url": "/error/错误码/gpudevicelossexception",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to wait for semaphore"
+      ],
+      "aliases": [
+        "com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to present image",
+        "com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to acquire image"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "GpuDeviceLossException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "退回 OpenGL；手机端不能单独换 Vulkan 驱动，更新系统版本或换渲染器。"
+      ]
+    },
+    {
+      "id": "错误码/vulkan-missing-feature",
+      "title": "Vulkan 缺少必需特性（Device missing capabilities）",
+      "category": "vulkan",
+      "url": "/error/错误码/vulkan-missing-feature",
+      "fingerprints": [
+        "com.mojang.renderpearl.api.device.backendcreationexception: device missing capabilities",
+        "device [<...>] does not support required features from featureset [<...>], missing: [<...>]",
+        "device [<...>] does not support required extensions from featureset [<...>], missing: [<...>]",
+        "vk_error_feature_not_present",
+        "device[gpu] does not have required feature[fillmodenonsolid]"
+      ],
+      "aliases": [
+        "Device missing capabilities",
+        "does not support required features from FeatureSet",
+        "does not support required extensions from FeatureSet",
+        "VK_EXT_vertex_attribute_divisor",
+        "VK_KHR_dynamic_rendering",
+        "VK_KHR_synchronization2",
+        "fillModeNonSolid"
+      ],
+      "keywords": [
+        "device missing capabilities",
+        "required features"
+      ],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "确认日志里有 Device ... does not support required features/extensions 和 Device missing capabilities。",
+        "换图形后端：FCL 版本设置 → 渲染 → 图形后端选 opengl；渲染器可试 MG / KW / Zink。",
+        "降低 Minecraft 版本，或使用不要求这些 Vulkan 特性的版本。",
+        "这不是模组冲突，装/删模组通常无效。"
+      ]
+    },
+    {
+      "id": "错误码/vulkan-backend-init-warning",
+      "title": "Vulkan 设备枚举失败（警告）",
+      "category": "vulkan",
+      "url": "/error/错误码/vulkan-backend-init-warning",
+      "fingerprints": [
+        "backend failure message: vk_error_initialization_failed: failed to get number of physical devices",
+        "vk_error_initialization_failed: failed to get number of physical devices",
+        "com.mojang.renderpearl.api.device.backendcreationexception: no vulkan capable devices",
+        "backend failure message: no vulkan capable devices",
+        "backend failure reason: vulkan_no_device"
+      ],
+      "aliases": [
+        "failed to get number of physical devices",
+        "vk_error_initialization_failed",
+        "No Vulkan capable devices",
+        "vulkan_no_device"
+      ],
+      "keywords": [
+        "vk_error_initialization_failed",
+        "no vulkan capable devices",
+        "vulkan_no_device"
+      ],
+      "exceptionClasses": [],
+      "severity": "warning",
+      "quickSteps": [
+        "先搜索日志里的 Caused by，找到最内层异常。",
+        "如果只有这一行、且卡在 Initializing game：切到 OpenGL / Krypton 渲染后端，更新系统版本和 FCL；手机端换 MG / Zink 渲染器（不能单独换 GPU 驱动）。",
+        "如果同一份日志里还有 BackendCreationException、render-pipeline-missing、shader 错误，优先按那些错误处理。"
+      ]
+    },
+    {
+      "id": "错误码/vulkan",
+      "title": "Vulkan 驱动 / 设备问题",
+      "category": "vulkan",
+      "url": "/error/错误码/vulkan",
+      "fingerprints": [
+        "backend failure message: vk_error_incompatible_driver: error creating instance",
+        "com.mojang.renderpearl.api.device.backendcreationexception: vulkan loader library is missing",
+        "com.mojang.blaze3d.gpudevicelossexception: vk_error_device_lost: failed to wait for semaphore",
+        "com.mojang.renderpearl.api.device.backendcreationexception: vulkan is not supported: installed vulkan doesn't implement the vk_khr_surface extension"
+      ],
+      "aliases": [
+        "com.mojang.renderpearl.api.device.gpudevicelossexception: vk_error_device_lost: failed to present image",
+        "backend failure message: vk_error_incompatible_driver: error creating instance",
+        "java.lang.illegalstateexception: vk_error_initialization_failed: can't compile pipeline minecraft:pipeline/gui_default",
+        "com.mojang.renderpearl.api.device.backendcreationexception: vulkan loader library is missing",
+        "com.mojang.renderpearl.api.device.gpudevicelossexception: vk_error_device_lost: failed to wait for semaphore"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "切回 OpenGL 渲染后端；手机端不能单独换驱动，更新系统版本或换 MG/Zink。"
+      ]
+    },
+    {
+      "id": "错误码/ticking-world",
+      "title": "世界 tick 崩溃（Exception ticking world / 战利品表未就绪）",
+      "category": "world",
+      "url": "/error/错误码/ticking-world",
+      "fingerprints": [
+        "ReportedException: Exception ticking world",
+        "Can not retrieve LootModifierManager until resources have loaded once"
+      ],
+      "aliases": [
+        "Exception ticking world",
+        "LootModifierManager"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ReportedException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "重启游戏，进世界后等资源重载完全结束，先别连续挖方块或放水。",
+        "重装或更新与当前游戏版本匹配的 Forge，确认只保留一套，不要混装不同加载器版本。",
+        "移出修改战利品表的数据包或模组，确认能正常刷掉落后再逐个加回。",
+        "仍复现就备份存档，把完整崩溃报告和 latest.log 一起保存；不要先删世界。"
+      ]
+    },
+    {
+      "id": "错误码/chunk-nbt-read-error",
+      "title": "区块 NBT 损坏（Chunk NBT read error）",
+      "category": "world",
+      "url": "/error/错误码/chunk-nbt-read-error",
+      "fingerprints": [
+        "java.io.ioexception: chunk nbt read error",
+        "chunk nbt read error",
+        "corrupted nbt"
+      ],
+      "aliases": [
+        "Corrupted NBT"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先备份整个存档目录，不要直接在原档上修。",
+        "在电脑上用 MCA Selector 打开 region 目录，定位报错坐标附近的区块。",
+        "在电脑上删除或重置损坏区块；或用 NBTExplorer 检查异常 NBT。",
+        "有备份时优先从备份恢复。"
+      ]
+    },
+    {
+      "id": "错误码/ticking-entity",
+      "title": "实体/方块 tick 崩溃（Ticking entity / block entity）",
+      "category": "world",
+      "url": "/error/错误码/ticking-entity",
+      "fingerprints": [
+        "description: ticking entity",
+        "description: ticking block entity",
+        "exception in server tick loop"
+      ],
+      "aliases": [
+        "Ticking entity",
+        "Ticking block entity"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "从报错里的 Pos[x,y,z] 和 Dimension 找到坐标。",
+        "能进游戏就先传送走，或清掉该区域实体。",
+        "在电脑上用 NBTExplorer / MCEdit 删除该坐标的实体（手机端先备份存档）。",
+        "如果是移除模组导致的：先装回该模组，进游戏清理实体，再移除。"
+      ]
+    }
+  ]
+}

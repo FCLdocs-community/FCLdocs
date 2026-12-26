@@ -10,105 +10,83 @@ description: 用大白话讲清楚 QQ 下载的 APK 在哪、为什么要重命�
 
 # 通过 QQ 下载
 
-## QQ 下载的文件在哪？
+## QQ 把文件下载到哪了
 
-QQ [下载](window:/term/下载)的文件默认存在手机[内部存储](window:/term/存储空间)的：
+别人用 QQ 发给你一个 APK，你点接收之后，文件默认会存到手机[内部存储](window:/term/存储空间)的这个地方：
 
 ```
 Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/
 ```
 
-这个[路径](window:/term/路径)在 `Android/data` [文件夹](window:/term/文件夹)下，**[Android 11 之后普通文件管理器打不开](/docs/%E7%94%B5%E5%AD%90%E5%B0%8F%E7%99%BD%E5%BF%85%E7%9C%8B/data%E6%96%87%E4%BB%B6%E5%A4%B9%E8%AE%BF%E9%97%AE%E9%99%90%E5%88%B6)**。所以很多人下载完找不到文件。
+这个[路径](window:/term/路径)在 `Android/data` [文件夹](window:/term/文件夹)下面，而 Android 11 之后普通文件管理器已经打不开 `Android/data` 了，所以很多人下完文件就找不到它在哪。
 
 :::note 路径拆解
 - `Android/data/`：所有 App 数据的根目录
 - `com.tencent.mobileqq/`：QQ 的[包名](window:/term/安卓软件包名)
-- `Tencent/QQfile_recv/`：QQ 自己定义的接收文件目录
+- `Tencent/QQfile_recv/`：QQ 自己定的接收文件目录
 :::
 
-## 怎么找到 QQ 下载的文件？
+## 怎么找到下载的文件
 
-有几种办法：
+### 在 QQ 里直接找
 
-### 方法 1：QQ 自带的「我的文件」入口（最简单）
+打开 QQ，点左上角头像 →「我的文件」→「最近文件」或者「已下载」，能看到刚收到的文件。长按文件，可以选「保存到手机」或者「用其他应用打开」。
 
-1. 打开 QQ。
-2. 点头像 → 「**我的文件**」→「**最近文件**」或「**已下载**」。
-3. 长按文件，选「**保存到手机**」或「**用其他应用打开**」。
+保存到手机的话，QQ 一般会把它复制到 `Download/QQ/` 或 `Documents/QQ/`，这些地方普通文件管理器能直接进去。
 
-QQ 会把文件复制到 `Download/QQ/` 或 `Documents/QQ/`，这些路径**不受 Android 11 限制**，普通文件管理器能直接打开。
+### 用支持 SAF 的文件管理器
 
-### 方法 2：用支持 SAF 的文件管理器
+用 [MT 管理器](https://mt2.cn) 这类支持 [SAF](window:/term/SAF) 的工具，按路径 `Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/` 进去。第一次会弹授权窗，同意之后就能访问了。
 
-用 [MT 管理器](https://mt2.cn)、Cx 文件管理器等支持 SAF 的工具，按路径 `Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/` 进去。第一次会弹 SAF 授权窗，授权后能访问。
+### 连电脑取
 
-### 方法 3：电脑 USB 访问（最方便）
+手机插电脑，选文件传输模式，在电脑上打开 `此电脑\手机内部存储\Android\data\com.tencent.mobileqq\Tencent\QQfile_recv\`，把文件复制出来。这个方法最直接。
 
-手机连电脑，选「文件传输」模式，电脑上直接进 `此电脑\手机内部存储\Android\data\com.tencent.mobileqq\Tencent\QQfile_recv\`，自由复制。
+## 为什么 QQ 下的 APK 装不上
 
-## 为什么 QQ 下载的 APK 装不上？
+常见原因有三个。
 
-很多人从 QQ 收到 `.apk` 文件，下载后**点安装没反应**，或者**显示「无法打开」**。原因有几个：
+### 后缀名被改了
 
-### 原因 1：后缀名被改了
+QQ 为了安全，有时会把 `.apk` 重命名，在后面再加一段。比如：
 
-QQ 为了安全，**会把 `.apk` 文件重命名**，加个后缀让它不能直接装。常见改名：
+- `游戏.apk` 变成 `游戏.apk.1`
+- `游戏.apk` 变成 `游戏.apk.rename`
+- `游戏.apk` 变成 `游戏.apk.bak`
 
-- `游戏.apk` → `游戏.apk.1`
-- `游戏.apk` → `游戏.apk.rename`
-- `游戏.apk` → `游戏.apk.bak`
+这时系统看到的后缀就不是 `.apk` 了，自然认不出它是安装包。把它改回 `.apk` 就行。
 
-**解决办法**：把后缀名改回 `.apk`。
+### 没有「安装未知应用」权限
 
-### 原因 2：没有「安装未知来源」权限
+[Android](window:/term/Android) 8.0 以后，每个 App 要装别的应用，都得单独给它开权限。
 
-[Android](window:/term/Android) 8.0 起，**每个 App 都要单独开「安装未知应用」[权限](window:/term/权限)**。QQ 下载的 [APK](window:/term/安装包)，要给 QQ 开这个权限才能装。
+点安装时如果弹出「为了您的安全，您的手机不允许安装来自此来源的应用」，点「设置」，把「允许来自此来源的应用」打开，再回去重新点安装。
 
-**解决办法**：
+### 文件还在 `Android/data` 里
 
-1. 点安装时系统会[弹窗](window:/term/弹窗)「**为了您的安全，您的手机不允许安装来自此来源的应用**」。
-2. 点「**设置**」→「**允许来自此来源的应用**」打开开关。
-3. 回到 QQ 重新点安装。
+QQ 下载的文件默认在受限目录里，有些手机的安装器读不到。可以先把 APK 复制到 `Download/` 或 `Documents/`，再从那里点安装。
 
-### 原因 3：Android 11+ 的 `Android/data` 限制
+## 怎么改后缀名
 
-QQ 下载的 APK 在 `Android/data` 里，**系统的安装器可能读不到**。
+手机上可以用 MT 管理器或者系统文件管理器：
 
-**解决办法**：先把 APK 复制到 `Download/` 或 `Documents/`，再点安装。
+1. 找到文件，长按选择「重命名」。
+2. 把 `游戏.apk.1` 改成 `游戏.apk`，也就是删掉最后多出来的 `.1`。
+3. 确认后点文件安装。
 
-## 怎么改后缀名？
-
-### 在手机上改
-
-1. 用 MT 管理器或系统文件管理器找到文件。
-2. 长按文件 → 「**重命名**」。
-3. 把 `游戏.apk.1` 改成 `游戏.apk`（删掉 `.1`）。
-4. 确认，点文件安装。
-
-### 在电脑上改
-
-1. 文件夹选项里**取消勾选「隐藏已知文件类型的扩展名」**（重要！否则改不了后缀）。
-2. 找到文件，右键 → 重命名。
-3. 把 `游戏.apk.1` 改成 `游戏.apk`。
-4. 复制回手机，点安装。
+如果在电脑上改，先记得打开显示文件扩展名：Windows 默认隐藏后缀，你看到的「游戏.apk」可能实际上是「游戏.apk.1」。改完再复制回手机安装。
 
 :::warning 注意
-Windows 默认隐藏后缀名，你看到的「游戏.apk」其实可能是「游戏.apk.1」。**先去文件夹选项里开显示后缀**，再改。
+改后缀名只是把名字改对，文件内容没变。如果文件本身下载不完整或者损坏，改完也装不上，重新下一遍试试。
 :::
 
-## 完整流程：从 QQ 下载到装上
+## 从下载到安装的完整流程
 
-1. **接收文件**：在 QQ 里点接收，文件下载到 `Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/`。
-2. **找到文件**：用 QQ 自带的「我的文件」入口，或 MT 管理器，或电脑 USB。
-3. **改后缀名**：如果文件是 `.apk.1` / `.apk.rename`，改成 `.apk`。
-4. **复制到不受限目录**：把 APK 复制到 `Download/` 或 `Documents/`（避免 Android 11 限制）。
-5. **开安装权限**：给 QQ 或文件管理器开「安装未知应用」权限。
-6. **点安装**：点 APK 文件，按提示装。
+1. 在 QQ 里点接收，文件下到 `Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/`。
+2. 用 QQ 的「我的文件」、MT 管理器或者电脑找到它。
+3. 看文件名，如果是 `.apk.1`、`.apk.rename` 这类，改回 `.apk`。
+4. 把 APK 复制到 `Download/` 或 `Documents/`，避开 Android 11 的限制。
+5. 给 QQ 或文件管理器开「安装未知应用」权限。
+6. 点 APK，按提示安装。
 
-## 小结
-
-- QQ 下载的文件在 `Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/`。
-- Android 11+ 打不开这个路径，用 QQ 自带入口、SAF 文件管理器、或电脑 USB。
-- QQ 会把 `.apk` 改成 `.apk.1` 等，**要改回 `.apk` 才能装**。
-- 还要给 QQ 开「安装未知应用」权限。
-- 推荐复制到 `Download/` 再装，避免路径限制。
+如果 QQ 里传的是 FCL 安装包，装好之后记得按《首次使用》给它开存储权限。

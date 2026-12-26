@@ -74,13 +74,13 @@ export default function Home() {
   const closeGuide = useCallback(() => setGuideOpen(false), []);
 
   return (
-    <Layout title="FCL 新手教程" description="Fold Craft Launcher 新手小白易看懂的教程">
+    <Layout title="FCL 社区教程" description="Fold Craft Launcher 新手小白易看懂的教程">
       <div className={sharedStyles.homePage}>
         <div className={sharedStyles.homeOverlay}>
           <header className={sharedStyles.hero}>
             <div className="container">
               <img src={IMG_FCL_ICON} alt="FCL 图标" className={sharedStyles.heroLogo} />
-              <h1>FCL 启动器新手教程</h1>
+              <h1>FCL 社区教程</h1>
               <p>从零开始，在 Android 手机上畅玩 Minecraft Java 版</p>
               <button type="button" className={sharedStyles.startBtn} onClick={openGuide}>
                 <FontAwesomeIcon icon={faBookOpen} />开始看教程

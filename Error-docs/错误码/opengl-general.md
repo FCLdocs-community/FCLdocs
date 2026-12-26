@@ -57,7 +57,7 @@ status: "reviewed"
 
 1. 默认先用 Krypton Wrapper。
 2. 需要光影/模组兼容时用 MobileGlues。
-3. 高阶设备可试 Zink（要求 Vulkan 1.3）。
+3. 高性能设备可试 Zink（要求 Vulkan 1.3）。
 4. LTW 作为补充；VirGL/ANGLE/VGPU 不建议作为长期方案。
 5. 黑屏但能听到声音，几乎都是渲染层，先换渲染器。
 

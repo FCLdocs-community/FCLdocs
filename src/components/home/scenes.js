@@ -14,7 +14,7 @@ import sharedStyles from './shared.module.css';
  *  首页内容数据（新版滚动场景与静态回退页共用，避免文案/图片重复维护）
  * ========================================================================= */
 
-export const EASTER_EGG_TEXT = '你说得对，但是「FoldCraft Launcher」是由FCL-Team基于HMCL的核心功能，使用PojavLauncher后端开发的Minecraft Java版启动器。启动器运行在一个被称作「安卓」的系统，在这里，被系统选中的人将被授予「JVM」，导引Java之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的模组，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「xxException:」的真相。';
+export const EASTER_EGG_TEXT = '你说得对，但是「FoldCraft Launcher」是由FCL-Team基于HMCL的核心功能，使用Amethyst-Android后端开发的Minecraft Java版启动器。启动器运行在一个被称作「安卓」的系统，在这里，被系统选中的人将被授予「JVM」，导引Java之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的模组，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「xxException:」的真相。';
 
 export const SCENES = [
   {
@@ -24,7 +24,7 @@ export const SCENES = [
     title: '什么是 FCL？',
     items: [
       { title: 'Fold Craft Launcher（FCL）', desc: '是由 FCL-Team 开发的 Android 平台 Minecraft: Java Edition 启动器。', image: IMG_APP },
-      { title: '基于 HMCL 核心 + PojavLauncher 后端', desc: '基于HMCL的核心功能，使用PojavLauncher后端，让您能在移动设备上畅玩Java版MC，支持模组加载与全版本运行。', image: IMG_1 },
+      { title: '基于 HMCL 核心 + Amethyst-Android 后端', desc: '基于HMCL的核心内核，使用Amethyst-Android后端，让您能在移动设备上畅玩Java版MC，支持模组加载与全版本运行。', image: IMG_1 },
     ],
   },
   {

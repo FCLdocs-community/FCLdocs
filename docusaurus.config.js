@@ -1,7 +1,51 @@
 const remarkWindowPlugin = require('./src/plugins/remarkWindowPlugin');
 
+const tutorialNavItems = [
+  {
+    type: 'docSidebar',
+    sidebarId: 'docsSidebar',
+    label: 'FCL 新手教程',
+  },
+  {
+    type: 'docSidebar',
+    sidebarId: 'superDocsSidebar',
+    docsPluginId: 'super',
+    label: 'FCL 进阶教程',
+  },
+  {
+    type: 'docSidebar',
+    sidebarId: 'faqSidebar',
+    docsPluginId: 'faq',
+    label: 'FAQ 常见问题',
+  },
+  {
+    type: 'docSidebar',
+    sidebarId: 'errorSidebar',
+    docsPluginId: 'error',
+    label: '错误日志排查',
+  },
+];
+
+const externalNavItems = [
+  {
+    to: 'https://fcl.miawa.cn/',
+    label: 'FCL 官方文档',
+    className: 'navbar-external-link',
+  },
+  {
+    to: 'https://github.com/FCL-Team/FoldCraftLauncher',
+    label: 'FCL 代码仓库',
+    className: 'navbar-external-link',
+  },
+  {
+    to: 'https://foldcraftlauncher.cn',
+    label: 'FCL 下载站(非官方)',
+    className: 'navbar-external-link',
+  },
+];
+
 module.exports = {
-  title: 'FCL新手文档',
+  title: 'FCL 社区文档',
   tagline: 'Documentation',
   url: 'https://fcldocs.top',
   baseUrl: '/',
@@ -76,7 +120,7 @@ module.exports = {
           },
           {
             path: '/SuperDocs',
-            label: '高阶教程文档',
+            label: '进阶教程文档',
           },
           {
             path: '/error',
@@ -97,53 +141,44 @@ module.exports = {
     },
 
     navbar: {
-      title: 'FCL 教程',
+      title: 'FCL 社区教程',
+      logo: {
+        alt: 'FCL 教程',
+        src: 'img/fcl-icon.png',
+        width: 32,
+        height: 32,
+        href: '/',
+      },
 
       items: [
         {
-          type: 'docSidebar',
-          sidebarId: 'docsSidebar',
+          type: 'dropdown',
+          label: 'FCL 教程',
           position: 'left',
-          label: 'FCL 新手教程',
+          className: 'fcl-desktop-dropdown',
+          items: tutorialNavItems,
         },
 
         {
-          type: 'docSidebar',
-          sidebarId: 'superDocsSidebar',
-          docsPluginId: 'super',
+          type: 'dropdown',
+          label: '相关外部链接',
           position: 'left',
-          label: 'FCL 高阶教程',
+          className: 'fcl-desktop-dropdown',
+          items: externalNavItems,
         },
 
-        {
-          type: 'docSidebar',
-          sidebarId: 'faqSidebar',
-          docsPluginId: 'faq',
+        // 手机端保持原来的平铺导航，仅在桌面端隐藏
+        ...tutorialNavItems.map((item) => ({
+          ...item,
           position: 'left',
-          label: 'FAQ 常见问题',
-        },
+          className: 'fcl-mobile-only',
+        })),
 
-        {
-          type: 'docSidebar',
-          sidebarId: 'errorSidebar',
-          docsPluginId: 'error',
+        ...externalNavItems.map((item) => ({
+          ...item,
           position: 'left',
-          label: '错误日志排查',
-        },
-
-        {
-          to: 'https://github.com/FCL-Team/FoldCraftLauncher',
-          label: 'FCL 代码仓库',
-          position: 'left',
-          className: 'navbar-external-link',
-        },
-
-        {
-          to: 'https://foldcraftlauncher.cn',
-          label: 'FCL 下载站(非官方)',
-          position: 'left',
-          className: 'navbar-external-link',
-        },
+          className: `${item.className} fcl-mobile-only`,
+        })),
 
         {
           to: '/about',
@@ -241,7 +276,7 @@ module.exports = {
 
             overlay.innerHTML =
               '<div class="fcl-loading-spinner"></div>' +
-              '<div class="fcl-loading-text">FCL 新手文档</div>';
+              '<div class="fcl-loading-text">FCL 社区文档</div>';
 
             (document.body || document.documentElement).appendChild(overlay);
           }

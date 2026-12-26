@@ -41,3 +41,25 @@ body {
 .navbar-external-link:hover::after {
   opacity: 1;
 }
+
+/* 顶栏和桌面端只显示图标，手机端展开菜单时显示站点名 */
+.navbar__title {
+  display: none;
+}
+
+.navbar-sidebar__brand .navbar__title {
+  display: inline;
+}
+
+/* 导航栏：桌面端使用下拉菜单，手机端保持平铺 */
+@media (min-width: 997px) {
+  .navbar__item.fcl-mobile-only {
+    display: none;
+  }
+}
+
+@media (max-width: 996px) {
+  .navbar-sidebar .menu__list-item:has(.fcl-desktop-dropdown) {
+    display: none;
+  }
+}

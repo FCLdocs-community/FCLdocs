@@ -232,7 +232,7 @@ export default function AboutSite() {
             <span>📘</span> 关于本教程
           </h3>
           <p style={descStyle}>
-            面向 FCL 新手，从下载安装到进阶使用。如果你从未看过这个文档，请点击“开始学习”按钮
+            面向 FCL 新手，从下载安装到使用。如果你从未看过这个文档，请点击“开始学习”按钮
           </p>
           <Link to="/docs" style={buttonStyle}>
             开始学习 →

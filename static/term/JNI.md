@@ -1,7 +1,9 @@
 # JNI
 
-[breif]
+[brief]
 JNI（Java Native Interface）**是 Java 提供的一套标准编程接口**，用于让运行在 JVM 内的 Java 代码与 C、C++、汇编等原生语言编写的代码及库进行双向互操作。
+[/brief]
+
 [detail]
 
 ## JNI 简介

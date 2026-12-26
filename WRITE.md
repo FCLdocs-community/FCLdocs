@@ -34,8 +34,8 @@ FCLdocs/
 │   ├── test.mdx                    # 测试页面
 │   └── end.md                      # 结束跳转页面
 │
-├── 📂 SuperDocs/                   # 📙 高阶教程目录（/SuperDocs 路由）
-│   ├── index.md                    # 高阶教程首页
+├── 📂 SuperDocs/                   # 📙 进阶教程目录（/SuperDocs 路由）
+│   ├── index.md                    # 进阶教程首页
 │   ├── 1.手机启动器原理            # Java/LWJGL 移植、着色器、后端、渲染器、图形库
 │   ├── 2.FCL 启动器选项            # 全局游戏设置、启动器设置、帮助和关于
 │   ├── 3.布局创建                  # 按键布局制作
@@ -110,7 +110,9 @@ FCLdocs/
 如果可以，允许额外的东西：
 - 熟悉 JavaScript 语法及 react 组件带来的扩展库（比较高阶，不要求掌握）
 - 熟悉 HTML 语法（比较高阶，不要求掌握）
-- 一款 AI 软件（豆包除外，毕竟豆包写出来的内容会有大量错误）
+- 一款 AI 软件（写出来的东西必须进行审核，以FCL源码实现功能为主）
+
+> 当然更推荐走AI API，接入AI Agent，毕竟Agent具备查看FCL源码的能力
 
 推荐的 AI 软件：Kimi、智谱、DeepSeek
 
@@ -443,13 +445,7 @@ node -v && npm -v && git --version
    ```bash
    corepack enable yarn
    ```
-   
-   如果提示权限不足：
-   
-   ```bash
-   sudo corepack enable yarn
-   ```
-
+  
 ##### 第 3 步：克隆项目仓库
 
 1. 切换到你想要存放项目的目录。例如：

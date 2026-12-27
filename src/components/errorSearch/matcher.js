@@ -61,11 +61,21 @@ export function findDeepestCause(text) {
 }
 
 
+const EXPLICIT_CRASH_RE = /Minecraft Crash Report|Crash report saved to|A fatal error has been detected|Unreported exception thrown|Mod loading has failed|Exception in thread/i;
+
 function hasFailedWrapperExit(raw) {
   const match = raw.match(/Process exited with status:\s*exit code:\s*(-?(?:0x[\da-f]+|\d+))/i);
-  if (!match) return false;
-  const code = Number(match[1]);
+  // 其他启动器写的是 “Process exited with status: exit status: 143”
+  const statusMatch = raw.match(/Process exited with status:\s*exit status:\s*(-?\d+)/i);
+  // Zalith / FCL 启动器写的是 “Java Exit code: 1”
+  const javaMatch = raw.match(/Java Exit code:\s*(-?(?:0x[\da-f]+|\d+))/i);
+  if (!match && !statusMatch && !javaMatch) return false;
+  const code = Number(match ? match[1] : statusMatch ? statusMatch[1] : javaMatch[1]);
   if (code === 0) return false;
+  // SIGTERM(143) / SIGINT(130)：用户关窗口、启动器停止进程都属于正常退出
+  if (code === 143 || code === 130) {
+    return EXPLICIT_CRASH_RE.test(raw);
+  }
   // FCL 有时用 0xffffffff 表示用户正常退出；只把它当失败码时要求日志中也有崩溃证据，
   // 或者没有保存 / 停服等正常关闭记录。
   if (code === 0xffffffff || code === -1) {
@@ -73,15 +83,36 @@ function hasFailedWrapperExit(raw) {
     const cleanShutdown = /Saving and pausing game|Saving chunks for level|Stopping server|Stopping singleplayer server|Game closed normally/i.test(raw);
     return explicitCrash || !cleanShutdown;
   }
+  // 部分 FCL 版本在主菜单正常启动后也会以 0xcfffffff 收尾：有正常启动标记且没有崩溃证据时不算失败
+  if (code === 0xcfffffff) {
+    const explicitCrash = /Minecraft Crash Report|Crash report saved to|OpenJDK exited with code|A fatal error has been detected|Unreported exception thrown|Mod loading has failed|Exception in thread|Dear ImGui Assertion Failed|Error occurred during initialization of boot layer/i.test(raw);
+    const menuReady = /Sound engine started|Created:\s*\d+x\d+.*atlas|Time from main menu to in-game|Total time to load game/i.test(raw);
+    return explicitCrash || !menuReady;
+  }
   return true;
+}
+
+/** “OpenJDK exited with code : N” 是否存在非 0 退出码；143/130 无崩溃证据时按正常信号退出处理。 */
+function openjdkNonzeroExit(raw) {
+  const re = /openjdk exited with code\s*:?\s*(-?(?:0x[\da-f]+|\d+))/gi;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    const code = Number(m[1]);
+    if (code === 0) continue;
+    if ((code === 143 || code === 130) && !EXPLICIT_CRASH_RE.test(raw)) continue;
+    return true;
+  }
+  return false;
 }
 
 /** 判断日志结果：已进入世界 / 崩溃 / 未知。 */
 export function detectOutcome(text) {
-  const raw = String(text == null ? '' : text);
+  const raw = repairBrokenRedaction(String(text == null ? '' : text));
   const nonzeroWrapperExit = hasFailedWrapperExit(raw);
   // 先判断崩溃：崩溃日志里也可能出现 Sound engine started 等启动日志
-  if (nonzeroWrapperExit || /# a fatal error has been detected|minecraft crash report|hs_err_pid|unreported exception thrown|encountered an unexpected exception|mod loading has failed|error during pre-loading phase|exceptionininitializererror|openjdk exited with code/i.test(raw)) {
+  // “OpenJDK exited with code : 0” 是正常退出，不能算崩溃
+  const openjdkNonzero = openjdkNonzeroExit(raw);
+  if (nonzeroWrapperExit || openjdkNonzero || /# a fatal error has been detected|exception_access_violation|minecraft crash report|hs_err_pid|unreported exception thrown|encountered an unexpected exception|mod loading has failed|error during pre-loading phase|exceptionininitializererror/i.test(raw)) {
     return 'crashed';
   }
   // 只有真正进入世界才算 launched
@@ -93,10 +124,12 @@ export function detectOutcome(text) {
 
 /** 判断日志是正常启动、启动失败，还是无法确定。 */
 export function detectLaunchState(text) {
-  const raw = String(text == null ? '' : text);
+  const raw = repairBrokenRedaction(String(text == null ? '' : text));
   const nonzeroWrapperExit = hasFailedWrapperExit(raw);
   const failed =
-    nonzeroWrapperExit || /reportedexception|preparing crash report|minecraft crash report|openjdk exited with|mod loading has failed|missing or unsupported mandatory dependencies|crash report saved to|broken mod state|could not execute entrypoint|modload(?:ing)?exception|incompatible mods found|mod resolution (?:failed|encountered)|unable to launch|# a fatal error has been detected|hs_err_pid|mixin apply failed/i.test(raw) ||
+    nonzeroWrapperExit || openjdkNonzeroExit(raw) || /reportedexception|preparing crash report|minecraft crash report|mod loading has failed|missing or unsupported mandatory dependencies|crash report saved to|broken mod state|could not execute entrypoint|modload(?:ing)?exception|incompatible mods found|mod resolution (?:failed|encountered)|unable to launch|failed to load mod locator list|exceptionininitializererror|# a fatal error has been detected|exception_access_violation|hs_err_pid|the game failed to start because/i.test(raw) ||
+    // Mixin 应用失败只有在非 WARN 级别（FATAL/ERROR）时才算启动失败；WARN 级别只会跳过该 Mixin，游戏仍可正常进主菜单
+    Array.from(raw.matchAll(/^[^\n]*mixin apply failed[^\n]*$/gim)).some((m) => !/\bWARN\b/i.test(m[0])) ||
     // ModMenu 的 “broken implementation” 警告本身不致命，只有紧跟缺类时才算失败
     /broken implementation of[\s\S]{0,500}?NoClassDefFoundError/i.test(raw);
   if (failed) return 'failed';
@@ -222,7 +255,7 @@ const TIER2_PATTERNS = [
   /^\s*(?:Failed\s+to|Cannot\s+|Unable\s+to|Could\s+not|Illegal\s+|Invalid\s+|Unsupported\s+|Not\s+found\s*[:;]|Missing\s+)/i,
 ];
 const CRASH_SIGNAL_RE = /---- Minecraft Crash Report|^Description:|Game crashed|exit(?:ed)? with code|SIGSEGV|SIGABRT|OutOfMemoryError/i;
-const STRONG_EVIDENCE_RE = /UnsupportedClassVersionError\s*:|Model loader '[^']+' not found|Unable to read a class file correctly|@Shadow (?:method|field)\b|zip END header not found|Slot \d+ not in valid range|mods\.toml missing metadata|ReportedException: Batching sections/i;
+const STRONG_EVIDENCE_RE = /UnsupportedClassVersionError\s*:|Model loader '[^']+' not found|Unable to read a class file correctly|@Shadow (?:method|field)\b|zip END header not found|Slot \d+ not in valid range|mods\.toml missing metadata|ReportedException: Batching sections|Critical problem:[^\n]*was loaded too early/i;
 const IMPORTANT_LINE_RE = /\b(?:ERROR|FATAL)\b|Caused by\s*:|Exception|\bError\b|failed|missing|requires|unsatisfied|sigsegv|sigabrt|fatal signal|exit(?:ed)? with code|Game crashed|crash report|not found|incompatible|mixin|shader|pipeline|vulkan|opengl|backend|corrupt|denied/i;
 
 function anchorScore(line) {
@@ -235,8 +268,62 @@ function anchorScore(line) {
   return s;
 }
 
-export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
+/** 还原被上传脱敏规则错误替换掉的字符（例如上传端把日志里某个字母全部换成了占位符）。 */
+export function repairBrokenRedaction(rawText) {
   const raw = String(rawText == null ? '' : rawText);
+  const TOKEN = /\{MINECRAFT_(?:USERNAME|UUID)\}/g;
+  const hits = (raw.match(TOKEN) || []).length;
+  if (!hits || hits < 3) return raw;
+  // 正常脱敏的占位符是独立的用户名（前后不是字母）；只有出现在单词内部才说明整份日志被误替换
+  let midWord = 0;
+  TOKEN.lastIndex = 0;
+  let mm;
+  while ((mm = TOKEN.exec(raw)) !== null) {
+    const before = raw[mm.index - 1] || '';
+    const after = raw[mm.index + mm[0].length] || '';
+    if (/[A-Za-z]/.test(before) || /[A-Za-z]/.test(after)) midWord += 1;
+  }
+  if (midWord < 3) return raw;
+  const sample = raw.length > 120000 ? raw.slice(0, 120000) : raw;
+  const COMMON = [
+    'missing', 'config', 'game', 'get', 'log', 'length', 'loading', 'language', 'success', 'forge', 'mojang',
+    'tostring', 'internal', 'foreign', 'upcall', 'stub', 'always', 'pretouch', 'invoke', 'methodhandle',
+    'compiled', 'interpreted', 'native', 'problematic', 'frame', 'command', 'line', 'exception', 'error',
+    'caused by', 'minecraft', 'import', 'package', 'public', 'class', 'void', 'java', 'thread', 'world',
+    'block', 'entity', 'render', 'sound', 'runtime', 'memory', 'shader', 'asset', 'resource', 'data',
+    'file', 'path', 'directory', 'startup', 'shutdown', 'crash', 'report', 'stack', 'trace', 'method',
+    'field', 'constructor', 'instance', 'initializ', 'unsupported', 'classfile', 'major', 'minor', 'version',
+    'signature', 'argument', 'parameter', 'return', 'value', 'object', 'string', 'boolean', 'integer',
+    'array', 'list', 'hash', 'encoding', 'socket', 'connect', 'timeout', 'permission', 'denied', 'access',
+    'invalid', 'corrupt', 'header', 'unknown', 'expected', 'probably', 'cannot', 'could', 'should', 'would',
+    'failed', 'server', 'client', 'jar', 'null', 'true', 'false', 'mod',
+  ];
+  const wordRe = new RegExp(COMMON.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+  const MARK = '\u0000';
+  const masked = sample.replace(TOKEN, MARK);
+  let best = null;
+  let second = -1;
+  for (const ch of 'abcdefghijklmnopqrstuvwxyz0123456789') {
+    const rebuilt = masked.split(MARK).join(ch);
+    let score = 0;
+    let m;
+    wordRe.lastIndex = 0;
+    while ((m = wordRe.exec(rebuilt)) !== null) {
+      if (masked.slice(m.index, m.index + m[0].length).includes(MARK)) score += 1;
+    }
+    if (!best || score > best.score) {
+      if (best) second = best.score;
+      best = { ch, score };
+    } else if (score > second) {
+      second = score;
+    }
+  }
+  if (!best || best.score < 2 || best.score <= second) return raw;
+  return raw.replace(TOKEN, best.ch);
+}
+
+export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
+  const raw = repairBrokenRedaction(String(rawText == null ? '' : rawText));
   if (raw.length <= maxChars) return raw;
   const lines = raw.split(/\r?\n/);
   const total = lines.length;
@@ -277,17 +364,77 @@ export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
     }
     if (firstTier2 !== null) addRange(firstTier2 - 2, firstTier2 + 2);
   } else {
-    // 多因日志：按分数选最多 10 个锚点，保留各自上下文
-    const ranked = anchors
-      .map((i) => ({ i, score: anchorScore(lines[i]) + (STRONG_EVIDENCE_RE.test(lines[i]) ? 150 : 0) + (i > total * 0.7 ? 15 : 0) }))
-      .sort((a, b) => b.score - a.score || b.i - a.i)
-      .slice(0, 10);
-    for (const { i } of ranked) addRange(i - 25, i + 90);
+    // 多因日志：按分数选锚点，保留各自上下文。
+    // 先排除“可选类探测”WARN（Mixin 的 Error loading class / @Mixin target not found），
+    // 否则一个整合包几百条这种警告会占满名额，把 hs_err 里的 OOM / 致命错误挤掉。
+    const optionalWarn = (line) =>
+      /Error loading class:|@Mixin target .* was not found|Reference map .* could not be read/i.test(line);
+    const rank = (list, n) =>
+      list
+        .map((i) => ({ i, score: anchorScore(lines[i]) + (STRONG_EVIDENCE_RE.test(lines[i]) ? 150 : 0) + (i > total * 0.7 ? 15 : 0) }))
+        .sort((a, b) => b.score - a.score || a.i - b.i)
+        .slice(0, n);
+    const meaningful = anchors.filter((i) => !optionalWarn(lines[i]));
+    // 有真实错误行时，可选类警告不再占用名额
+    const picked = rank(meaningful.length ? meaningful : anchors, 10);
+    for (const { i } of picked) addRange(i - 25, i + 90);
   }
 
   // JVM 内存参数行始终保留，否则压缩后无法判断实际分配的堆大小
   for (let i = 0; i < total; i += 1) {
-    if (/Java argument:\s*-Xm[sx]|^\s*-Xm[sx]\d/i.test(lines[i])) selected.add(i);
+    if (/Java argument:\s*-Xm[sx]|^\s*-Xm[sx]\d|^jvm_args:[^\n]*-Xm[sx]|^Command Line:[^\n]*-Xm[sx]/i.test(lines[i])) selected.add(i);
+    // hs_err 的内存统计行：用来对照 -Xmx 是否超过机器总内存
+    if (/^#?\s*Memory:\s*\d+k page,\s*system-wide physical \d+M/i.test(lines[i])) selected.add(i);
+    // 更新检查失败的 WARN 行：要保留它的上下文，才能判断后面的 SSL/PKIX 栈只是更新检查噪声
+    if (/Failed to (?:get|process|fetch) update|Update Check[^\n]{0,80}Failed|Failed to check for updates?|Update check failed|VersionChecker/i.test(lines[i])) selected.add(i);
+  }
+
+  // “target ... was loaded too early” 这种关键 ERROR 行常被几百条其它 ERROR 挤掉，强制保留
+  for (let i = 0; i < total; i += 1) {
+    if (/Critical problem:[^\n]*was loaded too early/i.test(lines[i])) addRange(i - 3, i + 3);
+  }
+
+  // 退出码行：多文件 bundle 拼接后，00_launcher_log.txt 的退出码会落在日志中段，
+  // 只靠“保留最后 300 行”会把它丢掉，导致规则看不到退出码
+  for (let i = 0; i < total; i += 1) {
+    if (/Process exited with status:|OpenJDK exited with code/i.test(lines[i])) addRange(i - 2, i + 2);
+  }
+
+  // 本地库加载失败常出现在长日志中段，强制保留根因上下文（liblwjgl_stb.so / libm.so.6 等）
+  let linkSeen = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (!/(?:Caused by:\s*)?(?:java\.lang\.)?UnsatisfiedLinkError:|dlopen failed: library "[^"]+" not found/i.test(lines[i])) continue;
+    if (linkSeen >= 5) break;
+    addRange(i - 2, i + 8);
+    linkSeen += 1;
+  }
+
+  // Forge / NeoForge 依赖缺失块（Missing or unsupported mandatory dependencies + 后续 Mod ID 行）
+  let depBlockSeen = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (!/Missing or unsupported mandatory dependencies:?/i.test(lines[i])) continue;
+    if (depBlockSeen >= 5) break;
+    addRange(i, i + 25);
+    depBlockSeen += 1;
+  }
+
+  // 崩溃报告本身是最强证据：前面几百条网络/警告噪声会把锚点名额占满，
+  // 这里强制保留最后几份崩溃报告的头部（Description 与首个异常栈）
+  let crashReportSeen = 0;
+  for (let i = total - 1; i >= 0 && crashReportSeen < 2; i -= 1) {
+    if (!/---- Minecraft Crash Report ----/.test(lines[i])) continue;
+    addRange(i, i + 120);
+    crashReportSeen += 1;
+  }
+
+  // 模组资源损坏（Missing fallback icons / The mod is damaged）常是后续大量注册表/资源连锁报错的根因，
+  // 在大日志里容易被后面的异常挤掉，这里强制保留其上下文（含栈帧里的模组 jar）
+  let damagedSeen = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (!/Missing fallback icons\. The mod is damaged/i.test(lines[i])) continue;
+    if (damagedSeen >= 10) break;
+    addRange(i - 2, Math.min(total - 1, i + 15));
+    damagedSeen += 1;
   }
 
   // Mixin 应用失败的标题行带模组名与 mixin 名，常被大量 DEBUG 行挤掉，强制保留
@@ -307,6 +454,17 @@ export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
       addRange(i - 3, i + 45);
       fatalSeen += 1;
     }
+  }
+
+  // hs_err 的 OOM 段开头不一定有 SIGSEGV/Problematic frame：
+  // “insufficient memory / Native memory allocation failed / Out of Memory Error” 也必须保留
+  const OOM_LINE_RE = /There is insufficient memory for the Java Runtime Environment|Native memory allocation \((?:mmap|malloc)\) failed|Out of Memory Error \((?:os_|native_|stack_)[\w.]+\.cpp:\d+\)|Cannot allocate memory|java\.lang\.OutOfMemoryError|Out of Memory Error \(failed to allocate/i;
+  let oomSeen = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (!OOM_LINE_RE.test(lines[i])) continue;
+    if (oomSeen >= 3) break;
+    addRange(i - 2, i + 25);
+    oomSeen += 1;
   }
 
   const out = [];
@@ -449,6 +607,17 @@ export function matchError(rawText, entries, options = {}) {
       if (libMissingSignal && entry.id.endsWith('mod-dependency-missing')) best = 1;
       else continue;
     }
+    // 崩溃报告的包装行（ReportedException: Render Frame / Ticking entity 等）是所有渲染崩溃都有的，
+    // 不能单独作为某个具体页面的证据；只有出现该页面自己的强证据（IllegalStateException、调用帧）才算
+    const wrapperOnlyEntry = entry.id.endsWith('vulkan-semaphore-timeout');
+    const semaphoreEvidence =
+      /waiting for VK semaphore|VK semaphore:\s*Queue/i.test(raw);
+    if (wrapperOnlyEntry && !semaphoreEvidence) best = 0;
+    // 模组更新检查失败时打的 PKIX/SSL 栈只是连不上网，不能当成账号认证崩溃
+    const updateCheckNoise =
+      !/\b401\b|InvalidCredentials|AuthenticationException|MinecraftClientException|Yggdrasil|Realms|CertificateExpiredException|validity check failed/i.test(raw) &&
+      /Failed to (?:get|process|fetch) update|Update Check[^\n]{0,80}Failed|Failed to check for updates?|Update check failed|VersionChecker/i.test(raw);
+    if (updateCheckNoise && entry.id.endsWith('auth-cert')) best = 0;
     // 整段日志里只有 “Error loading class” 这类可选 mixin 目标警告时，
     // 不要让它盖过真正的 ERROR/FATAL。
     const optionalClassWarn = /error loading class|mixin\/warn|reference map .* could not be read/i.test(raw);

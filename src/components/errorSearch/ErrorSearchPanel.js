@@ -51,6 +51,8 @@ function categoryLabel(c) {
 export default function ErrorSearchPanel() {
   const indexUrl = useBaseUrl('/error-index.json');
   const modelUrl = useBaseUrl('/models/log-cls');
+  const quickTableUrl = useBaseUrl('/error/错误速查');
+  const errorDocsUrl = useBaseUrl('/error/');
   const [entries, setEntries] = useState([]);
   const [indexState, setIndexState] = useState('loading'); // loading | ready | error
   const [indexError, setIndexError] = useState('');
@@ -329,7 +331,7 @@ export default function ErrorSearchPanel() {
     <div className={styles.page}>
         <div className={styles.container}>
           <header className={styles.hero}>
-            <h1 className={styles.title}>错误速查</h1>
+            <h1 className={styles.title}>日志搜索</h1>
             <p className={styles.subtitle}>粘贴错误日志，自动查找最接近的解决方案。</p>
           </header>
 
@@ -557,10 +559,10 @@ export default function ErrorSearchPanel() {
               <ol>
                 <li>粘贴更完整的错误日志（含异常类名与 <code>Caused by</code>）。</li>
                 <li>
-                  前往 <a href="/error/错误速查">错误速查页面</a> 按特征查表。
+                  前往 <a href={quickTableUrl}>错误速查页面</a> 按特征查表。
                 </li>
                 <li>
-                  查看 <a href="/error/">错误日志排查</a> 对应分类。
+                  查看 <a href={errorDocsUrl}>错误日志排查</a> 对应分类。
                 </li>
               </ol>
             </section>

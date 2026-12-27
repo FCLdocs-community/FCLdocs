@@ -1,5 +1,6 @@
-// 在原始模型上针对依赖缺失和 Holy-GL4ES 崩溃进行增量训练。
+// 在原始模型上针对依赖缺失、Holy-GL4ES 崩溃、渲染空指针和原生 OOM 进行增量训练。
 // 用法 node scripts/tune-log-classifier.mjs <原始模型目录> <输出目录>
+// 训练样例要覆盖不同模组名/宿主类/数值，避免只对某一篇日志过拟合。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -84,10 +85,61 @@ const examples = {
     'java.lang.NoClassDefFoundError: Could not initialize class org.lwjgl.sdl.SDL',
     'Caused by: java.lang.NoClassDefFoundError: org/lwjgl/sdl/SDLPlatform',
   ],
+  'npe-render': [
+    'at knot//net.minecraft.client.renderer.LevelRenderer.handler$ab12cd$fastrender$renderChunk(LevelRenderer.java:101)',
+    'at knot//net.fabricmc.example.client.render.WorldRenderer.handler$9f8e7d$samplemod$beforeRender(WorldRenderer.java:42)',
+    'at knot//com.example.mods.chunk.ChunkRenderManager.handler$c0ffee$renderboost$onRebuild(ChunkRenderManager.java:88)',
+    'at knot//net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager.handler$fdn000$samplemod$onScheduleRebuild(RenderSectionManager.java:2674)',
+    'at TRANSFORMER/examplemod@1.2.3/net.example.render.EntityRenderer.handler$aa11bb$examplemod$onRender(EntityRenderer.java:12)',
+    'at net.example.client.RenderChunk.handler$deadbeef$optifast$rebuild(RenderChunk.java:5)',
+    'at knot//net.irisshaders.iris.pipeline.WorldRenderingPipeline.handler$123abc$optiboost$beforeRender(WorldRenderingPipeline.java:200)',
+    'java.lang.NullPointerException: Cannot invoke "net.minecraft.client.renderer.RenderType.bufferSize()" because "renderType" is null',
+    'java.lang.NullPointerException: Cannot invoke "com.mojang.blaze3d.vertex.PoseStack.pushPose()" because "poseStack" is null while rendering chunk',
+    'NullPointerException: RenderSystem render thread is null while rendering chunk',
+  ],
+  'out-of-memory-native': [
+    'There is insufficient memory for the Java Runtime Environment to continue.',
+    'Native memory allocation (mmap) failed to map 1904214016 bytes for G1 virtual space',
+    'Native memory allocation (malloc) failed to allocate 1048576 bytes for Chunk::new',
+    'Out of Memory Error (os_windows.cpp:3548)',
+    'Out of Memory Error (os_linux.cpp:1234)',
+    'Out of Memory Error (native memory allocation)',
+    'mmap failed to map 1024M bytes for G1 virtual space',
+    'There is insufficient memory for the Java Runtime Environment; system out of physical RAM or swap',
+  ],
+  'java-runtime-broken': [
+    'Error: could not find libjava.so',
+    'Error: Could not find Java SE Runtime Environment.',
+    'Error occurred during initialization of VM',
+    'Error occurred during initialization of VM\\nCould not find agent library instrument',
+    '[ERROR] DLOPEN: /data/user/0/example/files/runtimes/Internal-25/lib/libjava.so , failed ( dlopen failed: cannot locate symbol "JVM_InitClassName" )',
+    '[ERROR] DLOPEN: /data/user/0/example/files/runtimes/Internal-25/lib/libnet.so , failed ( dlopen failed: cannot locate symbol "JNU_GetStringPlatformCharsStrict" )',
+    '[ERROR] DLOPEN: /data/user/0/example/files/runtimes/Internal-25/lib/libnio.so , failed ( dlopen failed: cannot locate symbol "JNU_ThrowIOExceptionWithMessageAndLastError" )',
+    '[ERROR] DLOPEN: /data/user/0/example/files/runtimes/Internal-25/lib/libawt.so , failed ( dlopen failed: cannot locate symbol "JVM_IsStaticallyLinked" )',
+    '[ERROR] DLOPEN: /data/user/0/example/files/runtimes/Internal-25/lib/libfontmanager.so , failed ( dlopen failed: cannot locate symbol "JVM_IsStaticallyLinked" )',
+    'Error: Could not create the Java Virtual Machine.',
+    'UnsatisfiedLinkError: \'java.lang.System.load(java.lang.String)\'',
+  ],
+};
+
+// 负例：这些行容易被误判成 http-401（n-gram 撞上 InvalidCredentialsException），
+// 但它们只是启动参数/证书开关，与账号认证无关。target 用另一个合理标签。
+const negatives = {
+  'jvm-option-invalid': [
+    '-Dfml.ignoreInvalidMinecraftCertificates=true',
+    '▷ -Dfml.ignoreInvalidMinecraftCertificates=true',
+    '-Dfml.ignorePatchDiscrepancies=true',
+  ],
 };
 
 const active = Object.keys(examples).map((id) => labels.findIndex((l) => l.id === id));
 if (active.some((i) => i < 0)) throw Error('缺少训练标签');
+// 负例要压低的标签（http-401）以及负例的目标标签（jvm-option-invalid）也必须参与更新，
+// 否则 http-401 的权重不会动，负例就压不下去。
+for (const id of ['http-401', ...Object.keys(negatives)]) {
+  const i = labels.findIndex((l) => l.id === id);
+  if (i >= 0 && !active.includes(i)) active.push(i);
+}
 const activeSet = new Set(active);
 const dense = active.map((i) => {
   const w = new Float32Array(base.dim);
@@ -105,7 +157,17 @@ const rows = Object.entries(examples).flatMap(([id, texts]) => texts.map((text) 
     return s;
   });
   return { x, indices, scores, target: labels.findIndex((l) => l.id === id) };
-}));
+})).concat(Object.entries(negatives).flatMap(([id, texts]) => texts.map((text) => {
+  const x = featurize(text, base.dim, base.ngram);
+  const indices = [];
+  for (let j = 0; j < x.length; j++) if (x[j]) indices.push(j);
+  const scores = heads.map(({ bias, idx, val }) => {
+    let s = bias;
+    for (let j = 0; j < idx.length; j++) s += x[idx[j]] * val[j];
+    return s;
+  });
+  return { x, indices, scores, target: labels.findIndex((l) => l.id === id), neg: true };
+})));
 // 固定顺序与种子，便于复现。只更新指定标签的权重。
 for (let epoch = 0; epoch < 24; epoch++) {
   const rate = 0.35 / (1 + epoch * 0.04);
@@ -159,11 +221,71 @@ const tunedMeta = {
   },
 };
 const model = parseModel(tunedMeta, new Uint8Array(bin));
-let correct = 0;
-for (const [id, texts] of Object.entries(examples)) {
-  for (const text of texts) if (classifyLine(model, text, 1)[0].id === id) correct++;
+const wrong = [];
+function evalSplit(split, targetId) {
+  const byLabel = {};
+  let total = 0;
+  let correct = 0;
+  let suppressedTop1 = 0;
+  for (const [id, texts] of Object.entries(split)) {
+    const stat = { total: texts.length, correct: 0 };
+    for (const text of texts) {
+      total++;
+      const top = classifyLine(model, text, 1)[0].id;
+      if (top === id) {
+        correct++;
+        stat.correct++;
+      } else {
+        wrong.push({ split: targetId, expected: id, got: top, text });
+      }
+      if (targetId === 'negative' && top === 'http-401') suppressedTop1++;
+    }
+    byLabel[id] = stat;
+  }
+  return {
+    total,
+    correct,
+    accuracy: total ? Number((correct / total).toFixed(4)) : 0,
+    byLabel,
+    ...(targetId === 'negative' ? { suppressedTargetTop1: suppressedTop1 } : {}),
+  };
 }
-console.log('训练样例 top-1', correct, '/', rows.length);
+const positiveStats = evalSplit(examples, 'positive');
+const negativeStats = evalSplit(negatives, 'negative');
+const overallStats = {
+  total: positiveStats.total + negativeStats.total,
+  correct: positiveStats.correct + negativeStats.correct,
+  accuracy: Number(
+    ((positiveStats.correct + negativeStats.correct) / (positiveStats.total + negativeStats.total || 1)).toFixed(4)
+  ),
+};
+tunedMeta.tuning.stats = {
+  positiveRows: positiveStats.total,
+  negativeRows: negativeStats.total,
+  positives: positiveStats,
+  negatives: negativeStats,
+  overall: overallStats,
+};
+console.log(
+  `正例 top-1: ${positiveStats.correct}/${positiveStats.total}` +
+  ` (${Math.round(positiveStats.accuracy * 100)}%)`
+);
+for (const [id, stat] of Object.entries(positiveStats.byLabel)) {
+  console.log(`  [positive] ${id}: ${stat.correct}/${stat.total}`);
+}
+console.log(
+  `负例 top-1: ${negativeStats.correct}/${negativeStats.total}` +
+  ` (${Math.round(negativeStats.accuracy * 100)}%)` +
+  `  http-401-top1=${negativeStats.suppressedTargetTop1}/${negativeStats.total}`
+);
+for (const [id, stat] of Object.entries(negativeStats.byLabel)) {
+  console.log(`  [negative] ${id}: ${stat.correct}/${stat.total}`);
+}
+console.log(
+  `合计 top-1: ${overallStats.correct}/${overallStats.total}` +
+  ` (${Math.round(overallStats.accuracy * 100)}%)`
+);
+if (wrong.length) console.log('未命中样例', JSON.stringify(wrong, null, 2));
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'weights.bin'), bin);
 fs.writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(tunedMeta, null, 1) + '\n');

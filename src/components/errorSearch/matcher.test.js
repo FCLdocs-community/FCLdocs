@@ -115,6 +115,23 @@ describe('异常提取', () => {
     const clean = '[Render thread/INFO]: Sound engine started\n# Process exited with status: exit code: 0';
     expect(detectLaunchState(clean)).toBe('normal');
   });
+  it('OpenJDK exited with code 143/130 无崩溃证据时不算崩溃/失败，带崩溃证据时仍算', () => {
+    for (const code of [130, 143]) {
+      const clean = `[Render thread/INFO]: Sound engine started\nOpenJDK exited with code : ${code}`;
+      expect(detectOutcome(clean)).toBe('unknown');
+      expect(detectLaunchState(clean)).toBe('normal');
+      const crashed = `Minecraft Crash Report\nOpenJDK exited with code : ${code}`;
+      expect(detectOutcome(crashed)).toBe('crashed');
+      expect(detectLaunchState(crashed)).toBe('failed');
+    }
+    const mixed = [
+      '[Render thread/INFO]: Sound engine started',
+      '# Process exited with status: exit status: 143',
+      'OpenJDK exited with code : 143',
+    ].join('\n');
+    expect(detectOutcome(mixed)).toBe('unknown');
+    expect(detectLaunchState(mixed)).toBe('normal');
+  });
   it('区分 FCL 的正常 0xffffffff 关闭和带崩溃报告的异常退出', () => {
     const clean = [
       '[Render thread/INFO]: Sound engine started',
@@ -402,6 +419,9 @@ describe('正常启动判断', () => {
     expect(detectLaunchState('Crash report saved to crash-reports/x-fml.txt')).toBe('failed');
     expect(detectLaunchState("Could not execute entrypoint stage 'client' due to errors\nSetting user: Steve")).toBe('failed');
     expect(detectLaunchState('java.lang.RuntimeException: GL_FRAMEBUFFER_UNSUPPORTED')).toBe('unknown');
+    expect(detectLaunchState('[Render thread/INFO]: Setting user: Steve\n[Render thread/ERROR]: The game failed to start because the currently installed NVIDIA Graphics Driver is not compatible.')).toBe('failed');
+    expect(detectLaunchState('[main/ERROR]: Failed to load mod locator list')).toBe('failed');
+    expect(detectLaunchState('Caused by: java.lang.ExceptionInInitializerError: boom')).toBe('failed');
   });
 });
 

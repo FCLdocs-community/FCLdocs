@@ -160,18 +160,47 @@ const CACHE_FALLBACK_RE = /Exception while fetching manifest:[^\n]{0,300}?(?:Con
 // Mixin 的可选兼容目标探测会把 ClassNotFoundException 写在 WARN 行；这不代表加载失败。
 const OPTIONAL_MIXIN_CLASS_RE = /\bMixin\/WARN\]:\s*(?:Error loading class:|@Mixin target\b)/i;
 const KEY_RE = /exception|error|failed|missing|caused by|unsupported|incompatible|mismatched|could not|unable to|refused|no such|not found|invalid|corrupt|requires|crash|fatal|denied|timeout|mixin|mod id|exit(?:ed)? with code|exit code|openjdk exited|sigsegv|sigabrt|fatal signal|siginfo:|manually triggered|description:\s*ticking|server tick loop|chunk nbt|mod list/i;
+// 资源包模型/语言文件的 JSON 警告只是跳过单个文件，不影响启动；
+// 这一整块（包括 Caused by / 栈帧）都不应该进入模型候选，否则会把配置加载错误顶到第一。
+const BENIGN_JSON_START_RE = /Failed to load (?:model|blockstate|item model)|Skipped language file|Ignoring invalid|Generated(?:Client)?ResourcePack[^\n]*(?:JsonSyntaxException|MalformedJsonException)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Failed to load (?:config|settings)[^\n]*using (?:the )?defaults?|Unable to parse metadata from|Invalid sounds\.json|Invalid [^\n]{0,60} in resource ?pack/i;
+const BENIGN_JSON_CONT_RE = /Failed to load (?:model|blockstate|item model)|Skipped language file|Ignoring invalid|Generated(?:Client)?ResourcePack|java\.lang\.Throwable:printStackTrace|^\s*at\s+|\bCaused by: com\.google|^com\.google\.gson|^See https:\/\/github\.com\/google\/gson|^\s*\.\.\. \d+ more|^me\.shedaniel\.|^Caused by: com\.google\.gson/i;
+// Mixin 注入帧（handler$<hash>$<mod>$<method>）是渲染 NPE 归属模组的直接证据
+const HANDLER_FRAME_RE = /\.handler\$[0-9a-z]+\$[\w-]+\$[\w$]+\(/i;
+// 模组更新检查/公告拉取失败只是连不上网，通常在 WARN 后打一整段 SSL 栈，不能压过真正的崩溃
+const UPDATE_CHECK_START_RE = /Update Check[^\n]*Failed to get update info|Failed to get update info|Failed to check for updates?|Update check failed/i;
+const UPDATE_CHECK_CONT_RE = /^javax\.net\.ssl\.|^Caused by:\s*(?:sun\.security\.|javax\.net\.ssl\.|java\.net\.)|^sun\.security\.|^java\.base\/|^\s*at\s+|^\s*\.\.\. \d+ more/i;
 
 export function extractCandidates(text, limit = 100) {
   const seen = new Set();
   const out = [];
+  let benignJsonBlock = false;
+  let updateCheckBlock = false;
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.trim();
+    if (updateCheckBlock) {
+      if (UPDATE_CHECK_CONT_RE.test(line)) continue;
+      updateCheckBlock = false;
+    }
+    if (benignJsonBlock) {
+      if (BENIGN_JSON_CONT_RE.test(line)) continue;
+      const isTs = /^\[[^\]]+\]/.test(line) || /^\d{4}-\d{2}-\d{2}/.test(line);
+      if (!isTs && (/^at\s/.test(line) || /^Caused by:/i.test(line) || /^\.\.\./.test(line) || /^See https/.test(line) || /^com\.google/.test(line) || line === "")) continue;
+      benignJsonBlock = false;
+    }
+    if (BENIGN_JSON_START_RE.test(line)) {
+      benignJsonBlock = true;
+      continue;
+    }
+    if (UPDATE_CHECK_START_RE.test(line)) {
+      updateCheckBlock = true;
+      continue;
+    }
     if (line.length < 12 || line.length > 800) continue;
-    const forceKeep = /manually triggered|description:\s*ticking (?:block )?entity/i.test(line);
-    if ((NOISE_RE.test(line) && !forceKeep) || LOAD_RE.test(line) || REFMAP_RE.test(line) || CACHE_FALLBACK_RE.test(line) || OPTIONAL_MIXIN_CLASS_RE.test(line) || !KEY_RE.test(line)) continue;
+    const forceKeep = /manually triggered|description:\s*ticking (?:block )?entity/i.test(line) || HANDLER_FRAME_RE.test(line);
+    if ((NOISE_RE.test(line) && !forceKeep) || LOAD_RE.test(line) || REFMAP_RE.test(line) || CACHE_FALLBACK_RE.test(line) || OPTIONAL_MIXIN_CLASS_RE.test(line) || !(KEY_RE.test(line) || forceKeep)) continue;
     // 纯 INFO/DEBUG 行（如 Mixin 版本、mod 列表）不算错误证据
     if (/\/INFO\]|\/DEBUG\]|subsystem version|^\\-- /i.test(line) &&
-        !/exception|error|caused by|failed/i.test(line)) continue;
+        !/exception|error|caused by|failed/i.test(line) && !HANDLER_FRAME_RE.test(line)) continue;
     const k = line.toLowerCase();
     if (seen.has(k)) continue;
     seen.add(k);
@@ -181,7 +210,7 @@ export function extractCandidates(text, limit = 100) {
   const rank = (l) => {
     if (/^caused by:/i.test(l)) return 0;
     if (/^[\w.$]*(?:exception|error)\b/i.test(l)) return 1;
-    if (/dlopen failed|unsatisfiedlinkerror|missing or unsupported|which is missing|expected range|mod id|fatal error has been detected|sigsegv|sigabrt|siginfo:|manually triggered|description:\s*ticking|mismatched mod list|chunk nbt read error/i.test(l)) return 1;
+    if (/dlopen failed|unsatisfiedlinkerror|missing or unsupported|which is missing|expected range|mod id|fatal error has been detected|sigsegv|sigabrt|siginfo:|manually triggered|description:\s*ticking|mismatched mod list|chunk nbt read error|handler\$[0-9a-z]+\$/i.test(l)) return 1;
     if (/\/ERROR\]|\[error\]/i.test(l)) return 2;
     return 3;
   };
@@ -234,6 +263,7 @@ export function classifyLog(model, text, opts = {}) {
   const LIB_LABEL = {
     "libc.so.6": "native-link-libc-so",
     "liblwjgl.so": "native-link-liblwjgl-so",
+    "liblwjgl.dylib": "native-link-liblwjgl-so",
     "libsdl3.so": "native-link-libsdl3-so",
     "libdbus-1.so": "native-link-libdbus-1-so",
     "libdbus-1.so.3": "native-link-libdbus-1-so",
@@ -250,9 +280,12 @@ export function classifyLog(model, text, opts = {}) {
       else acc.set(libLabel, { ...meta, max: 0.72, hits: 1, prob: 0.72 });
     }
   }
-  // 缺失依赖信号：和 matcher 一样优先具体依赖结论
+  // 缺失依赖信号：和 matcher 一样优先具体依赖结论。
+  // “建议安装 xxx，但没有安装它”只是可选建议，不能当缺失前置（除非日志真的报了缺类，由规则处理）。
   const raw = String(text || "");
-  const depSignal = /missing or unsupported mandatory dependencies|which is missing|\bcurrently,\s*[\w.-]+\s+is not installed\b|实际版本:\s*['"]?\[?MISSING|但没有安装它/i.test(raw);
+  const depSignal =
+    /missing or unsupported mandatory dependencies|which is missing|\bcurrently,\s*[\w.-]+\s+is not installed\b|实际版本:\s*['"]?\[?MISSING/i.test(raw) ||
+    raw.split(/\r?\n/).some((l) => /需要[^\n]*但没有安装它/i.test(l));
   if (depSignal) {
     const depMeta = model.labels.find((l) => l.id === "mod-dependency-missing");
     if (depMeta) {

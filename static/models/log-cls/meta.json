@@ -1102,8 +1102,72 @@
  },
  "tuning": {
   "method": "targeted-softmax-v1",
-  "rows": 46,
+  "rows": 78,
   "epochs": 24,
-  "baseSha256": "b8dd2c4ca94a2734174074a892a84940d21dec48ab8be8c106a38cccf6123831"
+  "baseSha256": "b8dd2c4ca94a2734174074a892a84940d21dec48ab8be8c106a38cccf6123831",
+  "stats": {
+   "positiveRows": 75,
+   "negativeRows": 3,
+   "positives": {
+    "total": 75,
+    "correct": 75,
+    "accuracy": 1,
+    "byLabel": {
+     "classnotfoundexception": {
+      "total": 10,
+      "correct": 10
+     },
+     "mod-dependency-missing": {
+      "total": 10,
+      "correct": 10
+     },
+     "holy-gl4es-native-crash": {
+      "total": 8,
+      "correct": 8
+     },
+     "sigsegv-sigabrt": {
+      "total": 8,
+      "correct": 8
+     },
+     "hs-err-access-violation": {
+      "total": 5,
+      "correct": 5
+     },
+     "no-class-def-sdl-lwjgl": {
+      "total": 5,
+      "correct": 5
+     },
+     "npe-render": {
+      "total": 10,
+      "correct": 10
+     },
+     "out-of-memory-native": {
+      "total": 8,
+      "correct": 8
+     },
+     "java-runtime-broken": {
+      "total": 11,
+      "correct": 11
+     }
+    }
+   },
+   "negatives": {
+    "total": 3,
+    "correct": 3,
+    "accuracy": 1,
+    "byLabel": {
+     "jvm-option-invalid": {
+      "total": 3,
+      "correct": 3
+     }
+    },
+    "suppressedTargetTop1": 0
+   },
+   "overall": {
+    "total": 78,
+    "correct": 78,
+    "accuracy": 1
+   }
+  }
  }
 }

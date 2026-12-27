@@ -254,3 +254,60 @@ description: 一句话说明这篇文档解决什么问题（可选，按所在�
 - [ ] 没有滥用 `!important`、盲目 GPU 加速或全局样式污染。
 - [ ] 已运行最小范围校验（如 `yarn lint`、`yarn test`），并如实说明结果；未擅自运行生产构建。
 - [ ] 没有擅自 commit / push，没有修改站点 `url` / `baseUrl` 和测试部署工作流。
+# 本地日志模型：训练、微调与验收
+
+## 一、模型和规则各管什么
+
+- `/error/search` 的判断来自三处，改一处必须一起验证：规则匹配（`static/error-index.json` + `matcher.js`）、本地小模型（`static/models/log-cls/` + `localModel.js`）、实体抽取与解决方案（`solutions.js` + `priority.js`）。
+- 规则负责“一定能认出来”的强特征；模型负责“长得像哪一类”；实体抽取决定最终主题、证据和步骤。三者结论不一致时，以日志原文能对上的那个为准。
+- 最终输出以 JSON 解决方案为准：`fault`（故障主题）、`evidence`（证据）、`steps`（步骤）、`notes`（注意事项）、`page`（详情页）。只看分类对、方案错，等于没修好。
+
+## 二、验收口径（每次都要满足）
+
+- **主题正确**：真正导致退出/进不去/玩不了的那个错误为主错误。多个致命错误同时出现时，要么都写进分析和方案，要么明确说明次要的那几个为什么不算。
+- **证据来自日志原文**：模组名、版本号、异常类、文件名、路径必须能在日志里搜到。不能编造，也不能把别的栈帧的类名当成证据。
+- **步骤要大白话**：像跟朋友说话，说清楚点哪里、改什么、改成多少；不要只写术语。
+- **有退出码 1 必须给可执行方案**：不能直接说“无解”或“日志不够”。
+- **不允许写死**：规则和方案里不能出现具体模组名、版本号、类名常量；这些只能在运行时从日志里抽出来（如 `handler$<hash>$<modid>$<method>`、`-Xmx8000M`、`system-wide physical 8025M`）。
+
+## 三、随机抽样测试（禁止扫盘）
+
+- 日志在机械盘 `/home/HDD/logshare` 上，**禁止对它执行 `ls` / `find` / `rg` / `du` 等遍历命令**；只通过 SSD 上的索引文件取样本。
+- 抽样脚本 `/tmp/opencode/pick.mjs <seed>`：从 `/home/xiaowei/logclassify/bundles.jsonl` 过滤 `!duplicate && exists !== 0` 后按种子随机抽 1 个 bundle，输出可复现的 seed。
+- 复刻脚本 `/tmp/opencode/card.mjs <bundlePath>`：按 `/error/search` 的完整链路跑一遍（读 bundle 文件 → `condenseLog` → `detectOutcome` / `detectLaunchState` → `matchError` → `classifyLog` → `extractEntities` → `buildSolution`），打印最终 JSON。
+- 判定方式：抽到后按绝对路径只读该 bundle 内的文件，**先打印完整最终 JSON 方案再判定**；必须全程不改代码、文案、模型，只有最终 JSON 方案判定正确才 +1，**连续 30 次通过才算完成**。
+- 只要出现判错，就修复并把计数清零，然后从 seed `20270001` 重新开始；清零后按顺序重新复验此前判对的样本；修完继续随机抽，不再问是否继续。
+- 禁止写死具体模组名、版本号、类名常量；模组名和版本只能在运行时从日志中抽取。
+- 改动流程：**先用 `edit` 工具写入**自认为正确的修改，再用 shell（`git diff` / `sed` / `grep` 等）审查确认；不要一次并发调用太多 shell 命令导致上下文堆积。
+- **每次 compact 之后必须先执行 `git diff`（连同 `git status --short`）恢复并核对上一次未完成的修改**，确认实际落盘内容一致后再继续验证或修改。
+- **compact 总结必须明确写出未完成的任务**：当前连续正确计数与已验 seed/bundle、正在修改的文件和已落盘/待落盘的改动、下一步要做什么、任何未验证完的假设，不能只写已完成的概览。
+- FCL 源码位置：`/home/HDD/FoldCraftLauncher`。
+- 只使用 `yarn`；不擅自 commit / push；不擅自跑生产构建；不改 `url` / `baseUrl`。
+- 修完必须找同类日志回测：从 `/home/xiaowei/logclassify/full_index.jsonl`（单行 `example`）或 `bundles.jsonl` 的 `cats` 里按关键字（如 `was loaded too early`、`Native memory allocation`、`handler$`）挑几个同类 bundle 用 `card.mjs` 复核，防止只对一篇日志过拟合。
+
+## 四、模型微调怎么做
+
+- 基线模型：`/home/xiaowei/logclassify/train_light/artifacts_v18`（`meta.json` + `weights.bin`）。增量微调脚本：`scripts/tune-log-classifier.mjs <基线目录> <输出目录>`。
+- 脚本只接受**不带 `tuning` 字段**的基线；`meta.tuning.baseSha256` 必须与基线 `weights.bin` 的 sha256 一致，否则说明用错了基线。
+- 定向样例要覆盖多种写法：不同宿主类、不同模组名、不同方法名、不同异常文本、不同数值，至少包含 `handler$<hash>$<modid>$<method>` 栈帧行和对应的异常行。只写一篇日志里的模组名就会过拟合。
+- 生成后把 `meta.json` 与 `weights.bin` 一起拷进 `static/models/log-cls/`，然后确认脚本打印的训练样例 top-1 全中；有未命中项先补样例，不要把错模型放进去。
+- 模型要真的自己输出正确标签，不能靠规则 `fromRule: true` 顶上来。验证方法：用 `card.mjs` 看 `modelTop`，目标标签在第一位且 `fromRule` 为 `false`。
+
+## 五、候选行过滤（模型只看有用的行）
+
+- 非致命的 JSON 警告不能进模型候选：模型/语言文件读取失败（`Failed to load model`、`MalformedJsonException`）、KubeJS `GeneratedClientResourcePack`、资源包 metadata / `sounds.json`、`Failed to load config ... using default!`、`Failed to parse entity custom name` / `Failed to load BlockEntity data`（实体数据里存的 JSON）、更新检查失败后的 PKIX/SSL 栈。
+- 但真正的配置加载失败（`ConfigLoadingException`、`Failed to load FML config`）必须保留。过滤时向上看同一条异常链（`Caused by`、栈帧）是否属于同一个“回退默认值/跳过文件”的块，遇到崩溃报告、`ConfigLoadingException`、`A fatal error has been detected` 就停止回溯。
+- 判断“无害”要有上下文条件，不能只靠单行关键词；加过滤的同时要在 `matcher.js` 的锚点选择里强制保留对应的关键行（如 `was loaded too early`、hs_err 的 OOM 行、`-Xmx` 与 `system-wide physical` 行），否则压缩后证据会丢。
+
+## 六、原生崩溃与 OOM 的判断顺序
+
+- hs_err 里的 `Problematic frame` 决定归哪一类：`C [xxx.dll/so]` 是原生代码崩溃（显卡驱动 DLL 按 Intel/AMD/NVIDIA 前缀识别给驱动更新方案）；`J <id> c1/c2 类.方法` 是 JIT 编译后的代码崩溃（点出类所在包，给更新模组 + `-XX:TieredStopAtLevel=1` 的方案）；小写 `j` 是 JVM 启动期的 Java 帧，按 JVM 自身崩溃处理。
+- `There is insufficient memory` / `Native memory allocation (mmap|malloc) failed` 是原生 OOM，权重高于同时出现的配置解析失败；建议内存按机器总内存计算（不超过一半，向下取整到 256M），并写出当前 `-Xmx` 与建议值。
+- 更新检查、遥测这类“连不上网也不影响游戏”的异常（`Failed to get update info`、`Failed to process update information`、`VersionChecker`）不能当成认证失败或启动失败的原因。
+
+## 七、回归与自检
+
+- 单测：`yarn vitest run src/components/errorSearch`。每修一个真实抽样里的错，就补一个用该日志关键行拼成的用例，命名带上类别。
+- 评测：`node /home/xiaowei/logclassify/eval/run-eval.mjs cases.json`，与改动前对比失败集合，不允许新增失败。
+- 广扫：`node /tmp/opencode/smoke.mjs "" 30000` 用索引 `example` 行跑 `extractEntities`，确认新规则没有在 3 万条上误报。
+- 完成前如实报告：抽了哪些 seed、每个 bundle 的最终 JSON、通过/失败的次数、跑了哪些测试。

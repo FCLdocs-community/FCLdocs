@@ -76,3 +76,34 @@ describe('localModel 特征与哈希', () => {
     );
   });
 });
+
+describe('候选行过滤非致命噪声', () => {
+  it('模型 JSON 警告块和更新检查 SSL 栈不进入候选', () => {
+    const text = [
+      '[12:38:23] [ForkJoinPool.commonPool-worker-1/WARN]: [Iris Update Check] Failed to get update info!',
+      'javax.net.ssl.SSLHandshakeException: (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target',
+      '\tat java.base/sun.security.ssl.Alert.createSSLException(Alert.java:130)',
+      'Caused by: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target',
+      '[12:38:31] [Worker-ResourceReload-18/ERROR]: Failed to load model minecraft:models/item/item_rpo/enchanted_shield_thick_dynamic.json',
+      'com.google.gson.JsonSyntaxException: com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON at line 51 column 20 path $.display.firstperson_righthand.rotation[1]',
+      '\tat knot//net.minecraft.client.resources.model.ModelManager.modify$cgm000$fabric-model-loading-api-v1$actuallyDeserializeModel(ModelManager.java:653)',
+      'Caused by: com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON at line 51 column 20 path $.display.firstperson_righthand.rotation[1]',
+      'java.lang.NullPointerException: Cannot invoke "it.unimi.dsi.fastutil.longs.LongOpenHashSet.isEmpty()" because "this.renderpulse$deferred" is null',
+    ].join('\n');
+    const cands = extractCandidates(text, 100);
+    expect(cands.join('\n')).not.toContain('MalformedJsonException');
+    expect(cands.join('\n')).not.toContain('SunCertPathBuilderException');
+    expect(cands.join('\n')).toContain('NullPointerException');
+  });
+
+  it('“建议安装”缺前置不触发 depSignal 加分', () => {
+    const meta = JSON.parse(readFileSync('static/models/log-cls/meta.json', 'utf8'));
+    const model = parseModel(meta, new Uint8Array(readFileSync('static/models/log-cls/weights.bin')));
+    const text = [
+      " - 模组 'LambDynamicLights' (lambdynlights) 4.13.0+26.3 建议安装 modmenu 的 21.0.0-beta.1 及以上版本，但没有安装它！",
+      'java.lang.NullPointerException: Cannot invoke "net.minecraft.client.renderer.RenderType.bufferSize()" because "renderType" is null',
+    ].join('\n');
+    const r = classifyLog(model, text, { outcome: 'crashed' }).results;
+    expect(r[0].id).not.toBe('mod-dependency-missing');
+  });
+});

@@ -177,8 +177,12 @@ describe('9 类失败的最小 Mock 回归', () => {
     ].join('\n'));
     expect(e.type).toBe('session_lock');
     const s = card(e);
-    expect(s.fault).toContain('session.lock');
+    // 日志里没有出现 session.lock 这个文件名时，不写死文件名
+    expect(s.fault).toContain('另一个游戏进程');
+    expect(s.fault).not.toContain('session.lock');
     expect(s.fault).not.toContain('着色器');
+    const s2 = card(extractEntities('java.lang.RuntimeException: Failed to check session lock, aborting\nsession.lock'));
+    expect(s2.fault).toContain('session.lock');
   });
 
   it('根因类型替换后清掉旧异常留下的 suspectPage', () => {

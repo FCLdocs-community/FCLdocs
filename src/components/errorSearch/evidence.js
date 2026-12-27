@@ -22,6 +22,19 @@ function cut(s, n = MAX_MESSAGE) {
 /** 提取异常链：优先 Caused by，其次普通 Exception/Error 行，保留上下文行。 */
 function extractExceptions(lines) {
   const out = [];
+  // 从异常行往后找第一条非 JDK 栈帧（跳过 java./jdk./sun. 开头的行），用于给无 message 的异常补定位
+  const firstFrameAfter = (idx) => {
+    for (let j = idx + 1; j < lines.length && j < idx + 80; j += 1) {
+      const l = lines[j];
+      if (/^\s*Caused by:/.test(l)) break;
+      const fm = l.match(/^\s*at\s+(?:[\w.$]+\/\/)?([\w.$]+)\(/);
+      if (!fm) continue;
+      const full = fm[1];
+      if (/^(?:java|jdk|sun|com\.sun|kotlin|scala)\./.test(full)) continue;
+      return full;
+    }
+    return null;
+  };
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     const caused = line.match(/^\s*Caused by:\s*((?:[\w$]+\.)+[\w$]+(?:Exception|Error|Throwable))(?::\s*(.*))?$/);
@@ -37,6 +50,7 @@ function extractExceptions(lines) {
         sourceLine: i + 1,
         context: cut(line),
         confidence: caused ? 0.95 : 0.7,
+        frame: firstFrameAfter(i),
       });
       continue;
     }
@@ -49,6 +63,7 @@ function extractExceptions(lines) {
         sourceLine: i + 1,
         context: cut(line),
         confidence: 0.55,
+        frame: firstFrameAfter(i),
       });
     }
   }
@@ -200,6 +215,8 @@ export function summarizeEvidence(pageId, ev) {
     ['illegalstate', 'IllegalStateException'],
     ['outofmemory', 'OutOfMemoryError'],
     ['zip', 'ZipException'],
+    ['indexoutofbounds', 'IndexOutOfBoundsException'],
+    ['nosuchelement', 'NoSuchElementException'],
   ].find(([p]) => id.includes(p));
   if (want) {
     const hit = ev.exceptions.find((x) => x.type.includes(want[1]));
@@ -208,7 +225,8 @@ export function summarizeEvidence(pageId, ev) {
       const opens = (msg.match(/\(/g) || []).length;
       const closes = (msg.match(/\)/g) || []).length;
       while (closes > opens && msg.endsWith(')')) msg = msg.slice(0, -1).trim();
-      return `${hit.type}${msg ? `：${msg}` : ''}`;
+      if (msg) return `${hit.type}：${msg}`;
+      return hit.frame ? `${hit.type}（${hit.frame}）` : hit.type;
     }
   }
 

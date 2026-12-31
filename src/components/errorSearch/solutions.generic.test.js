@@ -598,7 +598,7 @@ describe('通用化：JVM C2 编译器崩溃', () => {
     expect(e.hsErrPath).toContain('hs_err_pid13803.log');
   });
 
-  it('模板输出原文证据与可执行步骤，并说明不是模组/光影问题', () => {
+  it('模板输出原文证据与可执行步骤，编译任务不足时不武断排除模组', () => {
     const s = buildSolution({ id: 'hs-err-access-violation', title: 'x' }, extractEntities(log));
     expect(s.fault).toContain('C2');
     expect(s.evidence).toContain('SIGSEGV');
@@ -607,6 +607,7 @@ describe('通用化：JVM C2 编译器崩溃', () => {
     expect(s.evidence).toContain('17.0.10');
     expect(s.evidence).toContain('hs_err_pid13803.log');
     expect(s.steps.join('\n')).not.toContain('TieredStopAtLevel=1');
+    expect(s.steps.join('\n')).toContain('不能只凭 CompilerThread');
     expect(s.steps.join('\n')).toContain('JIT');
     expect(s.notes.join('\n')).toContain('8 分钟');
     expect([s.fault, s.evidence, ...s.steps].join('\n')).not.toMatch(/\?\?|疑似|目标类/);

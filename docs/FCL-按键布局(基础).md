@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: FCL 按键布局(基础)
-slug: /docs/FCL-基础教程/controlteach
+slug: /FCL-基础教程/controlteach
 ---
 
 :::tip 专有名词

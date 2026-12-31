@@ -160,7 +160,7 @@ export default function ErrorSearchPanel() {
         if (version !== searchVersion.current) return;
         const outcomeNow = detectOutcome(text);
         const launchState = detectLaunchState(text);
-        const { results } = classifyLog(model, text, { outcome: outcomeNow });
+        const { results, evidenceChain, rootCause } = classifyLog(model, text, { outcome: outcomeNow });
         const entities = extractEntities(text);
         const entityLabel = entities.suspectPage || ENTITY_LABEL[entities.type];
         if (entityLabel) {
@@ -214,6 +214,8 @@ export default function ErrorSearchPanel() {
           solution,
           candidates: results.length,
           launchState,
+          evidenceChain: evidenceChain || null,
+          rootCause: rootCause || null,
         });
         setModelStatus('ready');
       } catch (e) {
@@ -460,6 +462,46 @@ export default function ErrorSearchPanel() {
               <p className={styles.modelEvidence}>
                 <EvidenceText text={modelResult.solution.evidence} />
               </p>
+              {modelResult.evidenceChain && (
+                <div className={styles.chainBox}>
+                  <div className={styles.chainScene}>
+                    <span className={styles.chainLabel}>现场还原</span>
+                    {[
+                      modelResult.evidenceChain.scene?.loader
+                        ? `${modelResult.evidenceChain.scene.loader}${modelResult.evidenceChain.scene.loaderVersion ? ` ${modelResult.evidenceChain.scene.loaderVersion}` : ''}`
+                        : '',
+                      modelResult.evidenceChain.scene?.mcVersion ? `Minecraft ${modelResult.evidenceChain.scene.mcVersion}` : '',
+                      modelResult.evidenceChain.scene?.javaVersion ? `Java ${modelResult.evidenceChain.scene.javaVersion}` : '',
+                      modelResult.evidenceChain.scene?.renderer ? `渲染器 ${modelResult.evidenceChain.scene.renderer}` : '',
+                      modelResult.evidenceChain.scene?.modCount ? `${modelResult.evidenceChain.scene.modCount} 个模组` : '',
+                      modelResult.evidenceChain.scene?.exitCode != null ? `退出码 ${modelResult.evidenceChain.scene.exitCode}` : '',
+                    ].filter(Boolean).join(' · ') || '已读取日志上下文'}
+                  </div>
+                  {modelResult.rootCause && modelResult.rootCause.raw && (
+                    <div className={styles.chainRoot}>
+                      <span className={styles.chainLabel}>主因证据</span>
+                      {modelResult.rootCause.lineNo ? `第 ${modelResult.rootCause.lineNo} 行：` : ''}
+                      {modelResult.rootCause.exception ? `${modelResult.rootCause.exception}：` : ''}
+                      {modelResult.rootCause.raw}
+                    </div>
+                  )}
+                  {modelResult.evidenceChain.keyNodes && modelResult.evidenceChain.keyNodes.length > 1 && (
+                    <details className={styles.chainDetails}>
+                      <summary>查看证据链（{modelResult.evidenceChain.keyNodes.length} 条关键证据）</summary>
+                      <ol className={styles.chainList}>
+                        {modelResult.evidenceChain.keyNodes.slice(0, 8).map((n) => (
+                          <li key={n.id}>
+                            {n.lineNo ? `第 ${n.lineNo} 行` : ''}
+                            {n.kind ? ` · ${n.kind}` : ''}
+                            {n.causeDepth ? ` · 因果层 ${n.causeDepth}` : ''}
+                            {n.raw ? `：${n.raw}` : ''}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                </div>
+              )}
               <ol className={styles.modelSteps}>
                 {modelResult.solution.steps.map((s, i) => (
                   <li key={i}>{s}</li>

@@ -418,6 +418,48 @@
   opacity: 0.62;
 }
 
+.chainBox {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 140, 255, 0.28);
+  background: rgba(120, 140, 255, 0.06);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.chainScene,
+.chainRoot {
+  margin: 0.2rem 0;
+  word-break: break-word;
+}
+
+.chainLabel {
+  display: inline-block;
+  margin-right: 0.45rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.chainDetails {
+  margin-top: 0.45rem;
+}
+
+.chainDetails summary {
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.chainList {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.chainList li {
+  margin: 0.2rem 0;
+  word-break: break-word;
+}
+
 .modelAlt {
   margin-top: 0.7rem;
   padding-top: 0.6rem;

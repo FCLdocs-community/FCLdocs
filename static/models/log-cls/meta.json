@@ -1,6 +1,6 @@
 {
  "version": "v0.2",
- "model": "hashed-char-ngram-linear",
+ "model": "evidence-chain-char-ngram-linear",
  "dim": 16384,
  "ngram": [
   3,
@@ -1169,5 +1169,12 @@
     "accuracy": 1
    }
   }
+ },
+ "architecture": "evidence-chain-v1",
+ "runtime": {
+  "maxBytes": 5242880,
+  "defaultMaxModelNodes": 24,
+  "scoring": "evidence-chain-nodes",
+  "notes": "模型只对证据链节点打分；现场还原与根因由 evidenceChain.js + classifier.js 聚合"
  }
 }

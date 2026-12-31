@@ -1835,6 +1835,84 @@ describe('solutionEngine 实体抽取', () => {
     expect(s.steps.join('\n')).toContain('JIT');
   });
 
+  it('C2 编译任务指向模组类时先追查模组，不断言与模组无关', () => {
+    const log = [
+      'Current thread (0x01): JavaThread "C2 CompilerThread1" daemon [_thread_in_native]',
+      'Current CompileTask:',
+      'C2:6249 9345 4 dev.engineered.cogwork.TickDriver::update (128 bytes)',
+      'Problematic frame:',
+      '# V  [libjvm.so+0x9611a0]',
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.compileTaskScope).toBe('mod');
+    expect(e.compileTaskClass).toBe('dev.engineered.cogwork.TickDriver');
+    const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
+    expect(s.steps[0]).toContain('dev.engineered.cogwork.TickDriver');
+    expect(s.steps[0]).toContain('模组或依赖');
+    expect(s.steps.join('\n')).not.toContain('不是模组');
+  });
+
+  it('C2 编译 JDK 内部类时优先查 Java，但不把线程名当作根因证明', () => {
+    const log = [
+      'Current thread (0x01): JavaThread "C2 CompilerThread1" daemon [_thread_in_native]',
+      'Current CompileTask:',
+      'C2:6249 9345 4 jdk.internal.classfile.impl.StackCounter::<init> (2420 bytes)',
+      'Problematic frame:',
+      '# V  [jvm.dll+0x9ba187]',
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.compileTaskScope).toBe('jdk');
+    const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
+    expect(s.steps[0]).toContain('JDK 内部类');
+    expect(s.steps[0]).toContain('更新 Java');
+    expect(s.notes.join('\n')).not.toContain('不是相关模组');
+  });
+
+  it('C2 编译原版类时保留 Mixin 与渲染改写的排查方向', () => {
+    const log = [
+      'Current thread (0x01): JavaThread "C2 CompilerThread1" daemon [_thread_in_native]',
+      'Current CompileTask:',
+      'C2:6249 9345 4 net.minecraft.client.renderer.GameRenderer::render (512 bytes)',
+      'Problematic frame:',
+      '# V  [libjvm.so+0x9611a0]',
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.compileTaskScope).toBe('vanilla');
+    const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
+    expect(s.steps[0]).toContain('原版类');
+    expect(s.steps[0]).toContain('Mixin');
+    expect(s.steps[0]).not.toContain('不属于任何模组');
+  });
+
+  it('C2 编译任务被混淆时不猜模组，改为隔离最近改动', () => {
+    const log = [
+      'Current thread (0x01): JavaThread "C2 CompilerThread1" daemon [_thread_in_native]',
+      'Current CompileTask:',
+      'C2:6249 9345 4 din::a (538 bytes)',
+      'Problematic frame:',
+      '# V  [libjvm.so+0x9611a0]',
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.compileTaskScope).toBe('unknown');
+    const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
+    expect(s.steps[0]).toContain('不能只凭 CompilerThread');
+    expect(s.steps[0]).toContain('回退最近新增/更新的模组');
+    expect(s.steps.join('\n')).not.toContain('不是模组');
+  });
+
+  it('崩溃帧落在 libjvm 时不把库名当作排除模组的证据', () => {
+    const log = [
+      'Problematic frame:',
+      '# C  [libjvm.so+0x9611a0]',
+      'Java frames:',
+      'j  dev.engineered.cogwork.TickDriver.update(TickDriver.java:42)',
+    ].join('\n');
+    const e = extractEntities(log);
+    const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
+    expect(s.evidence).toContain('不能仅凭库名排除');
+    expect(s.steps.join('\n')).toContain('hs_err 里崩溃前的 Java 帧');
+  });
+
   it('识别 hs_err 的 Problematic frame 与分配内存', () => {
     const log = [
       'JRE version: OpenJDK Runtime Environment (17.0.15+6)',

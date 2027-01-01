@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T20:14:21.337Z",
-  "count": 156,
+  "generatedAt": "2027-01-02T00:22:42.613Z",
+  "count": 169,
   "entries": [
     {
       "id": "错误码/access-disk",
@@ -109,7 +109,7 @@
       "severity": "warning",
       "quickSteps": [
         "Realms 需要正版账户；",
-        "正版服务器要关闭正版验证，或改用正版账户登录。"
+        "正版服务器需要 online-mode=false 才接受离线账户，或用正版账户登录。"
       ]
     },
     {
@@ -236,7 +236,7 @@
       "quickSteps": [
         "根据断言栈中 ImFontAtlas.build 后面的第一个模组帧，更新或回退负责调用的模组。",
         "暂时关闭自定义字体、字体资源包和界面扩展，再用实例副本验证。",
-        "若仍复现，附上断言位置、完整调用栈、模组版本和完整启动日志，反馈给对应模组作者。"
+        "若仍复现，附上断言位置、完整调用栈、模组版本和 latest.log，反馈给对应模组作者。"
       ]
     },
     {
@@ -327,7 +327,7 @@
       "exceptionClasses": [],
       "severity": "crash",
       "quickSteps": [
-        "在 FCL 的版本设置里把 OpenGL 实现方式从 Holy-GL4ES 换成另一个支持当前游戏版本的渲染器，重启后再试。",
+        "在 FCL 的版本设置里把 OpenGL 实现方式从 Holy-GL4ES 换成支持当前游戏版本的 MobileGlues（MG），重启后再试。",
         "若仍然崩溃，可尝试设备支持的 Zink 或 Krypton Wrapper 进行对照。",
         "如果换渲染器后还是崩，先关闭光影并把 .minecraft/shaderpacks 里启用的光影移出，再暂时移除 Sodium / Iris，确认能否正常进游戏。",
         "确认 Sodium / Iris 的发布说明支持当前游戏版本和渲染器后，再逐个启用。"
@@ -362,6 +362,28 @@
       "quickSteps": [
         "按 Problematic frame 找到出问题的 dll/so，先换渲染器（MG / KW / Zink）；手机端不能单独换 GPU 驱动，更新系统版本或换设备。",
         "去掉 native 模组，恢复默认 JVM 参数。"
+      ]
+    },
+    {
+      "id": "错误码/hs-err-sigill",
+      "title": "JVM 非法指令崩溃（SIGILL / hs_err）",
+      "category": "crash",
+      "url": "/error/错误码/hs-err-sigill",
+      "fingerprints": [
+        "# SIGILL ( <hex> ) at pc= <hex> , pid=#, tid=#"
+      ],
+      "aliases": [
+        "SIGILL",
+        "EXCEPTION_ILLEGAL_INSTRUCTION"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "记录完整信号、Problematic frame、JRE 版本和 CPU 架构；不要把它改写成访问越界。",
+        "换用完整、架构匹配的 Java 运行时，并更新启动器后对照。",
+        "更新图形驱动与渲染器；必要时切换另一套受支持的图形后端。",
+        "检查 CPU/内存超频与系统稳定性。若最小 Java 环境也触发 SIGILL，优先反馈运行时或硬件平台。"
       ]
     },
     {
@@ -470,21 +492,22 @@
     },
     {
       "id": "错误码/watchdog-shutdown",
-      "title": "主线程卡死（Watchdog）",
+      "title": "关闭流程超时（Watchdog）",
       "category": "crash",
       "url": "/error/错误码/watchdog-shutdown",
       "fingerprints": [
+        "Description: Client shutdown from post-main",
+        "java.lang.Error: Watchdog (Client shutdown from post-main)",
         "java.lang.Error: Watchdog (Client shutdown from post-main / window close callback)",
-        "java.lang.error: watchdog",
-        "java.lang.error: watchdog (client shutdown from post-main)",
-        "java.lang.error: watchdog (client shutdown from window close callback)",
-        "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long"
+        "Client shutdown watchdog",
+        "-- Client watchdog shutdown details --"
       ],
       "aliases": [
         "Watchdog",
-        "Client shutdown",
-        "java.lang.error: watchdog (client shutdown from window close callback)",
+        "Client shutdown from post-main",
+        "Client shutdown watchdog #1",
         "java.lang.error: watchdog (client shutdown from post-main)",
+        "java.lang.error: watchdog (client shutdown from window close callback)",
         "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long",
         "java.lang.error: watchdog"
       ],
@@ -494,8 +517,10 @@
       ],
       "severity": "crash",
       "quickSteps": [
-        "看线程堆栈定位卡住的模组。",
-        "降负载、按堆栈点名模组更新；仍失败就移除它。"
+        "先确认触发时间：是正常退出、关闭窗口，还是游戏已经无响应。",
+        "查看报告中的 Client shutdown watchdog details 和线程堆栈，定位正在执行的退出回调或清理代码。",
+        "更新或暂时移除最近加入的渲染、UI、声音及退出逻辑较多的模组做对照。",
+        "更新游戏、Java 和渲染器到相互支持的版本。"
       ]
     },
     {
@@ -560,7 +585,7 @@
         "先去掉实体优化/剔除类模组（如 entityculling 之类的实体渲染剔除、区块优化），重启进游戏复现。",
         "如果只在联机/服务器里出现，先在单人世界测试，判断是不是服务端实体卸载与客户端不同步。",
         "把 OptiFine 换成不冲突的优化组合，或暂时移除 OptiFine 排查。",
-        "仍然崩溃就带上完整启动日志和崩溃报告求助。"
+        "仍然崩溃就带上完整 latest.log 和 crash-reports 报告求助。"
       ]
     },
     {
@@ -665,8 +690,8 @@
       "exceptionClasses": [],
       "severity": "warning",
       "quickSteps": [
-        "重新启动一次，等它彻底退出后再复制完整启动日志，别复制一半。",
-        "有崩溃报告的话打开最新一份，那里才有真正原因。",
+        "重新启动一次，等它彻底退出后再复制 latest.log，别复制一半。",
+        "有 crash-reports 的话打开最新一份，那里才有真正原因。",
         "启动器如果直接闪退，先在启动器设置里打开“保留日志 / 输出到文件”。",
         "再不行就换 Java / 启动器版本复现一次，确认是不是启动器自身问题。"
       ]
@@ -690,9 +715,9 @@
       "exceptionClasses": [],
       "severity": "warning",
       "quickSteps": [
-        "重新导出启动器里的普通游戏日志。",
+        "重新导出启动器里的普通 latest.log。",
         "关掉启动器 / JVM 参数里的 PrintCompilation、LogCompilation 之类开关，再复现一次。",
-        "有崩溃报告的话打开最新一份，那里才有真正原因。",
+        "有 crash-reports 的话打开最新一份，那里才有真正原因。",
         "仍要使用当前日志的话，只把异常附近的几十行发出来，不要整份贴。"
       ]
     },
@@ -756,7 +781,6 @@
       "url": "/error/错误码/process-exit",
       "fingerprints": [
         "Process exited with status: exit code: 0xcfffffff",
-        "Process exited with status: exit code: 1",
         "OpenJDK exited with code : 1"
       ],
       "aliases": [
@@ -767,10 +791,10 @@
       "exceptionClasses": [],
       "severity": "crash",
       "quickSteps": [
-        "先看崩溃报告目录里有没有同时生成的报告；有就按报告点名的模组处理。",
-        "启动器设置里把内存调到合适的范围（别超过电脑总内存的一半），并确认没开“快速启动 / 预加载”之类实验项。",
+        "先看 crash-reports 里有没有同时生成的报告；有就按报告点名的模组处理。",
+        "启动器设置里把内存调到 2～4G，并确认没开“快速启动 / 预加载”之类实验项。",
         "更新启动器和 Java，再启动一次；移动端顺带换一个渲染器试。",
-        "仍无报告就把完整启动日志和退出码一起发出来，别只按最后一行猜。"
+        "仍无报告就把 latest.log 和退出码一起发出来，别只按最后一行猜。"
       ]
     },
     {
@@ -865,7 +889,7 @@
       "exceptionClasses": [],
       "severity": "crash",
       "quickSteps": [
-        "换渲染器：Zink → Krypton Wrapper → LTW，逐个试。",
+        "换渲染器：Krypton Wrapper → MobileGlues → Zink → LTW，逐个试。",
         "关闭光影，降低渲染距离到 8 区块以下，关闭粒子和动态光源。",
         "适当降低 -Xmx，给系统留内存；移动端不要超过设备可用 RAM 的 60%。",
         "更新启动器和渲染器插件；不要混用多个版本的 so。"
@@ -1025,7 +1049,7 @@
       ],
       "severity": "crash",
       "quickSteps": [
-        "更新/回退最近安装的模组；检查它依赖的前置是否齐全、版本是否匹配。",
+        "更新/回退该模组；检查它依赖的前置是否齐全、版本是否匹配。",
         "按阶段排查：启动阶段看依赖和配置；进世界看存档与注册表；渲染阶段看渲染模组。",
         "保留完整日志和崩溃报告，使用折半法；不要只发 NullPointerException: null，那一条没有诊断价值。"
       ]
@@ -1147,7 +1171,7 @@
       "quickSteps": [
         "换用与游戏版本匹配的资源包；不要跨版本使用。",
         "重新下载模组；仍缺失则向作者反馈资源 ID。",
-        "删除/修正对应的物品属性文件，不要给物品写方块状态；或更新资源包。"
+        "删除/修正对应 item.properties，不要给物品写方块状态；或更新资源包。"
       ]
     },
     {
@@ -1488,11 +1512,13 @@
     },
     {
       "id": "错误码/unsupported-class-version",
-      "title": "Java 版本过低（UnsupportedClassVersionError）",
+      "title": "Java 版本过低（class file 版本过高）",
       "category": "java",
       "url": "/error/错误码/unsupported-class-version",
       "fingerprints": [
         "java.lang.UnsupportedClassVersionError: <class> has been compiled by a more recent version of the Java Runtime (class file version XX.0), this version ... recognizes ... up to YY.0",
+        "java.lang.IllegalArgumentException: Unsupported class file major version 65",
+        "org.objectweb.asm.ClassReader.<init>(ClassReader.java:199)",
         "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0),",
         "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 69.0),",
         "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 61.0),",
@@ -1500,21 +1526,54 @@
       ],
       "aliases": [
         "Unsupported class file major version",
+        "Unsupported class file major version 65",
         "has been compiled by a more recent version",
+        "class file version 65.0",
         "caused by: java.lang.unsupportedclassversionerror: net/devtech/arrp/arrp has been compiled by a more recent version of the java runtime (class file version 69.0",
         "caused by: java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file ver",
         "caused by: java.lang.unsupportedclassversionerror: com/ishland/c2me/opts/accel/opencl/wrapper/modwrapper has been compiled by a more recent version of the java",
-        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: java.lang.unsupportedclassversionerror: net/minecraft/util has been compiled by a more recent",
+        "[main/info]: [java.lang.throwable:printstacktrace:682]: caused by: java.lang.unsupportedclassversionerror: net/minecraft/util has been compiled by a more recent version of the",
         "java.lang.unsupportedclassversionerror: net/minecraft/client/main/main has been compiled by a more recent version of the java runtime (class file version 65.0),",
-        "java.lang.unsupportedclassversionerror: net/minecraftforge/bootstrap/forgebootstrap has been compiled by a more recent version of the java runtime (class file v"
+        "java.lang.unsupportedclassversionerror: net/minecraftforge/bootstrap/forgebootstrap has been compiled by a more recent version of the java runtime (class file version v",
+        "caused by: java.lang.unsupportedclassversionerror: com/ishland/c2me/opts/accel/opencl/wrapper/modwrapper has been compiled by a more recent version of the java runtime (class file version 65.0)"
       ],
       "keywords": [],
       "exceptionClasses": [
-        "UnsupportedClassVersionError"
+        "UnsupportedClassVersionError",
+        "IllegalArgumentException"
       ],
       "severity": "crash",
       "quickSteps": [
-        "按游戏版本切换到匹配 Java（1.16.5 及以下 Java 8、1.18–1.20.4 Java 17、1.20.5+ Java 21、26.x Java 25）。"
+        "先看异常类型：UnsupportedClassVersionError 看 Java 运行时是否过低；IllegalArgumentException: Unsupported class file major version 看加载器/ASM 是否过旧。",
+        "看启动参数里的实际 java 路径和日志中的 Java 版本，不要只看实例设置。",
+        "情况 A：记录日志中的 class file 版本和当前 Java 实际支持的版本，据此推导所需目标 Java，再与游戏和加载器的支持要求核对。",
+        "情况 B：更新 Fabric Loader 到支持该 Minecraft/Java 组合的版本，或使用与当前 Java 匹配的游戏版本。"
+      ]
+    },
+    {
+      "id": "错误码/java-too-new",
+      "title": "Java 版本过新（Mixin / ASM 无法解析类文件）",
+      "category": "java",
+      "url": "/error/错误码/java-too-new",
+      "fingerprints": [
+        "Unsupported class file major version 69",
+        "MixinTransformerError"
+      ],
+      "aliases": [
+        "ClassMetadataNotFoundException",
+        "Mixin transformation of"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "MixinTransformerError",
+        "ClassMetadataNotFoundException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "在启动器里把实例切换到该游戏和加载器要求的 Java。Minecraft 对 Java 的要求以 1.20.5 为分界线：",
+        "不要为了旧版 Forge / Mixin 强行升级加载器去追新 Java，先恢复它支持的运行时。",
+        "若刚更新过 Java 或整合包，换回原来的 Java 与加载器组合做对照。",
+        "更换后重新启动；这类失败发生在类转换阶段，修改模组配置不能解决 ASM 的解析能力问题。"
       ]
     },
     {
@@ -1592,6 +1651,33 @@
         "清空/恢复默认 JVM 参数，确认可启动。",
         "报 Improperly specified VM option 或 Unrecognized VM option 时，把该参数删掉或换成当前 Java 版本支持的写法；参数名要对应这个 JDK 才认得。",
         "报 Invalid maximum heap size 时调整 -Xmx，不要一次分配超过物理内存的堆。"
+      ]
+    },
+    {
+      "id": "错误码/sdl-backend-class-missing",
+      "title": "SDL 后端类或运行库不可用",
+      "category": "java",
+      "url": "/error/错误码/sdl-backend-class-missing",
+      "fingerprints": [
+        "NoClassDefFoundError: org/lwjgl/sdl/SDLPlatform",
+        "Could not initialize class org.lwjgl.sdl.SDL",
+        "SDL Platform: ~~ERROR~~ NoClassDefFoundError"
+      ],
+      "aliases": [
+        "org/lwjgl/sdl/SDLPlatform",
+        "Could not initialize class org.lwjgl.sdl.SDL",
+        "SDL backend unavailable"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "NoClassDefFoundError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "记录完整异常链，确认是类找不到、类初始化失败，还是后续本地库加载失败。",
+        "检查实例和启动器的 LWJGL 模块是否完整，是否存在多个版本或手动复制的旧库。",
+        "核对当前操作系统、CPU 架构与 native jar 分类器是否匹配。",
+        "核对游戏和加载器要求的 LWJGL 版本，与启动器实际提供的版本是否一致。"
       ]
     },
     {
@@ -1958,16 +2044,16 @@
     },
     {
       "id": "错误码/fabric-loader-too-old",
-      "title": "Fabric Loader 太旧（读不了 Java 25 类）",
+      "title": "Fabric Loader 或前置版本过低（依赖解析失败）",
       "category": "launcher",
       "url": "/error/错误码/fabric-loader-too-old",
       "fingerprints": [
-        "java.lang.IllegalArgumentException: Unsupported class file major version 69",
+        "java.lang.IllegalArgumentException: Unsupported class file major version",
         "org.objectweb.asm.ClassReader.<init>"
       ],
       "aliases": [
         "McVersionLookup.fromAnalyzer",
-        "Unsupported class file major version 69"
+        "net.fabricmc.loader.minecraft.McVersionLookup"
       ],
       "keywords": [],
       "exceptionClasses": [
@@ -1975,10 +2061,10 @@
       ],
       "severity": "crash",
       "quickSteps": [
-        "重新安装该版本的 Fabric Loader（用 0.20.x），不要用 0.9.3 这种旧版。",
-        "在启动器里重建对应版本的 Fabric 实例，让 Loader 与 Minecraft 匹配。",
-        "Java 25 可以保留，旧的是 Loader / ASM。",
-        "仍然失败就更新启动器。"
+        "按当前 Minecraft 与加载器的支持要求重新安装匹配的 Fabric Loader，避免使用过低或不兼容的版本。",
+        "在启动器里重建对应版本的 Fabric 实例，让 Loader、ASM 与 Minecraft 配套。",
+        "核对日志中的 class 版本与实际 Java、Loader 和依赖版本；如果确认是前置解析器不认识当前 class 版本，优先更新 Loader 或相关前置，不要只更换 Java。",
+        "检查整合包是否混用了旧版 Loader、旧版 ASM 或手动复制的运行库。"
       ]
     },
     {
@@ -2028,6 +2114,29 @@
       ]
     },
     {
+      "id": "错误码/loader-restart-required",
+      "title": "加载器请求重启游戏（主动重启生命周期）",
+      "category": "launcher",
+      "url": "/error/错误码/loader-restart-required",
+      "fingerprints": [
+        "ForkedNeedsRestartUI.exit"
+      ],
+      "aliases": [
+        "ForkedNeedsRestartUI",
+        "FMLSecurityManager$ExitTrappedException 主动重启"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "FMLSecurityManager$ExitTrappedException"
+      ],
+      "severity": "warning",
+      "quickSteps": [
+        "让启动器完成重启流程，再重新打开游戏。",
+        "若启动器没有自动拉起游戏，手动重新打开实例。",
+        "若重启后反复回到同一页面，或之后出现新的异常，保留更新后的完整日志再分析。"
+      ]
+    },
+    {
       "id": "错误码/launcher-launch-failed",
       "title": "启动器拉起游戏失败（unable to launch，exit code 1）",
       "category": "launcher",
@@ -2044,8 +2153,8 @@
       "quickSteps": [
         "先把 FCL 更新到最新版。1.3.0.x 这类旧版对新 Java 和新渲染器兼容较差。",
         "检查实例的 Java 版本是否符合当前 Minecraft 和加载器的要求。不同游戏版本所需的 Java 版本可能不同。",
-        "若日志显示 Holy-GL4ES 初始化失败，可切换至支持当前游戏版本的其它渲染器测试。",
-        "仍然只有这一段日志的话，补完整的启动日志（带异常和 Caused by）再分析。"
+        "若日志显示 Holy-GL4ES 初始化失败，可切换至支持当前游戏版本的 MobileGlues 等渲染器测试。",
+        "仍然只有这一段日志的话，补完整的 latest.log（带异常和 Caused by）再分析。"
       ]
     },
     {
@@ -2103,6 +2212,29 @@
         "重新执行一次下载/安装，过程中不要离开启动器。",
         "把 FCL 更新到最新版，旧版的下载弹窗更容易触发这个错误。",
         "仍然复现就清掉启动器的下载缓存，换一个目录重试。"
+      ]
+    },
+    {
+      "id": "错误码/launcher-invalid-executable-jar",
+      "title": "启动目标不是有效可执行 jar（Invalid or corrupt jarfile）",
+      "category": "launcher",
+      "url": "/error/错误码/launcher-invalid-executable-jar",
+      "fingerprints": [
+        "Invalid or corrupt jarfile",
+        "Error: Invalid or corrupt jarfile"
+      ],
+      "aliases": [
+        "invalid or corrupt jarfile",
+        "could not find or load main class"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "blocking",
+      "quickSteps": [
+        "确认实例核心指向的 jar 路径存在，并且是对应 Minecraft、加载器或整合包预期的文件。",
+        "检查完整启动命令，确认 -jar 的目标、主类和 classpath 没有被改成目录、占位路径或其它文件。",
+        "用归档工具检查 jar 是否能打开，以及 META-INF/MANIFEST.MF 是否存在且包含正确的 Main-Class。",
+        "核对游戏核心、加载器和整合包文件是否完整；必要时用启动器重新校验或重新安装。"
       ]
     },
     {
@@ -2180,6 +2312,34 @@
       ]
     },
     {
+      "id": "错误码/mixin-compatibility-level",
+      "title": "Mixin 兼容级别不支持",
+      "category": "mixin",
+      "url": "/error/错误码/mixin-compatibility-level",
+      "fingerprints": [
+        "The requested compatibility level",
+        "could not be set",
+        "Level is not supported by the active JRE or ASM version"
+      ],
+      "aliases": [
+        "requested compatibility level",
+        "MixinInitialisationError",
+        "MixinEnvironment.setCompatibilityLevel",
+        "MixinConfig.initCompatibilityLevel"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "MixinInitialisationError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "记录日志中实际请求的兼容级别、active JRE 和 ASM 版本，不要只看启动器安装了哪些 Java。",
+        "按 Minecraft 与加载器的支持要求选择 Java，并确认模组构建支持该运行环境。",
+        "如果模组明确要求更高的兼容级别，再确认所用游戏版本和加载器是否允许对应运行时。",
+        "检查是否混用了其他 Minecraft 版本的模组或 Mixin 配置。"
+      ]
+    },
+    {
       "id": "错误码/mixin-apply-failed",
       "title": "Mixin 注入失败（Critical injection failure）",
       "category": "mixin",
@@ -2210,7 +2370,7 @@
       "severity": "crash",
       "quickSteps": [
         "按模组发布页要求配对版本，不要只更新其中一个。",
-        "检查日志里报错的模组是否有兼容版本。必要时在备份实例中暂时停用其中一方测试。",
+        "检查 createcraftedbeginning 和 Sable Aeronautics Scaling 是否有兼容版本。必要时在备份实例中暂时停用其中一方测试，保留 Create 本体。",
         "更新模组；若作者已修复，旧版本无法自行解决。"
       ]
     },
@@ -2294,6 +2454,33 @@
       "severity": "crash",
       "quickSteps": [
         "更新相关模组与前置到匹配版本。"
+      ]
+    },
+    {
+      "id": "错误码/classformat-error",
+      "title": "ClassFormatError：类中出现重复字段或方法定义",
+      "category": "mods",
+      "url": "/error/错误码/classformat-error",
+      "fingerprints": [
+        "ClassFormatError: Duplicate method name",
+        "ClassFormatError: Duplicate field name"
+      ],
+      "aliases": [
+        "java.lang.ClassFormatError: Duplicate method name",
+        "java.lang.ClassFormatError: Duplicate field name",
+        "Duplicate method name with signature in class file",
+        "Duplicate field name with signature in class file"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "ClassFormatError"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "备份版本目录，临时移出最近安装或更新的类转换、OptiFine 和兼容补丁组件，用最小组合重启。",
+        "若最小组合复现，核对 Minecraft、Forge 与 OptiFine 的发布页支持组合，换用明确兼容的构建。",
+        "若移出某个组件后消失，再逐个恢复其它模组，确认是哪一组转换发生冲突。",
+        "保留完整崩溃报告、重复字段或方法名称及签名和目标类名，反馈给对应组件维护者。"
       ]
     },
     {
@@ -2614,17 +2801,39 @@
       ]
     },
     {
+      "id": "错误码/registry-unbound-structure",
+      "title": "创建世界失败：注册表存在未绑定值（Unbound values in registry）",
+      "category": "mods",
+      "url": "/error/错误码/registry-unbound-structure",
+      "fingerprints": [
+        "java.lang.illegalstateexception: unbound values in registry resourcekey[minecraft:root / minecraft:worldgen/structure]"
+      ],
+      "aliases": [
+        "java.lang.IllegalStateException: Unbound values in registry ResourceKey",
+        "Failed to load registries"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "IllegalStateException"
+      ],
+      "severity": "crash",
+      "quickSteps": []
+    },
+    {
       "id": "错误码/verifyerror",
-      "title": "VerifyError：Bad local variable type",
+      "title": "字节码校验失败（VerifyError）",
       "category": "mods",
       "url": "/error/错误码/verifyerror",
       "fingerprints": [
-        "java.lang.VerifyError: Bad local variable type"
+        "java.lang.VerifyError: Bad type on operand stack",
+        "Caused by: java.lang.VerifyError: Bad type on operand stack",
+        "java.lang.VerifyError: Bad local variable type",
+        "java.lang.VerifyError: Expecting a stackmap frame at branch target #"
       ],
       "aliases": [
-        "java.lang.VerifyError: Bad type on operand stack",
-        "java.lang.VerifyError: Expecting a stackmap frame at branch target #",
-        "Caused by: java.lang.VerifyError: Bad type on operand stack"
+        "Bad type on operand stack",
+        "Bad local variable type",
+        "Expecting a stackmap frame"
       ],
       "keywords": [],
       "exceptionClasses": [
@@ -2632,7 +2841,10 @@
       ],
       "severity": "crash",
       "quickSteps": [
-        "先重下该模组；仍报 VerifyError 就换与当前游戏版本匹配的构建，别混用旧 jar。"
+        "从 Location 找到报错类，并记录完整的 Reason 与字节码位置。",
+        "核对报错类来自游戏、加载器还是某个模组，不要仅凭某一条消息推定根因。",
+        "重新获取对应组件，避免使用手动修改、重复打包或来源不明的 jar。",
+        "换用与当前 Minecraft、加载器和 Java 匹配的构建。"
       ]
     },
     {
@@ -2691,7 +2903,7 @@
       "quickSteps": [
         "加载器明确列出缺失前置时，安装支持当前 Minecraft 和加载器、且满足日志版本范围的前置。",
         "换用当前游戏版本的模组；不要跨版本复制。",
-        "重新安装对应的模组加载器，或按专题文章处理。"
+        "重新安装 Forge/NeoForge/Fabric，或按专题文章处理。"
       ]
     },
     {
@@ -3078,9 +3290,10 @@
       ],
       "severity": "crash",
       "quickSteps": [
-        "安装与当前加载器匹配的 Kotlin 语言适配器（Kotlin 前置）。",
-        "更新或回退 Kotlin 前置，直到与 Kotlin 模组要求一致。",
-        "删除对应的 Kotlin 模组即可。"
+        "安装 fabric-language-kotlin。",
+        "安装/更新 Kotlin for Forge（KotlinLanguageProvider 由它提供）。",
+        "更新/回退 Kotlin 前置，直到与 Kotlin 模组要求一致。",
+        "删除对应 Kotlin 模组即可。"
       ]
     },
     {
@@ -3701,9 +3914,37 @@
       "exceptionClasses": [],
       "severity": "crash",
       "quickSteps": [
-        "把渲染器从 Krypton 换成另一个渲染器（MG / Zink），重启后再试。",
+        "把渲染器从 Krypton 换成 MobileGlues（MG），重启后再试。",
         "仍崩就更新 TACZ 到与当前 Minecraft 和渲染器匹配的版本。",
         "不需要 TACZ 的话，移除它。"
+      ]
+    },
+    {
+      "id": "错误码/gl-framebuffer-incomplete-attachment",
+      "title": "帧缓冲附件不完整（GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT）",
+      "category": "render",
+      "url": "/error/错误码/gl-framebuffer-incomplete-attachment",
+      "fingerprints": [
+        "java.lang.RuntimeException: GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT",
+        "RenderTarget.checkStatus(RenderTarget.java:159)",
+        "RenderTarget.createBuffers(RenderTarget.java:131)"
+      ],
+      "aliases": [
+        "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT",
+        "INCOMPLETE_ATTACHMENT",
+        "RenderTarget.enableStencil",
+        "RenderTarget.createBuffers"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "记录崩溃发生在启动、调整窗口大小还是进入世界时。",
+        "更新或回退 Iris、Sodium 等渲染模组，确认它们支持当前游戏版本。",
+        "在备份实例中暂时关闭光影，再逐个停用 Veil、ImmediatelyFast 等渲染模组做对照。",
+        "换用设备支持且版本匹配的渲染器测试，例如 MobileGlues 或 Zink；不要混用多个渲染器。"
       ]
     },
     {
@@ -3785,6 +4026,58 @@
       ]
     },
     {
+      "id": "错误码/resource-pack-metadata",
+      "title": "资源包缺少 min_format / max_format",
+      "category": "resource",
+      "url": "/error/错误码/resource-pack-metadata",
+      "fingerprints": [
+        "Pack declares support for version newer than 64, but is missing mandatory fields min_format and max_format"
+      ],
+      "aliases": [
+        "Error reading pack metadata, attempting fallback type",
+        "missing mandatory fields min_format and max_format"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "warning",
+      "quickSteps": [
+        "更新资源包到明确支持当前 Minecraft 版本的构建。",
+        "暂时没有新版时，先停用它，再逐个启用资源包确认警告来源。",
+        "自行维护资源包时，按当前版本规范补齐 minformat 和 maxformat，并核对 packformat。",
+        "若同一日志后面另有最终异常或崩溃报告，应优先处理最终故障。"
+      ]
+    },
+    {
+      "id": "错误码/shader-precision-missing",
+      "title": "Sodium 着色器缺少默认精度（no default precision defined）",
+      "category": "shader",
+      "url": "/error/错误码/shader-precision-missing",
+      "fingerprints": [
+        "Shader compilation log for sodium:blocks/block_layer_opaque.fsh",
+        "no default precision defined for function 'linear_fog_value'",
+        "java.lang.RuntimeException: Shader compilation failed, see log for details",
+        "net.caffeinemc.mods.sodium.client.gl.shader.GlShader.<init>(GlShader.java:37)"
+      ],
+      "aliases": [
+        "S0033",
+        "no default precision defined",
+        "linear_fog_value",
+        "block_layer_opaque.fsh",
+        "Shader compilation failed, see log for details"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "RuntimeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "确认是否未开启光影包；本页针对 Shaderpack: (off) 仍崩溃的情况。",
+        "更新或回退 Sodium 到明确支持当前 Minecraft 版本的构建。",
+        "在备份实例中暂时移除 Iris、Sodium Extra、QuickSkin，逐个测试是否恢复。",
+        "检查是否有其他模组修改 Sodium 的 fog 或区块着色器。"
+      ]
+    },
+    {
       "id": "错误码/shader-unknown-variable",
       "title": "光影变量不被识别（Unknown variable）",
       "category": "shader",
@@ -3841,8 +4134,62 @@
       ]
     },
     {
+      "id": "错误码/required-shader-backend-capability",
+      "title": "必需着色器加载失败（渲染后端能力缺失 / 不兼容）",
+      "category": "shader",
+      "url": "/error/错误码/required-shader-backend-capability",
+      "fingerprints": [
+        "does not support required features from FeatureSet",
+        "required features"
+      ],
+      "aliases": [
+        "required features",
+        "missing required features",
+        "render backend capability"
+      ],
+      "keywords": [],
+      "exceptionClasses": [],
+      "severity": "crash",
+      "quickSteps": [
+        "先区分日志证据：明确的后端能力缺失或不兼容使用本页；普通 GLSL 编译或链接失败使用编译页。",
+        "查看 does not support required features 前后的内容，记录设备、功能集和缺失能力。",
+        "更新渲染后端到支持当前游戏所要求能力的构建；若仍有问题，可用设备支持的其它渲染器做对照。",
+        "核对游戏、Java 和渲染器版本是否满足各自的支持要求。"
+      ]
+    },
+    {
+      "id": "错误码/mod-shader-registration-failed",
+      "title": "模组着色器注册失败（Mixin 回调异常）",
+      "category": "shader",
+      "url": "/error/错误码/mod-shader-registration-failed",
+      "fingerprints": [
+        "Invalid shaders/core/rendertype_cloak.json: The call m_166612_ is not cancellable.",
+        "Exception caught during firing event: Invalid shaders/core/rendertype_cloak.json",
+        "org.spongepowered.asm.mixin.injection.callback.CancellationException: The call m_166612_ is not cancellable.",
+        "com.awesomehippo.chamelemobs.client.CloakRenderType register(Lnet/minecraftforge/client/event/RegisterShadersEvent;)V"
+      ],
+      "aliases": [
+        "RegisterShadersEvent",
+        "CloakRenderType",
+        "The call m_166612_ is not cancellable",
+        "handler$bnl000$iris$causeException"
+      ],
+      "keywords": [],
+      "exceptionClasses": [
+        "CancellationException",
+        "handler$bnl000$iris$causeException"
+      ],
+      "severity": "crash",
+      "quickSteps": [
+        "核对 Chamelemobs、Oculus/Iris、Embeddium 是否都支持 Minecraft 1.20.1 和当前 Forge 小版本。",
+        "更新或回退到相互兼容的版本；不要只更新其中一个。",
+        "在备份实例中暂时移除 Chamelemobs，验证是否恢复。",
+        "若需要 Chamelemobs，再暂时移除 Oculus/Iris 做对照，确认是哪一个组合触发。"
+      ]
+    },
+    {
       "id": "错误码/shader-compile-failed",
-      "title": "着色器编译 / 链接失败（光影通用）",
+      "title": "着色器编译 / 链接失败（GLSL）",
       "category": "shader",
       "url": "/error/错误码/shader-compile-failed",
       "fingerprints": [
@@ -3867,11 +4214,11 @@
         "RuntimeException",
         "ClassCastException"
       ],
-      "severity": "degraded",
+      "severity": "crash",
       "quickSteps": [
-        "换匹配版本的光影包，或更新 Iris/Oculus。",
-        "按 Iris 发布页要求安装对应 Sodium 版本。",
-        "关闭高级光影特性或换轻量光影；手机端不能单独换驱动，更新系统版本。"
+        "核对游戏与资源包版本，重新校验核心资源，并移除或替换版本不匹配的资源包。",
+        "按日志中涉及的光影包、Iris/Oculus 或 Sodium 核对发布页的版本配套要求。",
+        "更新到支持所需能力的渲染后端或驱动；移动端按设备支持情况选择渲染器。"
       ]
     },
     {
@@ -4033,7 +4380,7 @@
         "重启游戏，进世界后等资源重载完全结束，先别连续挖方块或放水。",
         "重装或更新与当前游戏版本匹配的 Forge，确认只保留一套，不要混装不同加载器版本。",
         "移出修改战利品表的数据包或模组，确认能正常刷掉落后再逐个加回。",
-        "仍复现就备份存档，把完整崩溃报告和启动日志一起保存；不要先删世界。"
+        "仍复现就备份存档，把完整崩溃报告和 latest.log 一起保存；不要先删世界。"
       ]
     },
     {
@@ -4067,14 +4414,11 @@
       "fingerprints": [
         "description: ticking entity",
         "description: ticking block entity",
-        "description: ticking player",
         "exception in server tick loop"
       ],
       "aliases": [
         "Ticking entity",
-        "Ticking block entity",
-        "Ticking player",
-        "Player being ticked"
+        "Ticking block entity"
       ],
       "keywords": [],
       "exceptionClasses": [],

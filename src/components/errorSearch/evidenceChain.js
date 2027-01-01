@@ -6,6 +6,8 @@
  * 纯函数、无依赖、移动端可运行。
  */
 
+import { splitLogLines } from './logLines.js';
+
 // 这些是崩溃报告的包装/分区行，不是根因，容易把通用 NPE/渲染类顶上来
 const NOISE_RE = /^(?:net\.minecraft\.)?reportedexception\b|^error section:|^reported exception thrown|minecraft crash report|^description:|^-+$|^#@\?@#/i;
 // Forge 的 reference map 读不到是已知无害警告
@@ -16,19 +18,21 @@ const LOAD_RE = /^DLOPEN\s*:|^=+\s*[A-Z ]+\s*=+$|^Java argument:|^Minecraft argu
 const CACHE_FALLBACK_RE = /Exception while fetching manifest:[^\n]{0,300}?(?:ConnectException|SocketException|SocketTimeoutException)[^\n]{0,160}?Using cached version or offline fallback/i;
 // Mixin 的可选兼容目标探测会把 ClassNotFoundException 写在 WARN 行；这不代表加载失败。
 const OPTIONAL_MIXIN_CLASS_RE = /\bMixin\/WARN\]:\s*(?:Error loading class:|@Mixin target\b)/i;
-const KEY_RE = /exception|error|failed|missing|caused by|unsupported|incompatible|mismatched|could not|unable to|refused|no such|not found|invalid|corrupt|requires|crash|fatal|denied|timeout|mixin|mod id|exit(?:ed)? with code|exit code|openjdk exited|sigsegv|sigabrt|fatal signal|siginfo:|manually triggered|description:\s*ticking|server tick loop|chunk nbt|mod list/i;
+const KEY_RE = /exception|error|failed|missing|caused by|unsupported|incompatible|mismatched|could not|unable to|refused|no such|not found|not loaded|invalid|corrupt|requires|needs language provider|crash|fatal|denied|timeout|mixin|mod id|exit(?:ed)? with code|exit code|openjdk exited|sigsegv|sigabrt|fatal signal|siginfo:|manually triggered|description:\s*ticking|server tick loop|chunk nbt|mod list|no main manifest attribute/i;
 // 资源包模型/语言文件的 JSON 警告只是跳过单个文件，不影响启动；
 // 这一整块（包括 Caused by / 栈帧）都不应该进入模型候选，否则会把配置加载错误顶到第一。
 const BENIGN_JSON_START_RE = /Failed to load (?:model|blockstate|item model)|Skipped language file|Ignoring invalid|Generated(?:Client)?ResourcePack[^\n]*(?:JsonSyntaxException|MalformedJsonException)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Failed to load (?:config|settings)[^\n]*using (?:the )?defaults?|Unable to parse metadata from|Invalid sounds\.json|Invalid [^\n]{0,60} in resource ?pack/i;
 const BENIGN_JSON_CONT_RE = /Failed to load (?:model|blockstate|item model)|Skipped language file|Ignoring invalid|Generated(?:Client)?ResourcePack|java\.lang\.Throwable:printStackTrace|^\s*at\s+|\bCaused by: com\.google|^com\.google\.gson|^See https:\/\/github\.com\/google\/gson|^\s*\.\.\. \d+ more|^me\.shedaniel\.|^Caused by: com\.google\.gson/i;
 // Mixin 注入帧（handler$<hash>$<mod>$<method>）是渲染 NPE 归属模组的直接证据
 const HANDLER_FRAME_RE = /\.handler\$[0-9a-z]+\$[\w-]+\$[\w$]+\(/i;
+// hs_err 的原生帧与 Signal Handlers 表外形不同；后者不是实际崩溃栈。
+const HS_ERR_NATIVE_FRAME_RE = /^#?\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i;
 // 模组更新检查/公告拉取失败只是连不上网，通常在 WARN 后打一整段 SSL 栈，不能压过真正的崩溃
 const UPDATE_CHECK_START_RE = /Update Check[^\n]*Failed to get update info|Failed to get update info|Failed to check for updates?|Update check failed/i;
 const UPDATE_CHECK_CONT_RE = /^javax\.net\.ssl\.|^Caused by:\s*(?:sun\.security\.|javax\.net\.ssl\.|java\.net\.)|^sun\.security\.|^java\.base\/|^\s*at\s+|^\s*\.\.\. \d+ more/i;
 
 function candidateRank(l) {
-  if (/^caused by:/i.test(l)) return 0;
+  if (/^caused by:/i.test(l) || /^\[[^\]]*\]:\s*caused by:/i.test(l)) return 0;
   if (/^[\w.$]*(?:exception|error)\b/i.test(l)) return 1;
   if (/dlopen failed|unsatisfiedlinkerror|missing or unsupported|which is missing|expected range|mod id|fatal error has been detected|sigsegv|sigabrt|siginfo:|manually triggered|description:\s*ticking|mismatched mod list|chunk nbt read error|handler\$[0-9a-z]+\$/i.test(l)) return 1;
   if (/\/ERROR\]|\[error\]/i.test(l)) return 2;
@@ -37,14 +41,32 @@ function candidateRank(l) {
 
 /** 收集带行号的候选证据节点；返回顺序与旧版 extractCandidates 保持一致。 */
 export function collectCandidateNodes(text, limit = 100) {
-  const seen = new Set();
+  const seen = new Map();
   const out = [];
   let benignJsonBlock = false;
   let updateCheckBlock = false;
-  const lines = String(text == null ? '' : text).split(/\r?\n/);
+  let caughtTaskBlock = false;
+  let nativeFramesBlock = false;
+  const lines = splitLogLines(text);
+  const scene = extractScene(lines.join('\n'));
+  const loaderReport = lines.findIndex((line) => /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line));
+  const finalSceneStart = scene.hasHsErr && scene.fatalLine
+    ? scene.fatalLine
+    : scene.crashHeaderLine || (loaderReport >= 0 ? loaderReport + 1 : 0);
   for (let idx = 0; idx < lines.length; idx += 1) {
     const raw = lines[idx];
     const line = raw.trim();
+    // 宿主任务执行器捕获的异常不是最终进程故障；正文仍由 extractor 保留为 warning。
+    if (/^\[[^\]]+\]\s*\[[^\]/]+\/(?:INFO|WARN|ERROR|FATAL)\]/.test(line)) caughtTaskBlock = false;
+    if (caughtTaskBlock) {
+      if (!line) caughtTaskBlock = false;
+      continue;
+    }
+    if (/(?:Error executing task|Failed to process task)\b/i.test(line)) {
+      // 最终崩溃报告里的 Description/Error executing task 是真实现场标题，不能跳过其异常正文。
+      if (finalSceneStart && idx + 1 < finalSceneStart) caughtTaskBlock = true;
+      continue;
+    }
     if (updateCheckBlock) {
       if (UPDATE_CHECK_CONT_RE.test(line)) continue;
       updateCheckBlock = false;
@@ -63,19 +85,38 @@ export function collectCandidateNodes(text, limit = 100) {
       updateCheckBlock = true;
       continue;
     }
+    if (/^Native frames:/.test(line)) { nativeFramesBlock = true; continue; }
+    if (/^Signal Handlers:/.test(line)) nativeFramesBlock = false;
     if (line.length < 12 || line.length > 800) continue;
-    const forceKeep = /manually triggered|description:\s*ticking (?:block )?entity/i.test(line) || HANDLER_FRAME_RE.test(line);
-    if ((NOISE_RE.test(line) && !forceKeep) || LOAD_RE.test(line) || REFMAP_RE.test(line) || CACHE_FALLBACK_RE.test(line) || OPTIONAL_MIXIN_CLASS_RE.test(line) || !(KEY_RE.test(line) || forceKeep)) continue;
+    // JVM 参数、环境变量和 GL 常量只是上下文；名称里含 invalid/error 不代表故障。
+    if (/^\s*[▷>]|^\s*-D[\w.]+=/.test(line)) continue;
+    const forceKeep = /manually triggered|description:\s*ticking (?:block )?entity/i.test(line) || HS_ERR_NATIVE_FRAME_RE.test(line) || HANDLER_FRAME_RE.test(line);
+    if ((NOISE_RE.test(line) && !forceKeep) || LOAD_RE.test(line) || REFMAP_RE.test(line) || CACHE_FALLBACK_RE.test(line) || OPTIONAL_MIXIN_CLASS_RE.test(line)
+        || /\[Sound engine\/ERROR\]:\s*Stop:\s*Invalid name parameter/i.test(line) || !(KEY_RE.test(line) || forceKeep)) continue;
     // 纯 INFO/DEBUG 行（如 Mixin 版本、mod 列表）不算错误证据
     if (/\/INFO\]|\/DEBUG\]|subsystem version|^\\-- /i.test(line) &&
         !/exception|error|caused by|failed/i.test(line) && !HANDLER_FRAME_RE.test(line)) continue;
     const k = line.toLowerCase();
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push({ raw: line, lineNo: idx + 1, rank: candidateRank(line) });
+    const existing = seen.get(k);
+    if (existing) {
+      // 同一异常常先打印到控制台、再写进最终 crash report/hs_err。
+      // 去重时保留最终现场的行号，避免根因被定位到早期同文记录。
+      if (idx + 1 >= finalSceneStart) existing.lineNo = idx + 1;
+      continue;
+    }
+    const node = { raw: line.replace(/\uFFFD/g, "（乱码）"), lineNo: idx + 1, rank: candidateRank(line), hsErrNativeFrame: nativeFramesBlock && HS_ERR_NATIVE_FRAME_RE.test(line) };
+    seen.set(k, node);
+    out.push(node);
   }
-  out.sort((a, b) => a.rank - b.rank);
-  return out.slice(0, limit);
+  // 排名靠后的最终异常也必须进入候选，不能被大量早期 Caused by 挤出窗口。
+  const ranked = out.sort((a, b) => a.rank - b.rank || a.lineNo - b.lineNo);
+  if (ranked.length <= limit) return ranked;
+  const tailCount = Math.max(1, Math.floor(limit / 3));
+  const tail = ranked.slice().sort((a, b) => b.lineNo - a.lineNo).slice(0, tailCount);
+  const head = ranked.slice(0, limit - tailCount);
+  const selected = new Map();
+  for (const node of [...tail, ...head]) selected.set(node.lineNo, node);
+  return [...selected.values()].sort((a, b) => a.rank - b.rank || a.lineNo - b.lineNo);
 }
 
 /** 兼容旧 API：返回候选错误行文本。 */
@@ -93,7 +134,37 @@ export function extractScene(text) {
   const raw = String(text == null ? '' : text);
   const loaderFull = raw.match(/Loading Minecraft\s+([\w.+-]+)\s+with\s+(Fabric(?: Loader)?|Quilt Loader|NeoForge|Forge)\s*([\w.+-]*)/i);
   const jvmLine = raw.match(/ModLauncher[^\n]*starting:\s*java version\s+([^\s;]+)/i);
-  const javaLine = raw.match(/(?:Java Version|JRE version):\s*([^\n,]+)/i) || raw.match(/java version "([^"]+)"/i);
+  const javaLabelLine = raw.match(/(?:Java Version|JRE version):\s*([0-9][\w.+-]*)/i);
+  const javaQuotedLine = raw.match(/java version "([^"]+)"/i);
+  const javaParenLine = raw.match(/# JRE version:[^\n]*?\(([0-9][\w.+-]*)\)/i);
+  const javaVersion = (jvmLine && jvmLine[1]) || (javaLabelLine && javaLabelLine[1])
+    || (javaQuotedLine && javaQuotedLine[1]) || (javaParenLine && javaParenLine[1]) || '';
+  let loader = loaderFull ? loaderFull[2].replace(/ Loader/i, '') : '';
+  if (!loader) {
+    // 只用加载器自身的强标记，避免把模组文件名/兼容列表里的 Forge/NeoForge 文案当加载器。
+    const neoStrong = /net\.neoforged|--fml\.neoForgeVersion|neoForgeVersion=|INST_NEOFORGE=1/i.test(raw);
+    const forgeStrong = /net\.minecraftforge|--fml\.forgeVersion|forgeVersion=|INST_FORGE=1/i.test(raw);
+    const quiltStrong = /Quilt Loader|org\.quiltmc\.loader|quilt-loader/i.test(raw);
+    const fabricStrong = /Fabric Loader|net\.fabricmc\.loader|MainClass:\s*net\.fabricmc\.loader/i.test(raw);
+    if (neoStrong && !forgeStrong) loader = 'NeoForge';
+    else if (forgeStrong && !neoStrong) loader = 'Forge';
+    else if (/(?:^|\n)[^\n]*\|\s*NEO_FORGED(?:\s|$)/m.test(raw) && !forgeStrong) loader = 'NeoForge';
+    else if (quiltStrong) loader = 'Quilt';
+    else if (fabricStrong) loader = 'Fabric';
+    else if (neoStrong) loader = 'NeoForge';
+    else if (forgeStrong) loader = 'Forge';
+  }
+  const loaderVersion = loaderFull ? (loaderFull[3] || '')
+    : (loader === 'NeoForge' ? (pickMatch(raw, /Detected mod loader NeoForge\s+([\w.+-]+)/i)
+        || pickMatch(raw, /--fml\.neoForgeVersion[,\s]+([\w.+-]+)/i)
+        || pickMatch(raw, /neoForgeVersion=([\w.+-]+)/i)
+        || pickMatch(raw, /neoforge-([\w.+-]+?)(?:-universal)?\.jar/i)
+        || pickMatch(raw, /NeoForge\s+([\w.+-]+)/i))
+      : loader === 'Forge' ? (pickMatch(raw, /Detected mod loader Forge\s+([\w.+-]+)/i)
+        || pickMatch(raw, /--fml\.forgeVersion[,\s]+([\w.+-]+)/i)
+        || pickMatch(raw, /VersionInfo\[[^\]]*forgeVersion=([\w.+-]+)/i)
+        || pickMatch(raw, /Forge\s+([\w.+-]+)/i))
+        : pickMatch(raw, /(?:Fabric Loader|Quilt Loader)\s+([\w.+-]+)/i));
   const exitMatch = raw.match(/OpenJDK exited with code\s*:\s*(-?\d+)|Process exited with status:\s*(?:exit code|exit status):\s*(-?\d+)|Java Exit code:\s*(-?\d+)/i);
   const exitCode = exitMatch ? Number(exitMatch[1] || exitMatch[2] || exitMatch[3]) : null;
   const renderer = pickMatch(raw, /^[^\w\n]{0,3}Renderer:\s*([^\n]+)/im);
@@ -110,39 +181,60 @@ export function extractScene(text) {
     : /ZALITH_VERSION_CODE|zalithlauncher|Zalith Launcher/i.test(raw) ? 'Zalith'
       : /Launcher name:\s*([^\n]+)/i.test(raw) ? pickMatch(raw, /Launcher name:\s*([^\n]+)/i)
         : '';
-  const crashHeader = raw.match(/---- Minecraft Crash Report ----/);
+  const crashHeaders = Array.from(raw.matchAll(/---- Minecraft Crash Report ----/g))
+    .filter((m) => !/THIS IS NOT A ERROR/i.test(raw.slice(m.index, m.index + 700)));
+  // 日志尾部偶尔只剩一个尚未写入正文的 crash header；它不能抹掉前一份完整报告。
+  const completeCrashHeaders = crashHeaders.filter((m) => {
+    const next = crashHeaders.find((x) => x.index > m.index);
+    const body = raw.slice(m.index, next ? next.index : m.index + 20000);
+    return /-- System Details --|^(?:Caused by:\s*)?(?:[\w.$]+\.)*[\w$]*(?:Exception|Error)\b/m.test(body);
+  });
+  const crashHeader = completeCrashHeaders[completeCrashHeaders.length - 1] || crashHeaders[crashHeaders.length - 1];
   const fatalMarker = raw.match(/#\s*A fatal error has been detected|#\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*\(0x|Problematic frame:/i);
-  const crashHeaderLine = crashHeader ? raw.slice(0, crashHeader.index).split(/\r?\n/).length : 0;
+  const crashHeaderLine = crashHeader ? splitLogLines(raw.slice(0, crashHeader.index)).length : 0;
+  const crashTail = crashHeader ? raw.slice(crashHeader.index) : '';
+  const systemDetails = crashTail.match(/-- System Details --/i);
+  const crashEvidenceEndLine = crashHeader && systemDetails
+    ? crashHeaderLine + splitLogLines(crashTail.slice(0, systemDetails.index)).length
+    : 0;
   const fatalIdx = fatalMarker ? fatalMarker.index : -1;
-  const fatalLine = fatalIdx >= 0 ? raw.slice(0, fatalIdx).split(/\r?\n/).length : 0;
+  const fatalLine = fatalIdx >= 0 ? splitLogLines(raw.slice(0, fatalIdx)).length : 0;
   return {
     launcher,
-    loader: loaderFull ? loaderFull[2].replace(/ Loader/i, '') : '',
-    mcVersion: loaderFull ? loaderFull[1] : pickMatch(raw, /--fml\.mcVersion,\s*([\w.+-]+)/i) || pickMatch(raw, /Minecraft Version:\s*([\w.+-]+)/i),
-    loaderVersion: loaderFull ? (loaderFull[3] || '') : pickMatch(raw, /(?:Fabric Loader|Quilt Loader|NeoForge|Forge)\s+([\w.+-]+)/i),
-    javaVersion: (jvmLine && jvmLine[1]) || (javaLine && javaLine[1] ? javaLine[1].trim() : ''),
+    loader,
+    mcVersion: loaderFull ? loaderFull[1]
+      : pickMatch(raw, /--fml\.mcVersion[,\t ]+([\w.+-]+)/i)
+        || pickMatch(raw, /VersionInfo\[[^\]]*mcVersion=([\w.+-]+)/i)
+        || pickMatch(raw, /Minecraft Version:\s*([\w.+-]+)/i),
+    loaderVersion,
+    javaVersion,
     renderer,
     device,
     modCount,
     mods,
     exitCode,
     hasCrashReport: Boolean(crashHeader),
-    hasHsErr: Boolean(fatalMarker) || /hs_err_pid/i.test(raw),
+    hasHsErr: Boolean(fatalMarker),
     isServer: /Dedicated Server|Server thread\/INFO|Starting minecraft server/i.test(raw),
     crashHeaderLine,
+    crashEvidenceEndLine,
     fatalLine,
-    launched: /logged in with entity id|加入了游戏|joined server/i.test(raw),
+    launched: /logged in with entity id|加入了游戏|joined server|at\s+net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.(?:onGameJoin|handleServerPlayReady)\(/i.test(raw),
     normalShutdown: /Stopping!|Process exited with status:\s*exit (?:status|code):\s*0\b/i.test(raw),
   };
 }
 
 function nodeKind(raw) {
-  if (/Problematic frame|SIGSEGV|SIGABRT|SIGILL|SIGBUS|A fatal error has been detected|EXCEPTION_ACCESS_VIOLATION|hs_err/i.test(raw)) return 'native-crash';
+  if (/no main manifest attribute|Error:\s*Invalid or corrupt jarfile/i.test(raw)) return 'error';
+  if (/Problematic frame|SIGSEGV|SIGABRT|SIGILL|SIGBUS|A fatal error has been detected|EXCEPTION_ACCESS_VIOLATION|hs_err|^#\s*[A-Z]\s+\[/i.test(raw)) return 'native-crash';
+  // 普通栈帧里的 re:mixin / jar 名只是归属线索，不能把调用帧本身升级成 Mixin 根因。
+  if (/^\s*at\s+/.test(raw)) return 'stacktrace';
   if (/Mixin|InvalidInjection|InvalidAccessor|Critical injection failure|ClassMetadataNotFound/i.test(raw)) return 'mixin';
   if (/Missing or unsupported mandatory dependencies|Failure message:\s*Mod|HARD_DEP|which is missing|not installed|Mod ID:|currently,?\s+[\w.-]+\s+is/i.test(raw)) return 'dependency';
-  if (/Failed to create mod instance|Mod loading|ModLoading|InvalidModFileException|early loading|Entrypoint|Could not execute entrypoint/i.test(raw)) return 'mod-loading';
+  if (/Failed to create mod instance|Mod loading|ModLoading(?:Exception|Crash|Warning|Error)\b|InvalidModFileException|early loading|Entrypoint|Could not execute entrypoint/i.test(raw)) return 'mod-loading';
+  if (/ResolutionException|reads another module named|split package/i.test(raw)) return 'mod-loading';
   if (/Failed to load required shader|Couldn't compile .*shader|Failed to compile shader|shaderpack|Failed to find or load pipeline|GL_FRAMEBUFFER|GL error|OpenGL|Vulkan|renderpearl|GLFW/i.test(raw)) return 'shader';
-  if (/UnsatisfiedLinkError|dlopen failed|library "[^"]+" not found|missing compatible architecture|lib\w+\.(?:so|dll|dylib)/i.test(raw)) return 'native';
+  if (/UnsatisfiedLinkError|dlopen failed|Native registration unable to find class|library "[^"]+" not found|missing compatible architecture|lib\w+\.(?:so|dll|dylib)|\b(?:native|shared|JNI|\w+) libraries are not loaded/i.test(raw)) return 'native';
   if (/Parsing error loading recipe|MalformedJson|JsonSyntaxException|JsonParseException|ConfigLoadingException|Failed to load FML config|config file/i.test(raw)) return 'config';
   if (/BindException|ConnectException|Socket|HTTP|PKIX|SSL|401|Realms|auth/i.test(raw)) return 'network';
   if (/exit(?:ed)? with code|exit code/i.test(raw)) return 'exit';
@@ -153,9 +245,11 @@ function nodeKind(raw) {
 }
 
 function nodeStage(raw, scene) {
-  if (/Problematic frame|SIGSEGV|SIGABRT|SIGILL|SIGBUS|hs_err|EXCEPTION_ACCESS_VIOLATION/i.test(raw)) return 'native';
+  if (/Problematic frame|SIGSEGV|SIGABRT|SIGILL|SIGBUS|hs_err|EXCEPTION_ACCESS_VIOLATION|^#\s*[A-Z]\s+\[/i.test(raw)) return 'native';
+  if (/MixinApplyError|MixinTransformerError|InvalidInjectionException|InvalidAccessorException|Mixin transformation|ModuleLayerHandler|Failed to create mod instance|Class transformation|UnMixinExtension|FastQuitConfig\.<clinit>|ResolutionException|reads another module named|split package/i.test(raw)) return 'mod-loading';
+  if (/GameData|BuiltInRegistries|RegistryObject\.get|PokeChestFeature|\.genBlocks\(|\.place\(/i.test(raw)) return 'world-tick';
+  if (/RenderTarget|FrameBuffer|Framebuffer|GL_FRAMEBUFFER|IRenderType|ItemInHandRenderer|EntityRenderer|Gui(?:Inventory)?\.|shader|pipeline|OpenGL|Vulkan|render|screen|glfw|GLFW|GUI/i.test(raw)) return 'render';
   if (/tick|Tick|chunk|Chunk|Entity|entity|world tick|server tick loop/i.test(raw)) return 'world-tick';
-  if (/shader|pipeline|OpenGL|Vulkan|render|Render|screen|Screen|glfw|GLFW|GUI|gui/i.test(raw)) return 'render';
   if (/Missing or unsupported|Failure message|Mod ID|Mixin|entrypoint|ModLoading|mod loading|Forge|Fabric|NeoForge|loader|Frame|Mod File/i.test(raw)) return 'mod-loading';
   if (/BindException|ConnectException|Socket|HTTP|PKIX|SSL|401|Realms|auth/i.test(raw)) return 'network';
   if (/Loading Minecraft|ModLauncher|Setting user|Environment:/i.test(raw)) return 'startup';
@@ -164,8 +258,16 @@ function nodeStage(raw, scene) {
 }
 
 function nodeSeverity(raw) {
-  if (/FATAL|A fatal error has been detected|SIGSEGV|SIGABRT|SIGILL|SIGBUS|EXCEPTION_ACCESS_VIOLATION|OutOfMemoryError|fatal signal|Game crashed/i.test(raw)) return 'fatal';
-  if (/\/ERROR\]|\[ERROR\]|\bERROR\b|Exception|Error|Failed|failed|Crash report saved/i.test(raw)) return 'error';
+  // 渲染器配置键名中的 ignoreError 不是错误事件；设置项只描述运行参数。
+  if (/^\[MobileGlues\] Setting:/i.test(raw)) return 'info';
+  if (/Native registration unable to find class/i.test(raw)) return 'error';
+  if (/no main manifest attribute|Error:\s*Invalid or corrupt jarfile/i.test(raw)) return 'error';
+  if (/glGetError\(\) always return GL_NOERROR|multidrawMode\/multidrawDisableBackends are no longer used/i.test(raw)) return 'info';
+  if (/FATAL|A fatal error has been detected|SIGSEGV|SIGABRT|SIGILL|SIGBUS|EXCEPTION_ACCESS_VIOLATION|OutOfMemoryError|fatal signal|Game crashed|^#\s*[A-Z]\s+\[/i.test(raw)) return 'fatal';
+  // INFO 行里的 GL_NOERROR、displayError、异常类名探测等不是错误事件。
+  if (/\/INFO\]|\/DEBUG\]/i.test(raw) && !/\/ERROR\]|\[ERROR\]/i.test(raw)
+      && !/(?:Exception|Error):\s|Caused by:\s*[\w.$]*(?:Exception|Error)\b/i.test(raw)) return 'info';
+  if (/\/ERROR\]|\[ERROR\]|\bERROR\b|\b[\w.$]*(?:Exception|Error|Throwable)\b|Failed|failed|Crash report saved/i.test(raw)) return 'error';
   if (/\/WARN\]|\bWARN\b/i.test(raw)) return 'warn';
   return 'info';
 }
@@ -189,57 +291,130 @@ function nodeException(raw) {
 }
 
 function noiseRole(raw) {
-  return /Update Check[^\n]*Failed|Failed to get update info|Failed to process update information|Using cached version or offline fallback|Reference map .* could not be read|Error loading class:|@Mixin target .* was not found|OSHI|Realms.*Status:\s*401|InvalidCredentialsException:\s*Status:\s*401/i.test(raw);
+  const line = String(raw || '');
+  // Throwable 自己打印的“Caused by”仍是真实异常标题；只有它输出的 at/... 栈帧是重复噪声。
+  if (/\[java\.lang\.Throwable:print(?:Enclosed)?StackTrace:\d+\]/i.test(line)
+    && !/(?:Exception|Error|Throwable)\b\s*:|^\s*Caused by:/i.test(line)) return 'noise';
+  return /THIS IS NOT A ERROR|CrashAssistantApp|This won't cause any issues to the main game process|For more details see the full crash report file|Crashed! The full crash report has been saved|Preparing crash report|FMLSecurityManager\$ExitTrappedException|^\s*Thread Dump:|Update Check[^\n]*Failed|Failed to get update info|Failed to process update information|Using cached version or offline fallback|Reference map .* could not be read|Error loading class:|@Mixin target .* was not found|OSHI|Realms.*Status:\s*401|^\s*A detailed walkthrough of the error|^\s*Recovery reason:|^\s*Entity's (?:Vehicle|Rider):|\broot cause:\s*java\.lang\./i.test(line);
+}
+
+// 游戏进入崩溃保存流程后，配置/模组清单可能尚未就绪。此时打印的配置初始化 NPE
+// 及其启动器包装链是保存失败的次生结果，不能取代先前的真实故障。
+function isCrashSaveNpe(raw, lineNo, sourceLines) {
+  return /NullPointerException/.test(String(raw || ''))
+    && /waitForSaveOnCrash/.test(sourceLines.slice(Math.max(0, lineNo - 101), lineNo + 100).join('\n'));
 }
 
 /** 构造证据节点、因果边与主证据链。 */
 export function buildEvidenceChain(text, opts = {}) {
   const raw = String(text == null ? '' : text);
+  const sourceLines = splitLogLines(raw);
   const scene = opts.scene || extractScene(raw);
   const candidates = opts.nodes ? opts.nodes.slice() : collectCandidateNodes(raw, opts.limit || 100);
   const nodes = candidates.map((c, i) => {
     const id = `e${i + 1}`;
-    const kind = nodeKind(c.raw);
+    const kind = c.hsErrNativeFrame ? 'native-crash' : nodeKind(c.raw);
     const ex = nodeException(c.raw);
+    const previous = sourceLines[(c.lineNo || 1) - 2] || '';
+    const launcherSummary = /\[java\.lang\.Throwable:print(?:Enclosed)?StackTrace:\d+\]/i.test(c.raw)
+      && /\broot cause:\s*java\.lang\./i.test(previous);
     return {
       id,
       lineNo: c.lineNo || 0,
       raw: c.raw,
       kind,
-      stage: nodeStage(c.raw, scene),
-      severity: nodeSeverity(c.raw),
+      stage: c.hsErrNativeFrame ? 'native' : nodeStage(c.raw, scene),
+      severity: c.hsErrNativeFrame ? 'fatal' : nodeSeverity(c.raw) === 'error' && /Suppressed ZIP exception loading PNG/i.test(c.raw)
+        && /Exception when loading[^\n]*using material colour/i.test(sourceLines[c.lineNo] || '') ? 'warn' : nodeSeverity(c.raw),
       actor: nodeActor(c.raw),
       exception: ex.exception,
       fullException: ex.fullException || '',
       exceptionMessage: ex.exceptionMessage || '',
-      isCausedBy: /^\s*Caused by:/i.test(c.raw),
+      isCausedBy: /^\s*Caused by:/i.test(c.raw) || /^\[[^\]]*\]:\s*Caused by:/i.test(c.raw) || /\[java\.lang\.Throwable:print(?:Enclosed)?StackTrace:\d+\]:\s*Caused by:/i.test(c.raw),
+      isSuppressed: /^\s*Suppressed:/i.test(c.raw),
       causeDepth: 0,
       parentId: '',
-      role: noiseRole(c.raw) ? 'noise' : 'evidence',
+      role: launcherSummary ? 'noise' : noiseRole(c.raw) || (isCrashSaveNpe(c.raw, c.lineNo, sourceLines)
+        || (/NullPointerException/.test(c.raw)
+          && /CrashReport\.addCategory|handler\$[\da-z]+\$bettercrashes\$|afterPopulateEnvironment/.test(splitLogLines(raw).slice((c.lineNo || 1) - 1, (c.lineNo || 1) + 100).join('\n')))) ? 'noise' : 'evidence',
     };
   });
   const edges = [];
   const ordered = nodes.slice().sort((a, b) => a.lineNo - b.lineNo);
-  // 因果链：Caused by 串起外层异常 -> 内层根因
+  const crashLine = scene.crashHeaderLine || 0;
+  const loaderReportLine = splitLogLines(raw).findIndex((line) => /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line)) + 1;
+  // 因果链：Caused by 串起外层异常 -> 内层根因。
+  // 异常关联优先使用线程上下文：线程标识明确且不一致时禁止跨线程关联；
+  // 线程标识缺失时只在「当前区段只有一条未闭合异常链」时才凭位置关联，
+  // 否则保留未关联状态（parentId 为空、causeDepth 0），不强行编造因果关系。
+  const threadOf = (rawLine) => {
+    const line = String(rawLine || '');
+    const tg = line.match(/ThreadGroup:uncaughtException:(\d+)/);
+    if (tg) return `#${tg[1]}`;
+    const named = line.match(/^Exception in thread "([^"]+)"/i);
+    if (named) return named[1];
+    const prefixed = line.match(/^\[[^\]]*\]\s*\[([^\]/]+)\/(?:INFO|WARN|ERROR|FATAL|DEBUG)\]/i)
+      || line.match(/\[([^\]/]+)\/(?:INFO|WARN|ERROR|FATAL|DEBUG)\]\s*:/i);
+    return prefixed ? prefixed[1].trim() : '';
+  };
   let lastException = null;
+  const lastByThread = new Map();
+  let openHeaders = 0; // 自上次成功关联或场景边界以来未闭合的异常头数量；>=2 说明异常输出已交错
+  const sceneBounds = [crashLine, loaderReportLine, scene.hasHsErr ? scene.fatalLine : 0]
+    .filter((n) => n > 0).sort((a, b) => a - b);
+  let sceneCrossed = 0;
   for (const node of ordered) {
-    if (node.kind !== 'exception' && !node.isCausedBy) continue;
-    if (node.isCausedBy && lastException && Math.abs(node.lineNo - lastException.lineNo) <= 800) {
-      node.parentId = lastException.id;
-      node.causeDepth = (lastException.causeDepth || 0) + 1;
-      edges.push({ from: lastException.id, to: node.id, relation: 'caused_by' });
-    } else {
-      node.causeDepth = 0;
+    // 最终报告是独立异常树，不能继承控制台里上一份同名异常的 Caused by 深度。
+    while (sceneCrossed < sceneBounds.length && node.lineNo > sceneBounds[sceneCrossed]) {
+      sceneCrossed += 1;
+      lastException = null;
+      lastByThread.clear();
+      openHeaders = 0;
     }
+    if (node.kind !== 'exception' && !node.isCausedBy) continue;
+    const thread = threadOf(node.raw);
+    if (node.isCausedBy) {
+      let parent = null;
+      if (thread && lastByThread.has(thread)) {
+        // 同一线程内的输出是顺序的，可以放心串联
+        parent = lastByThread.get(thread);
+      } else if (!thread && lastException && openHeaders <= 1) {
+        // 无线程标识：只有一条未闭合异常链时才凭位置关联
+        parent = lastException;
+      }
+      if (parent && Math.abs(node.lineNo - parent.lineNo) <= 800) {
+        node.parentId = parent.id;
+        node.causeDepth = (parent.causeDepth || 0) + 1;
+        edges.push({ from: parent.id, to: node.id, relation: 'caused_by' });
+        if (!thread) openHeaders = 0;
+      } else {
+        // 归属无法确定：不建立因果边，保留未知状态
+        node.causeDepth = 0;
+      }
+    } else if (node.role !== 'noise' && !node.isSuppressed) {
+      openHeaders += 1;
+    }
+    if (thread) lastByThread.set(thread, node);
     lastException = node;
   }
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const node of ordered) {
+    if (!isCrashSaveNpe(node.raw, node.lineNo, sourceLines)) continue;
+    let parent = byId.get(node.parentId);
+    while (parent && Math.abs(parent.lineNo - node.lineNo) <= 100) {
+      if (!/\[java\.lang\.Throwable:print(?:Enclosed)?StackTrace:\d+\]/i.test(parent.raw)) break;
+      parent.role = 'noise';
+      parent = byId.get(parent.parentId);
+    }
+  }
   // 崩溃报告/描述 -> 首个错误节点；退出码 -> 前一个致命节点
-  const crashLine = scene.crashHeaderLine || 0;
-  if (crashLine) {
-    const firstReport = ordered.find((n) => n.lineNo > crashLine && n.lineNo <= crashLine + 180 && n.role !== 'noise');
+  const originalLines = sourceLines;
+  if (crashLine || loaderReportLine) {
+    const reportLine = crashLine || loaderReportLine;
+    const firstReport = ordered.find((n) => n.lineNo > reportLine && n.lineNo <= reportLine + 180 && n.role !== 'noise');
     if (firstReport) {
       firstReport.role = firstReport.role === 'evidence' ? 'primary' : firstReport.role;
-      edges.push({ from: `crash-report@${crashLine}`, to: firstReport.id, relation: 'reports' });
+      edges.push({ from: `crash-report@${reportLine}`, to: firstReport.id, relation: 'reports' });
     }
   }
   for (const node of ordered) {
@@ -254,24 +429,104 @@ export function buildEvidenceChain(text, opts = {}) {
   const kindWeight = {
     'native-crash': 10, 'mixin': 9, 'dependency': 9, 'mod-loading': 9, 'shader': 8,
     'native': 8, 'exception': 7, 'config': 6, 'error': 5, 'network': 4,
-    'evidence': 2, 'description': 1, 'exit': 0,
+    'evidence': 2, 'stacktrace': 1, 'description': 1, 'exit': 0,
   };
   const sevWeight = { fatal: 6, error: 4, warn: 1, info: 0 };
   let pool = ordered.filter((n) => n.role !== 'noise' && n.role !== 'result');
-  if (crashLine) {
-    const inReport = pool.filter((n) => n.lineNo > crashLine);
+  // 最终独立原生报告压过较早的 Java 崩溃报告；Recovery reason 等附录历史失败不参与最终裁决。
+  if (scene.hasHsErr && scene.fatalLine) {
+    const inFatal = pool.filter((n) => n.lineNo >= scene.fatalLine);
+    if (inFatal.length) pool = inFatal;
+  } else if (loaderReportLine) {
+    const inReport = pool.filter((n) => n.lineNo > loaderReportLine && n.lineNo < loaderReportLine + 180);
     if (inReport.length) pool = inReport;
+  } else if (crashLine) {
+    const reportStart = raw.indexOf('---- Minecraft Crash Report ----');
+    const recovery = raw.slice(reportStart).match(/Recovery reason/i);
+    const endLine = scene.crashEvidenceEndLine || Infinity;
+    const inReport = pool.filter((n) => n.lineNo > crashLine && n.lineNo < endLine
+      && (!recovery || n.lineNo < crashLine + splitLogLines(raw.slice(reportStart, reportStart + recovery.index)).length - 1));
+    if (inReport.length) pool = inReport;
+  } else {
+    // 实时日志没有最终报告时，以最后一个实质错误块为主；早期背景错误和 INFO 提示不能靠类型权重压过它。
+    const substantive = pool.filter((n) => ['fatal', 'error'].includes(n.severity)
+      && ['native-crash', 'native', 'mixin', 'dependency', 'mod-loading', 'shader', 'exception', 'config', 'error'].includes(n.kind));
+    if (substantive.length) {
+      // 实时日志的最终致命异常优先于其后后台任务打印的普通 ERROR；
+      // 没有致命异常时才采用最后一个实质错误块。
+      const fatal = substantive.filter((n) => n.severity === 'fatal');
+      const last = fatal[fatal.length - 1] || substantive[substantive.length - 1];
+      pool = substantive.filter((n) => n === last || n.parentId === last.id || last.parentId === n.id);
+    }
   }
   const deepest = pool.length ? Math.max(...pool.map((n) => n.causeDepth || 0)) : 0;
-  const candidatesRoot = pool.filter((n) => (n.causeDepth || 0) === deepest);
+  const deepestPool = pool.filter((n) => (n.causeDepth || 0) === deepest);
+  // 崩溃报告尾部的 Mixins/System Details 是 INFO 摘要，不能凭类型权重压过同段的真实异常。
+  const substantiveRoots = deepestPool.filter((n) => ['fatal', 'error'].includes(n.severity)
+    || (scene.hasHsErr && /Problematic frame:|^#\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i.test(n.raw)));
+  const candidatesRoot = substantiveRoots.length ? substantiveRoots : deepestPool.filter((n) => ['error', 'fatal'].includes(n.severity));
   let primary = null;
+  const nativeSectionAt = raw.indexOf('Native frames:');
+  const nativeSectionLine = nativeSectionAt >= 0 ? splitLogLines(raw.slice(0, nativeSectionAt)).length : 0;
+  const handlersAt = nativeSectionAt >= 0 ? raw.indexOf('\nSignal Handlers:', nativeSectionAt) : -1;
+  const nativeEndLine = handlersAt >= 0 ? splitLogLines(raw.slice(0, handlersAt)).length : Infinity;
+  const firstNativeFrame = scene.hasHsErr && nativeSectionAt >= 0
+    ? candidatesRoot.filter((n) => n.lineNo > nativeSectionLine && n.lineNo <= nativeEndLine && HS_ERR_NATIVE_FRAME_RE.test(n.raw))
+      .sort((a, b) => a.lineNo - b.lineNo)[0]
+    : null;
   for (const n of candidatesRoot) {
-    const score = (kindWeight[n.kind] || 0) * 10 + (sevWeight[n.severity] || 0);
-    if (!primary || score >= primary._score) primary = { ...n, _score: score };
+    const nativeFrame = scene.hasHsErr && n.id === firstNativeFrame?.id ? 120
+      : scene.hasHsErr && /Problematic frame:|^#\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i.test(n.raw) ? 100
+      : scene.hasHsErr && /^#\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*\(0x|A fatal error has been detected/i.test(n.raw) ? 40
+      : scene.hasHsErr && /^siginfo:/i.test(n.raw) ? 10 : 0;
+    // CrashReport.addCategory / bettercrashes 附录中的 NPE 是报告生成失败，
+    // 不能因为它处在更深 Caused by 而覆盖同一报告里的原始异常。
+    const nearby = originalLines.slice(n.lineNo - 1, n.lineNo + 100).join('\n');
+    const secondaryReportNpe = /NullPointerException/.test(n.raw || '')
+      && /CrashReport\.addCategory|handler\$[\da-z]+\$bettercrashes\$|afterPopulateEnvironment/.test(nearby);
+    const score = (kindWeight[n.kind] || 0) * 10 + (sevWeight[n.severity] || 0) + nativeFrame - (secondaryReportNpe || n.isSuppressed ? 1000 : 0);
+    // 同一最终现场的并列错误保持稳定；相同分数时采用更晚的实质证据，
+    // 避免 Mixin 的 FAILED/InvalidAccessor 详情被外层包装异常遮住。
+    // Suppressed 是主异常的附属记录，不能仅因位置更晚而取代主异常。
+    if (!primary || score > primary._score || (score === primary._score && !nativeFrame && !n.isSuppressed && n.lineNo > primary.lineNo)) primary = { ...n, _score: score };
+  }
+  // 无消息 NPE 若只是具体加载/缺类异常的最外层包装，回选有类名的祖先；
+  // 独立出现的无消息 NPE 仍保留为最终现场，不做全局降权。
+  if (primary && primary.exception === 'NullPointerException' && !String(primary.exceptionMessage || '').trim()) {
+    let parent = byId.get(primary.parentId);
+    while (parent && Math.abs(parent.lineNo - primary.lineNo) <= 800) {
+      if (/^(?:ClassNotFoundException|NoClassDefFoundError|LoaderException)$/.test(parent.exception || '')) {
+        primary = { ...parent, _score: primary._score };
+        break;
+      }
+      parent = byId.get(parent.parentId);
+    }
+  }
+  // 加载器错误界面自身渲染失败时，界面 NPE 是次生崩溃；保留此前已点名的
+  // 语言提供器/加载阻塞作为主因，而不是把 LoadingErrorScreen 当成新根因。
+  if (primary?.exception === 'NullPointerException'
+    && /LoadingErrorScreen/.test(sourceLines.slice(primary.lineNo - 1, primary.lineNo + 100).join('\n'))) {
+    const loadFailure = ordered.filter((n) => n.lineNo < primary.lineNo && n.lineNo >= primary.lineNo - 250
+      && /needs language provider|Missing language\s+\S+\s+version/i.test(n.raw || '')).pop();
+    if (loadFailure) primary = { ...loadFailure, severity: 'error', role: 'primary', _score: primary._score };
+  }
+  // 最终报告有时只写“某组原生库未加载”，真正因果是紧邻其前的 dlopen/JNI 失败。
+  // 仅在这种明确原生因果措辞下回选，避免用任意早期 native 覆盖最终异常。
+  if (primary && crashLine && !scene.hasHsErr && /(?:native|shared|JNI|\w+) libraries are not loaded/i.test(primary.raw || '')) {
+    const nativeCause = ordered.filter((n) => !n.isSuppressed && n.role !== 'noise'
+      && ['native', 'exception'].includes(n.kind) && /UnsatisfiedLinkError|dlopen failed|Failed to load library/i.test(n.raw || '')
+      && n.lineNo < primary.lineNo && n.lineNo >= primary.lineNo - 250).pop();
+    if (nativeCause) primary = { ...nativeCause, _score: primary._score };
   }
   if (primary) {
     const real = nodes.find((n) => n.id === primary.id);
-    if (real) real.role = real.role === 'evidence' ? 'primary' : real.role;
+    if (real) {
+      real.role = real.role === 'evidence' ? 'primary' : real.role;
+      if (/needs language provider|Missing language\s+\S+\s+version/i.test(real.raw || '')) real.severity = 'error';
+      // 根因必须逐字回溯原文（包括缩进）；展示层仍可自行 trim。
+      const source = originalLines[real.lineNo - 1];
+      if (source != null) real.raw = source.replace(/\uFFFD/g, '（乱码）');
+    }
   }
   // 输出给前端的摘要链：只保留关键节点，避免把 100 条候选全部塞进状态
   const keyNodes = ordered
@@ -283,26 +538,58 @@ export function buildEvidenceChain(text, opts = {}) {
     })
     .slice(0, 12)
     .sort((a, b) => a.lineNo - b.lineNo);
+  const rootNode = primary ? nodes.find((n) => n.id === primary.id) || null : null;
+  // 最终报告与 hs_err 之外的独立异常树并列保留，不把历史现场强行并入最终因果。
+  const related = new Set(rootNode ? [rootNode.id] : []);
+  let rootParent = byId.get(rootNode?.parentId);
+  while (rootParent) { related.add(rootParent.id); rootParent = byId.get(rootParent.parentId); }
+  for (const node of nodes) {
+    if (node.parentId === rootNode?.id || node.isSuppressed) related.add(node.id);
+  }
+  const secondaryGroups = new Map();
+  if (rootNode && (scene.hasCrashReport || scene.hasHsErr)) {
+    for (const node of ordered) {
+      if (!['fatal', 'error'].includes(node.severity) || !node.exception || related.has(node.id)) continue;
+      const inFinal = scene.hasHsErr ? node.lineNo >= scene.fatalLine : node.lineNo > scene.crashHeaderLine && node.lineNo < (scene.crashEvidenceEndLine || Infinity);
+      if (inFinal) continue;
+      if (!scene.hasHsErr) {
+        const nearbyScope = raw.slice(Math.max(0, raw.indexOf(node.raw) - 2500), raw.indexOf(node.raw) + 3500);
+        if (!/Failed to create mod instance|ModLoadingException/i.test(nearbyScope)) continue;
+      }
+      const key = `${node.exception}:${node.exceptionMessage || ''}`.replace(/\s+/g, ' ');
+      const previous = secondaryGroups.get(key);
+      if (!previous || node.causeDepth > previous.causeDepth || (node.causeDepth === previous.causeDepth && node.lineNo > previous.lineNo)) secondaryGroups.set(key, node);
+    }
+  }
+  const secondaryIssues = [...secondaryGroups.values()]
+    .sort((a, b) => b.causeDepth - a.causeDepth || b.lineNo - a.lineNo).slice(0, 3)
+    .map((node) => ({ ...node, relation: 'cause_unknown' }));
   return {
     version: 'evidence-chain-v1',
     scene,
     nodes,
     edges,
-    rootCause: primary ? nodes.find((n) => n.id === primary.id) || null : null,
+    rootCause: rootNode,
     keyNodes,
+    secondaryIssues,
   };
 }
 
 /** 从证据链节点里按模型结果/因果深度选根因节点。 */
 export function selectRootCause(chain, nodeScores, topLabel) {
   const nodes = chain.nodes || [];
-  const active = nodes.filter((n) => n.role !== 'noise' && n.role !== 'result');
+  // 最终现场与因果深度是规则主权；模型主题只能辅助 warnings，不能把早期背景错误顶成根因。
+  if (chain.rootCause && (['fatal', 'error'].includes(chain.rootCause.severity)
+    || (chain.scene?.hasHsErr && chain.rootCause.role === 'primary'))) return chain.rootCause;
+  const active = nodes.filter((n) => n.role !== 'noise' && n.role !== 'result'
+    && (['error', 'fatal'].includes(n.severity) || (chain.scene?.hasHsErr && n.role === 'primary')));
+  if (!active.length) return chain.rootCause || null;
   const scored = active.map((n) => {
     const m = nodeScores && nodeScores.get(n.id);
     const modelProb = m && topLabel && m.id === topLabel ? m.prob : 0;
     const kindWeight = {
       'native-crash': 10, 'mixin': 9, 'dependency': 9, 'mod-loading': 9, 'shader': 8,
-      'native': 8, 'exception': 7, 'config': 6, 'error': 5, 'network': 4, 'evidence': 2, 'exit': 0,
+      'native': 8, 'exception': 7, 'config': 6, 'error': 5, 'network': 4, 'evidence': 2, 'stacktrace': 1, 'exit': 0,
     }[n.kind] || 0;
     const sev = { fatal: 6, error: 4, warn: 1, info: 0 }[n.severity] || 0;
     return {

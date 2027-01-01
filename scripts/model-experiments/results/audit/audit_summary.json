@@ -1,0 +1,631 @@
+{
+ "summary": {
+  "reviewed": 75,
+  "decidedModelTop1": 66,
+  "abstainedOrUnclear": 9,
+  "modelFine": {
+   "correct": 26,
+   "partial": 13,
+   "wrong": 27
+  },
+  "pipelineFine": {
+   "correct": 51,
+   "partial": 20,
+   "wrong": 2,
+   "unclear": 2
+  },
+  "modelErrorKinds": {
+   "classification_error": 27
+  },
+  "referenceNoiseCount": 23,
+  "referenceNoiseRateOnDecided": 0.3484848484848485,
+  "notes": [
+   "细粒度判定基准：人工阅读 bundle 原文（含 hs_err/crash report/latest 多文件）后确定真实根因。",
+   "ref=noise 表示参考标签与真实根因明显不符或缺失，粗一致率因此被低估。",
+   "partial 表示正确标签在 top3 内或语义家族正确但非最优页。",
+   "bundle 混合多次运行的样本（DX341f/zmrsPf）标记 unclear，是数据组织层面的缺陷，不是模型缺陷。"
+  ]
+ },
+ "audit": [
+  {
+   "id": "8",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "8wDcDa：真实根因 Iris attachment IAE；模型选 CNFE(1.0，JEI config 次生)"
+  },
+  {
+   "id": "TmneMq",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "真实根因 AsyncParticles 着色器链接失败(L1668)；模型被依赖缺失文本带偏(1.0)"
+  },
+  {
+   "id": "kRhj26",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "真实根因 AMD 驱动原生崩溃(atio6axx.dll)；模型选了崩溃报告内的 CNFE(1.0)"
+  },
+  {
+   "id": "k2MGSO",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "模型 hs-err 正确；参考标签取自资源包警告行"
+  },
+  {
+   "id": "V6CKFP",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Polydium 缺 oneconfigv1"
+  },
+  {
+   "id": "id43Eo",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Lucky Block 缺 fabric"
+  },
+  {
+   "id": "W5nZRR",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Forge 缺多前置"
+  },
+  {
+   "id": "b4IZUv",
+   "m": "partial",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "管线加载失败+Vulkan 设备能力缺失；render-pipeline-missing/vulkan 候选均合理，参考标签过粗"
+  },
+  {
+   "id": "kfeUAc",
+   "m": "partial",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "同 b4IZUv 家族"
+  },
+  {
+   "id": "N2inKk",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "真实根因 JVM 原生 SIGSEGV(SymbolTable)；模型选 IAE(1.0，irons_spellbooks 解析错误)"
+  },
+  {
+   "id": "WRp2Nw",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实根因 Missing registry(worldgen/structure)；模型选 model-variant(1.0，被大量 JSON 错误带偏)"
+  },
+  {
+   "id": "VRH0Im",
+   "m": "partial",
+   "p": "partial",
+   "ref": "noise",
+   "kind": "none",
+   "note": "缺 Kotlin 运行时；模型 mod-dep 可辩护，理想页 kotlin-adapter-missing"
+  },
+  {
+   "id": "JZb4HJ",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实根因 kotlin.time.Instant 缺失；模型选 config 加载错误(1.0)"
+  },
+  {
+   "id": "DBCuWg",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "日志主体是 JIT 编译转储；模型 java-runtime-broken(0.87)，规则识别 jit-log；真实根因(advancement 解析 or OOM)难定"
+  },
+  {
+   "id": "73ENlt",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "日志截断；模型低置信 0.40 尚属保守"
+  },
+  {
+   "id": "kPQh88",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "原生 OOM 正确；参考标签取自 JSON 错误"
+  },
+  {
+   "id": "av7XnS",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Zoomify 缺 YACL"
+  },
+  {
+   "id": "S5LU4n",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Forge 缺前置"
+  },
+  {
+   "id": "RovSde",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Combine 缺 fabric-language-kotlin"
+  },
+  {
+   "id": "HwWyDo",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "Ticking entity StackOverflow；参考标签缺失(其他/未知)"
+  },
+  {
+   "id": "YPuB1z",
+   "m": "partial",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "launched 状态下的数据解析警告"
+  },
+  {
+   "id": "TP0VNr",
+   "m": "correct",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "模型弃权(空 top3)，保守正确"
+  },
+  {
+   "id": "CSFa34",
+   "m": "partial",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "gl4es 原生 SIGSEGV；hs-err 细粒度可辩护，粗类错位"
+  },
+  {
+   "id": "aK02wa",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "NVIDIA 驱动原生崩溃；参考标签 OpenGL/GLFW 过粗"
+  },
+  {
+   "id": "pqI7dN",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "同 aK02wa"
+  },
+  {
+   "id": "loEe6u",
+   "m": "partial",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "粗类对；细粒度 fence 失败更优(通用 ISE 页欠佳)"
+  },
+  {
+   "id": "1WcRat",
+   "m": "partial",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "粗类对；1.8 GeckoLib/模组冲突，通用 IAE 页欠佳"
+  },
+  {
+   "id": "gvjy4s",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "实际 mixin 注入失败 WARN+已进世界；模型选 data-parse(0.77)"
+  },
+  {
+   "id": "hSsdMF",
+   "m": "partial",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "CNFE malilib(i18nConfig)；模型 mod-loading 家族可辩护"
+  },
+  {
+   "id": "jWd4St",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "classnotfound-bootstraplauncher 精确命中；参考标签错"
+  },
+  {
+   "id": "C3tVsI",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "日志截断"
+  },
+  {
+   "id": "vwNs0M",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "exploitpreventer MixinApplyError"
+  },
+  {
+   "id": "6Sp2dr",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "worldpreview Redirect 冲突"
+  },
+  {
+   "id": "KKUqs0",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "punchy_moves InjectionError"
+  },
+  {
+   "id": "9a5k5C",
+   "m": "partial",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "移动端 exit 6；模型 top exceptionininitializererror，top3 有 exit-code-6(0.93)"
+  },
+  {
+   "id": "A2n9NA",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "JVM 代理缺失"
+  },
+  {
+   "id": "fXKpZ2",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "同上"
+  },
+  {
+   "id": "ImKEmV",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "zip-end-header 正确；参考标签过粗"
+  },
+  {
+   "id": "gBrMqc",
+   "m": "correct",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "模型弃权"
+  },
+  {
+   "id": "M5Kkeq",
+   "m": "partial",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "top1 并列 mod-dep/resolution 排序取错；实际 ResolutionException"
+  },
+  {
+   "id": "qKXxyb",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实根因世界 tick NPE；模型选 IAE(0.94)"
+  },
+  {
+   "id": "AmsUvr",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实根因模型层 NPE(punchy_moves)；模型选 IAE+CME(1.0)"
+  },
+  {
+   "id": "AWEJVR",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "Rendering Block Entity NPE"
+  },
+  {
+   "id": "FbiHzL",
+   "m": "partial",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "JEI CNFE(mixin shadow 重映射)；参考标签 网络连接 错"
+  },
+  {
+   "id": "SFsdP0",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "jvm.dll 原生崩溃；参考标签 网络连接 错"
+  },
+  {
+   "id": "LgutOF",
+   "m": "unclear",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "模型低置信 0.46；pipeline 弃权，均保守"
+  },
+  {
+   "id": "VmWGdA",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "WindowInitFailed(双后端失败)；模型 top glgeterror(0.97)，vulkan-backend-init #2 被 crashed 状态惩罚压掉"
+  },
+  {
+   "id": "d1A7D4",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "VK_ERROR_INITIALIZATION_FAILED 设备初始化失败；模型 top glgeterror，vulkan-backend-init #2 同样被压"
+  },
+  {
+   "id": "treMQc",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "VK_ERROR 管线编译失败；模型选 ISE(0.82)，无 vulkan 候选"
+  },
+  {
+   "id": "QX0Vd6",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "exit 1 无最终异常"
+  },
+  {
+   "id": "V4ZpTR",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "实际 /sys AccessDenied(良性)；模型 glgeterror(0.93) 与场景无关"
+  },
+  {
+   "id": "Zydoh1",
+   "m": "partial",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "NoSuchFile vs AccessDenied 家族近"
+  },
+  {
+   "id": "0BNmXW",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "d3dcompiler_47.dll 加载失败"
+  },
+  {
+   "id": "i8Y4Oz",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实 UnsatisfiedLinkError(SDL)；模型 top access-disk(0.91)，top3 有 unsatisfied-link"
+  },
+  {
+   "id": "SOh7bg",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "libpthread dlopen 失败；模型 top ioexception(0.80)，top3 有 unsatisfied-link"
+  },
+  {
+   "id": "FsFd9t",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "Realms 认证；模型 top glgeterror(0.93)"
+  },
+  {
+   "id": "bGLe89",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "已进世界后的连接超时；模型 top hs-err(1.0)"
+  },
+  {
+   "id": "wnFLiR",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "日志截断"
+  },
+  {
+   "id": "H7MoZ9",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "管线加载失败；模型 top CNFE(1.0)，top3 有 render-pipeline(1.0) 并列"
+  },
+  {
+   "id": "SPnMFN",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "真实 UnsatisfiedLinkError(libc JNI 符号, voxy/lwjgl)；模型 mod-dep(1.0)，top3 有 native-link-libc-so(0.99)"
+  },
+  {
+   "id": "JRcC7Q",
+   "m": "correct",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "none",
+   "note": "关闭看门狗"
+  },
+  {
+   "id": "whnVR0",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "混合日志(配方错误+已进世界+非零退出码)"
+  },
+  {
+   "id": "ATlYiC",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "Realms 认证警告；模型 glgeterror(0.93)"
+  },
+  {
+   "id": "8Of2an",
+   "m": "partial",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "模型 jsonsyntax(0.61) 粗类对"
+  },
+  {
+   "id": "Va7wqx",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "classification_error",
+   "note": "实际 Mixin 层级缺失(Camera)；模型 shader-compile(0.92) 粗类碰对"
+  },
+  {
+   "id": "pST5tB",
+   "m": "wrong",
+   "p": "wrong",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "实际 Iris ShaderCompileException(共享显存超限)；模型 sockettimeout(1.0)、pipeline access-disk 均错"
+  },
+  {
+   "id": "3aIaNG",
+   "m": "wrong",
+   "p": "wrong",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "实际 super_resolution SPIR-V 编译失败；模型 mixin(0.92) top3 含 shader；pipeline model-variant 也错"
+  },
+  {
+   "id": "DX341f",
+   "m": "unclear",
+   "p": "unclear",
+   "ref": "ok",
+   "kind": "none",
+   "note": "bundle 混合多次运行(hs_err 单独文件+latest 继续游玩)；按单一日志评估有数据缺陷"
+  },
+  {
+   "id": "Jsa87k",
+   "m": "wrong",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "实际 JSON 解析(fabric:type)；模型 glgeterror(0.93)"
+  },
+  {
+   "id": "zmrsPf",
+   "m": "unclear",
+   "p": "unclear",
+   "ref": "ok",
+   "kind": "none",
+   "note": "同 DX341f"
+  },
+  {
+   "id": "zgDJlW",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "模组加载失败(nomindlessshooting)；模型 top UnsupportedOperationException(0.999)，top3 有 mod-loading-failed"
+  },
+  {
+   "id": "n94ilg",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "缺 creativecore；参考标签把依赖缺失归入模组加载"
+  },
+  {
+   "id": "eQgNkH",
+   "m": "correct",
+   "p": "correct",
+   "ref": "noise",
+   "kind": "none",
+   "note": "缺 citadel；同上"
+  },
+  {
+   "id": "1sT2qt",
+   "m": "unclear",
+   "p": "partial",
+   "ref": "ok",
+   "kind": "none",
+   "note": "11MB 混合日志；已进世界+配方解析错误"
+  },
+  {
+   "id": "8wDcDa",
+   "m": "wrong",
+   "p": "correct",
+   "ref": "ok",
+   "kind": "classification_error",
+   "note": "8wDcDa：真实根因 Iris attachment IAE；模型选 CNFE(1.0，JEI config 次生)"
+  }
+ ]
+}

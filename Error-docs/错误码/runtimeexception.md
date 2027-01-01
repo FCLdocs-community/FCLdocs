@@ -125,6 +125,7 @@ Failed to load required shader programs:
 
 ## 相关问题
 
+- [必需着色器加载失败（渲染后端能力 / GLSL 翻译问题）](/error/错误码/required-shader-backend-capability)
 - [Vulkan 设备枚举失败（警告）](/error/错误码/vulkan-backend-init-warning)
 - [Vulkan 缺少必需特性](/error/错误码/vulkan-missing-feature)
 - [着色器编译 / 链接失败（光影通用）](/error/错误码/shader-compile-failed)

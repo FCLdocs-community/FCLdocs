@@ -1,0 +1,137 @@
+{
+ "schema": "d3-experiment-config-v1",
+ "baseModel": {
+  "path": "static/models/log-cls",
+  "architecture": "evidence-chain-v1",
+  "dim": 16384,
+  "labels": 154,
+  "weightsSha256": "4ec8aa26f61c6a76d9892dd987dd43e65367bf0c86d356caa6a7b973a183018f",
+  "metaSha256": "db207d2e0ede92844995f07f4f95f036cf588da12fc78aaad6a5dd390ee9a98b"
+ },
+ "frozenTest": {
+  "path": "scripts/model-experiments/data/eval_test_frozen.json",
+  "sha256": "d8e7f8777133f983b0b462d43cd39b0169a4c7fec7c6dc2f4283b3c4079eca12"
+ },
+ "datasetManifest": {
+  "path": "scripts/model-experiments/data/manifest.json",
+  "sha256": "591ed8bd5731c591ea6efe0d5c20a19ed4712a2dcd50a63fdb9e584b1e350a63"
+ },
+ "hardNegativeData": {
+  "path": "scripts/model-experiments/d3/hardneg-data.json",
+  "sha256": "cd98846b334a0d04e75e87e42e6aa7b7ab1e09258861a27e9ffec1d961691d08"
+ },
+ "runs": [
+  {
+   "name": "baseline",
+   "tag": "baseline-frozen",
+   "modelDir": "scripts/model-experiments/d3/original-production",
+   "weightsSha256": "171547e4f7ed51aadfcfc952824aa988f096e653c1d17d38961cb753da0a7ae7",
+   "params": {
+    "method": "production-existing",
+    "epochs": null,
+    "learningRate": null
+   },
+   "factor": "baseline",
+   "note": "原生产模型基线（已保留副本）"
+  },
+  {
+   "name": "hardneg-v1",
+   "tag": "d3-hardneg",
+   "modelDir": "scripts/model-experiments/d3/model-hardneg",
+   "weightsSha256": "788ce84f605ca70905780c1357080d75ab4ad031a54fd55f71e3fc1dc4bbac5b",
+   "params": {
+    "method": "targeted-softmax-v1",
+    "epochs": 24,
+    "learningRate": 0.35,
+    "extraExamplesData": "scripts/model-experiments/d3/hardneg-data-v1.json",
+    "extraExamplesSha256": "fa72f6d6a16f06706240ef3d838567639750094575ea524f30404787640b80ef"
+   },
+   "factor": "training-data:hard-negatives"
+  },
+  {
+   "name": "hardneg-v2",
+   "tag": "d3-hardneg2",
+   "modelDir": "scripts/model-experiments/d3/model-hardneg2",
+   "weightsSha256": "f9ac53704efa11400b0fa7b5163a9cc71c9b6d1e20ea1b82e6d731ec881ddfe8",
+   "params": {
+    "method": "targeted-softmax-v1",
+    "epochs": 24,
+    "learningRate": 0.35,
+    "extraExamplesData": "scripts/model-experiments/d3/hardneg-data.json",
+    "extraExamplesSha256": "cd98846b334a0d04e75e87e42e6aa7b7ab1e09258861a27e9ffec1d961691d08"
+   },
+   "factor": "training-data:hard-negatives + jsonsyntaxexception separation"
+  },
+  {
+   "name": "epochs12",
+   "tag": "d3-epochs12",
+   "modelDir": "scripts/model-experiments/d3/model-epochs12",
+   "weightsSha256": "708c5a8d5ba3b30ccdded7ed044dd95597bf8b3d28a0917226426528dafbd001",
+   "params": {
+    "method": "targeted-softmax-v1",
+    "epochs": 12,
+    "learningRate": 0.35
+   },
+   "factor": "training-strategy:epochs-12"
+  },
+  {
+   "name": "hardneg-v3",
+   "tag": "d3-hardneg3",
+   "modelDir": "scripts/model-experiments/d3/model-hardneg3",
+   "weightsSha256": "edcd0c4cf7a24443021278d5a36f8c5b516e4c8466cf8e182e16ca25db2bbbf1",
+   "params": {
+    "method": "targeted-softmax-v1",
+    "epochs": 24,
+    "learningRate": 0.35,
+    "extraExamplesData": "scripts/model-experiments/d3/hardneg-data-v3.json",
+    "extraExamplesSha256": "0be5f440b5b297004973cb6ab3aa0549c97abd2fc2124fefb3b8861564947fc5"
+   },
+   "factor": "training-data:weak-train-scan (before mapping/data boundary refinement)"
+  },
+  {
+   "name": "hardneg-v4",
+   "tag": "d3-hardneg4",
+   "modelDir": "scripts/model-experiments/d3/model-hardneg4",
+   "weightsSha256": "4ec8aa26f61c6a76d9892dd987dd43e65367bf0c86d356caa6a7b973a183018f",
+   "params": {
+    "method": "targeted-softmax-v1",
+    "epochs": 24,
+    "learningRate": 0.35,
+    "extraExamplesData": "scripts/model-experiments/d3/hardneg-data-v4.json",
+    "extraExamplesSha256": "e4f5a5ae173bb3c911a92f351bb77af1d0974e5455cc387949970f17fb9e5e8b"
+   },
+   "factor": "training-data:weak-train-scan + label mapping/JSON boundary refinement"
+  }
+ ],
+ "trainingBase": {
+  "path": "scripts/model-experiments/d3/base-untuned",
+  "note": "tune-log-classifier 要求的未增量训练基础模型（153 标签 + holy=154）",
+  "dim": 16384,
+  "labels": 153,
+  "weightsSha256": "b8dd2c4ca94a2734174074a892a84940d21dec48ab8be8c106a38cccf6123831",
+  "metaSha256": "e89bd51125448bbc2839b92a36d4a0a4bc6a2c3046ccf19b6b8a16418c7e05c4"
+ },
+ "weakSampleScan": {
+  "split": "train",
+  "bundlesSelected": 1361,
+  "matchingLines": 4615,
+  "matchedFiles": 1129,
+  "matchedBundles": 970,
+  "patternSource": "scripts/model-experiments/d3/weak-sample-scan.md"
+ },
+ "weakScanData": {
+  "path": "scripts/model-experiments/d3/hardneg-data-v4.json",
+  "sha256": "e4f5a5ae173bb3c911a92f351bb77af1d0974e5455cc387949970f17fb9e5e8b"
+ },
+ "originalBaseline": {
+  "path": "scripts/model-experiments/d3/original-production",
+  "weightsSha256": "171547e4f7ed51aadfcfc952824aa988f096e653c1d17d38961cb753da0a7ae7",
+  "metaSha256": "f7457d8be117e956393ebbd74949ac938c8dbcea57bffce2afe1709f47289621"
+ },
+ "promoted": {
+  "name": "hardneg-v4",
+  "date": "2027-01-02",
+  "modelDir": "static/models/log-cls",
+  "weightsSha256": "4ec8aa26f61c6a76d9892dd987dd43e65367bf0c86d356caa6a7b973a183018f"
+ }
+}

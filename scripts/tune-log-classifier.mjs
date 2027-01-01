@@ -6,9 +6,25 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { parseModel, featurize, classifyLine } from '../src/components/errorSearch/localModel.js';
 
-const [baseDir, outDir] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const argOf = (name, def) => {
+  const i = argv.indexOf(name);
+  return i >= 0 && argv[i + 1] != null ? argv[i + 1] : def;
+};
+const positional = [];
+for (let i = 0; i < argv.length; i += 1) {
+  if (argv[i].startsWith('--')) { i += 1; continue; }
+  positional.push(argv[i]);
+}
+const [baseDir, outDir] = positional;
 if (!baseDir || !outDir || path.resolve(baseDir) === path.resolve(outDir)) {
   throw Error('请分别指定原始模型目录和输出目录');
+}
+const EXTRA_PATH = argOf('--extra-examples', '');
+const EPOCHS = Number(argOf('--epochs', '24'));
+const RATE0 = Number(argOf('--learning-rate', '0.35'));
+if (!Number.isFinite(EPOCHS) || EPOCHS <= 0 || !Number.isFinite(RATE0) || RATE0 <= 0) {
+  throw Error('--epochs 与 --learning-rate 必须是正数');
 }
 const meta = JSON.parse(fs.readFileSync(path.join(baseDir, 'meta.json'), 'utf8'));
 if (meta.tuning) throw Error('请使用未增量训练的原始模型');
@@ -132,6 +148,23 @@ const negatives = {
   ],
 };
 
+// 可选外部训练数据：只允许追加到已有 154 标签，不新增/删除/合并标签。
+// 格式：{ "examples": { "<labelId>": ["line", ...] }, "negatives": { "<labelId>": [...] } }
+if (EXTRA_PATH) {
+  const extraFile = path.resolve(EXTRA_PATH);
+  const extra = JSON.parse(fs.readFileSync(extraFile, 'utf8'));
+  for (const bucket of ['examples', 'negatives']) {
+    const targetMap = bucket === 'examples' ? examples : negatives;
+    for (const [id, texts] of Object.entries(extra[bucket] || {})) {
+      if (!labels.some((l) => l.id === id)) throw Error(`外部训练数据引用了未知标签 ${id}`);
+      if (!Array.isArray(texts) || texts.some((t) => typeof t !== 'string' || !t.trim())) {
+        throw Error(`外部训练数据 ${bucket}.${id} 必须是非空字符串数组`);
+      }
+      targetMap[id] = [...(targetMap[id] || []), ...texts];
+    }
+  }
+}
+
 const active = Object.keys(examples).map((id) => labels.findIndex((l) => l.id === id));
 if (active.some((i) => i < 0)) throw Error('缺少训练标签');
 // 负例要压低的标签（http-401）以及负例的目标标签（jvm-option-invalid）也必须参与更新，
@@ -169,8 +202,8 @@ const rows = Object.entries(examples).flatMap(([id, texts]) => texts.map((text) 
   return { x, indices, scores, target: labels.findIndex((l) => l.id === id), neg: true };
 })));
 // 固定顺序与种子，便于复现。只更新指定标签的权重。
-for (let epoch = 0; epoch < 24; epoch++) {
-  const rate = 0.35 / (1 + epoch * 0.04);
+for (let epoch = 0; epoch < EPOCHS; epoch++) {
+  const rate = RATE0 / (1 + epoch * 0.04);
   for (let r = 0; r < rows.length; r++) {
     const row = rows[(r * 17 + epoch * 7) % rows.length];
     const scores = row.scores.slice();
@@ -212,16 +245,23 @@ for (const { bias, idx, val } of heads) {
 }
 const bin = Buffer.concat(parts);
 const tunedMeta = {
-  ...meta, version: 'v0.2', labels,
+  ...meta, version: 'v0.2',
+  model: 'evidence-chain-char-ngram-linear',
+  architecture: meta.architecture || 'evidence-chain-v1',
+  labels,
   baselineMetrics: meta.metrics,
   metrics: undefined,
   tuning: {
-    method: 'targeted-softmax-v1', rows: rows.length, epochs: 24,
+    method: 'targeted-softmax-v1', rows: rows.length, epochs: EPOCHS, learningRate: RATE0,
     baseSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+    ...(EXTRA_PATH ? { extraExamples: path.basename(EXTRA_PATH), extraExamplesSha256: crypto.createHash('sha256').update(fs.readFileSync(EXTRA_PATH)).digest('hex') } : {}),
   },
 };
 const model = parseModel(tunedMeta, new Uint8Array(bin));
 const wrong = [];
+// 注意：这里评估的是参与训练的同一批正负样本，只能验证「训练样本是否被记住」，
+// 不是独立测试集成绩；真实日志上的泛化准确率要靠抽样复验（如 /error/search 抽样链路）评估。
+// stats.scope 明确标记这一口径，避免把训练样本成绩宣传成独立测试集成绩。
 function evalSplit(split, targetId) {
   const byLabel = {};
   let total = 0;
@@ -260,6 +300,7 @@ const overallStats = {
   ),
 };
 tunedMeta.tuning.stats = {
+  scope: 'training-samples',
   positiveRows: positiveStats.total,
   negativeRows: negativeStats.total,
   positives: positiveStats,
@@ -267,14 +308,14 @@ tunedMeta.tuning.stats = {
   overall: overallStats,
 };
 console.log(
-  `正例 top-1: ${positiveStats.correct}/${positiveStats.total}` +
+  `训练样本正例 top-1: ${positiveStats.correct}/${positiveStats.total}` +
   ` (${Math.round(positiveStats.accuracy * 100)}%)`
 );
 for (const [id, stat] of Object.entries(positiveStats.byLabel)) {
   console.log(`  [positive] ${id}: ${stat.correct}/${stat.total}`);
 }
 console.log(
-  `负例 top-1: ${negativeStats.correct}/${negativeStats.total}` +
+  `训练样本负例 top-1: ${negativeStats.correct}/${negativeStats.total}` +
   ` (${Math.round(negativeStats.accuracy * 100)}%)` +
   `  http-401-top1=${negativeStats.suppressedTargetTop1}/${negativeStats.total}`
 );
@@ -282,7 +323,7 @@ for (const [id, stat] of Object.entries(negativeStats.byLabel)) {
   console.log(`  [negative] ${id}: ${stat.correct}/${stat.total}`);
 }
 console.log(
-  `合计 top-1: ${overallStats.correct}/${overallStats.total}` +
+  `训练样本合计 top-1: ${overallStats.correct}/${overallStats.total}` +
   ` (${Math.round(overallStats.accuracy * 100)}%)`
 );
 if (wrong.length) console.log('未命中样例', JSON.stringify(wrong, null, 2));

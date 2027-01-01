@@ -59,6 +59,6 @@ jar:file:.../asm-all/5.0.4/asm-all-5.0.4.jar!/org/objectweb/asm/ClassReader.clas
 
 ## 相关问题
 
-- [Fabric Loader 太旧（读不了 Java 25 类）](/error/错误码/fabric-loader-too-old)
+- [Fabric Loader 或前置版本过低（依赖解析失败）](/error/错误码/fabric-loader-too-old)
 - [Fabric Loader 未初始化](/error/错误码/fabric-loader-not-initialized)
 - 也可参考 [错误速查](/error/错误速查) 与相关分类页面。

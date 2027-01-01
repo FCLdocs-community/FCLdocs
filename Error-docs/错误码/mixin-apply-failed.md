@@ -50,6 +50,8 @@ Caused by: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionExce
 - 最常见原因是模组与目标模组/游戏版本不匹配。
 - `MixinTransformerError: An unexpected critical error` 是外层结果，真正的注入失败在下面的 `Caused by`。
 - 如果错误是 `The specified mixin ... was not found`，请看 [Mixin 目标类不存在](/error/错误码/mixin-class-target-missing)。
+- 如果错误是 `JAVA_11 compatibility level could not be set`，请看 [Mixin 兼容级别不支持](/error/错误码/mixin-compatibility-level)。
+- 如果错误发生在 `RegisterShadersEvent` 且报 `not cancellable`，请看[模组着色器注册失败](/error/错误码/mod-shader-registration-failed)。
 
 ## 可能原因
 

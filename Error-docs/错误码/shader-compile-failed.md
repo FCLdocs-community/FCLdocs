@@ -1,5 +1,5 @@
 ---
-title: "着色器编译 / 链接失败（光影通用）"
+title: "着色器编译 / 链接失败（GLSL）"
 fingerprint:
   - "ShaderCompileException: Couldn't parse GLSL: ... invalid directive: moj_import / failed to compile shader"
   - "java.lang.runtimeexception: could not reload shaders"
@@ -15,7 +15,7 @@ aliases:
   - "Caused by: java.lang.RuntimeException: Error linking shader: ..."
   - "java.lang.ClassCastException: class net.caffeinemc.mods.sodium... cannot be cast to class net.irisshaders.iris..."
 category: "shader"
-severity: "degraded"
+severity: "crash"
 log_type:
   - "fcl"
   - "pcl"
@@ -32,11 +32,11 @@ confidence: "high"
 status: "reviewed"
 ---
 
-# 着色器编译 / 链接失败（光影通用）
+# 着色器编译 / 链接失败（GLSL）
 
 ## 问题表现
 
-开启光影或加载渲染时崩溃/黑屏，日志里出现：
+加载资源、进入世界或切换渲染配置时崩溃/黑屏，日志里出现具体的 GLSL 编译或链接错误：
 
 ```text
 java.lang.RuntimeException: Could not reload shaders
@@ -47,48 +47,53 @@ java.lang.ClassCastException: class net.caffeinemc.mods.sodium... cannot be cast
 
 ## 这类日志属于什么
 
-- 属于光影包、光影加载器（Iris/Oculus）和渲染优化模组（Sodium 等）之间的编译/链接/类型不匹配。
-- `Could not reload shaders` 是结果，具体编译错误通常在下面几行。
-- `ClassCastException` 常见于 Sodium 与 Iris 版本不配套。
-- 如果错误是启动时 `Failed to load required shader programs`，请看 [着色器加载失败](/error/错误码/runtimeexception)。
+- 本页处理日志已经给出的普通 GLSL 编译或链接错误；仅凭 `Could not reload shaders` 不能确定具体原因。
+- `required_shaders` 或 `Failed to load required shader programs` 后的最终清单属于**游戏必需程序**，不要默认归因于光影包。
+- 只有日志明确报告渲染后端缺少所需能力或不兼容时，才使用[必需着色器加载失败（渲染后端能力缺失 / 不兼容）](/error/错误码/required-shader-backend-capability)页。
+- 如果失败程序属于光影包，或日志明确指向 Iris/Oculus、Sodium 等组件，再按对应版本组合排查。
+- `ClassCastException` 常见于 Sodium 与 Iris 版本不配套，但应以完整栈中的模组路径和版本为证据。
 - 如果错误是 `Unknown variable`，请看 [光影变量不被识别](/error/错误码/shader-unknown-variable)。
+- 如果报 `RegisterShadersEvent` 和 `not cancellable`，属于[模组着色器注册失败](/error/错误码/mod-shader-registration-failed)，不是本页的编译问题。
+- 如果报 `no default precision defined`，请看 [Sodium 着色器缺少默认精度](/error/错误码/shader-precision-missing)。
 
 ## 可能原因
 
-1. 光影包与 Iris/Oculus 版本不匹配。
-2. Sodium 与 Iris 版本不配套，或混装分支。
-3. 光影包使用了当前 GPU/驱动不支持的指令。
+1. 着色器源码与当前游戏版本或渲染管线不匹配。
+2. 光影包与 Iris/Oculus 版本不匹配（仅在日志确认涉及光影组件时）。
+3. Sodium 与 Iris 版本不配套，或混装分支（仅在日志确认涉及这些组件时）。
 4. 资源包替换了核心 shader，但版本不对。
-5. 显卡驱动过旧。
+5. GPU 或驱动不支持日志中指出的指令；这需要具体编译错误或能力报告作为证据。
 
 ## 日志定位
 
-1. 搜索 `Failed to compile shader` 或 `Error linking shader`，看具体 shader 名称与行号。
-2. 看 `Caused by` 里第一个模组包名。
-3. 记录 Iris/Oculus、Sodium、光影包版本。
-4. 看崩溃发生在启动、进入世界还是切换光影时。
+1. 搜索 `Failed to compile shader` 或 `Error linking shader`，看具体 shader 名称、行号和首条错误。
+2. 确认失败的是游戏必需程序、资源包替换的核心程序，还是光影包程序。
+3. 如果日志明确报告后端能力缺失或不兼容，转用后端能力页；否则继续按普通编译错误排查。
+4. 仅当 `Caused by` 或程序路径明确指向模组时，再记录对应 Iris/Oculus、Sodium 或光影包版本。
+5. 看崩溃发生在启动、进入世界还是切换渲染配置时。
 
 ## 排查步骤
 
-1. 关闭光影进入游戏，确认是否恢复。
-2. 换一个与当前 Iris/Oculus 匹配的光影包。
-3. 只保留一套 Sodium 与 Iris，删除重复分支/附属。
-4. 更新显卡驱动。
-5. 如果只在某个光影包出现，换包或向作者反馈。
+1. 先记录具体 shader 名称、行号和首条编译错误，确认失败程序属于游戏、资源包还是光影包。
+2. 如果是游戏必需程序且没有后端能力缺失证据，按普通编译错误核对游戏文件、资源包和渲染器组合。
+3. 如果日志明确指向光影包或 Iris/Oculus，关闭光影进入游戏做对照，并核对版本支持关系。
+4. 如果日志明确指向 Sodium 与 Iris，只保留一套配套组件，删除重复分支或附属。
+5. 根据编译错误检查 GPU、驱动或渲染后端是否支持所用指令；不要在没有证据时直接归因于驱动。
+6. 如果只在某个资源包或光影包出现，换用匹配版本或向作者反馈。
 
 ## 解决方法
 
-### 情况 A：光影包不匹配
+### 情况 A：游戏或资源包着色器编译失败
 
-换匹配版本的光影包，或更新 Iris/Oculus。
+核对游戏与资源包版本，重新校验核心资源，并移除或替换版本不匹配的资源包。
 
-### 情况 B：Sodium/Iris 不配套
+### 情况 B：日志明确指向光影组件
 
-按 Iris 发布页要求安装对应 Sodium 版本。
+按日志中涉及的光影包、Iris/Oculus 或 Sodium 核对发布页的版本配套要求。
 
-### 情况 C：GPU 不支持
+### 情况 C：日志明确指向后端能力或指令不支持
 
-关闭高级光影特性或换轻量光影；手机端不能单独换驱动，更新系统版本。
+更新到支持所需能力的渲染后端或驱动；移动端按设备支持情况选择渲染器。
 
 ## 实战补充（GL_INVALID_OPERATION）
 
@@ -96,21 +101,21 @@ java.lang.ClassCastException: class net.caffeinemc.mods.sodium... cannot be cast
 Shader compilation failed / GL_INVALID_OPERATION
 ```
 
-1. 先关闭光影，确认能启动。
-2. 更新显卡驱动。
-3. 换与当前游戏版本匹配的光影包。
-4. 移动端优先用 MobileGlues / Zink，Krypton 只适合基础光影。
+1. 先确认 `GL_INVALID_OPERATION` 前的具体编译或链接错误，以及对应的 shader 程序。
+2. 如果失败程序属于光影包，关闭光影做对照；如果属于游戏必需程序，不要直接套用光影包结论。
+3. 根据日志核对游戏、资源包、光影组件和渲染后端的版本组合。
+4. 移动端可尝试设备支持的渲染后端，但应先确认日志是否指向后端能力问题。
 
 ## 还解决不了怎么办
 
 
-请提供：光影包名称/版本、Iris/Oculus 与 Sodium 版本、显卡/驱动、完整日志。
+请提供：具体 shader 名称与编译错误、游戏和资源包版本、涉及的渲染组件版本、显卡/驱动及完整日志。
 
 > **还是解决不了？** 带上以下信息发到 **QQ 群：743460071**（[点此加群](https://qun.qq.com/universal-share/share?ac=1&authKey=HoBMAE02%2BrrStV%2FvxFJ6a8nEM%2BUN%2Fvvbz1aqnpEdtRTqx0odUWkBmZwRhz56WURe&busi_data=eyJncm91cENvZGUiOiI3NDM0NjAwNzEiLCJ0b2tlbiI6IkxmeGZrVVlsK1dWTWY5THhhdHhHa0dpZFBNSjl3N1hXZWFTZVBLUmNLczZsZUpRcTk2TkZhbWpJTS9jT0tVV1EiLCJ1aW4iOiIzNDQyMzU5NDA3In0%3D&data=R4bgdQ_R5K-gefKWSFI6lfxbK_cAFnltrosrpX6CP5VePsSlburN76vzKTMb-uMaRW2ihLqRk63ijMB7HYqTkA&svctype=4&tempid=h5_group_info)），或提供给 AI 时一并附上：
 >
 > 1. 日志开头的版本信息（Minecraft、加载器、Java）
 > 2. 完整 mods 列表
-> 3. 缺失类/方法的完整名字
+> 3. 失败 shader 的名称、行号和首条错误
 > 4. 是启动崩溃，还是进入游戏后崩溃
 > 5. 完整 latest.log 与崩溃报告
 >
@@ -118,6 +123,6 @@ Shader compilation failed / GL_INVALID_OPERATION
 
 ## 相关问题
 
-- [着色器加载失败（Failed to load required shader programs）](/error/错误码/runtimeexception)
+- [必需着色器加载失败（渲染后端能力缺失 / 不兼容）](/error/错误码/required-shader-backend-capability)
 - [光影变量不被识别（Unknown variable）](/error/错误码/shader-unknown-variable)
 - [渲染管线缺失（Failed to find or load pipeline）](/error/错误码/render-pipeline-missing)

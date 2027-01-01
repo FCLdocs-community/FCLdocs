@@ -80,13 +80,21 @@ export function applyPriority(text, entities) {
   const explicitShaderLink = /Link error:\s*(?:L\d+\s+Shader languages do not match\.?|(?:Error:\s*)?shader version mismatch\.?)/i.test(t);
   let best = null;
   for (const s of SIGNALS) {
+    if (e.type === "resource_data_error") continue;
     if (s.onlyIfEmpty && e.type) continue;
     if (s.weight <= current) continue;
-    if ((benignJson || packMetadataBeforeCrash || explicitShaderLink) && (s.id === "json_parse" || s.id === "json_syntax_parse")) continue;
+    if ((benignJson || packMetadataBeforeCrash || explicitShaderLink || e.type === "resource_data_error") && (s.id === "json_parse" || s.id === "json_syntax_parse")) continue;
     if (explicitLinkageCrash && (s.id === "json_parse" || s.id === "json_syntax_parse")) continue;
     // 规则已经明确认定是 Forge 模组初始化崩溃，别再被次级信号（模型 JSON / Mixin WARN 等）顶掉
     if (e.type === "mod_init_crash" && s.type !== "mod_init_crash") continue;
     if (e.type === "forge_bootstrap_module" && s.type !== "forge_bootstrap_module") continue;
+    // 加载器版本不足已经明确阻止启动时，旁边被跳过的其它加载器 jar 只是次要问题。
+    if (s.type === "zip_corrupt" && e.depIssues?.length
+      && /Error during pre-loading phase|ModLoadingException|Some of your mods are incompatible/i.test(t)
+      && !/Minecraft Crash Report/i.test(t)) continue;
+    if (s.type === "bad_mod_file" && e.type === "version_mismatch"
+      && /Missing or unsupported mandatory dependencies/i.test(t)
+      && /^(?:minecraft|neoforge|forge|fabricloader|fabric_loader|javafml)$/i.test(e.target || "")) continue;
     if (typeof s.test === "function" ? !s.test(t) : !s.test.test(t)) continue;
     if (!best || s.weight > best.weight) best = s;
   }

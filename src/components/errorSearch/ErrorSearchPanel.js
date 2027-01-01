@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import { CONFIG, condenseLog, detectLaunchState, detectOutcome, matchError } from './matcher';
-import { loadClassifier, classifyLog } from './localModel';
-import { extractEntities, buildSolution } from './solutions';
-import { ENTITY_LABEL } from './entityLabels';
+import { CONFIG, condenseLog, detectOutcome, matchError } from './matcher';
+import { loadClassifier } from './localModel';
+import { analyzeLog } from './searchPipeline';
 import { splitLogForDisplay } from './logChunks';
 import styles from './error-search.module.css';
 
@@ -158,64 +157,16 @@ export default function ErrorSearchPanel() {
         }
         const model = await modelPromiseRef.current;
         if (version !== searchVersion.current) return;
-        const outcomeNow = detectOutcome(text);
-        const launchState = detectLaunchState(text);
-        const { results, evidenceChain, rootCause } = classifyLog(model, text, { outcome: outcomeNow });
-        const entities = extractEntities(text);
-        const entityLabel = entities.suspectPage || ENTITY_LABEL[entities.type];
-        if (entityLabel) {
-          const idx = results.findIndex((r) => r.id === entityLabel);
-          if (idx > 0) {
-            results.unshift(results.splice(idx, 1)[0]);
-          } else if (idx === -1) {
-            // 新错误页可能还没有模型标签，用错误索引里的条目补一个规则定位结果
-            const entry = entries.find((en) => String(en.id).endsWith(`/${entityLabel}`));
-            if (entry) {
-              results.unshift({
-                id: entityLabel,
-                title: entry.title,
-                url: entry.url,
-                severity: entry.severity || 'unknown',
-                max: 1,
-                hits: 1,
-                fromRule: true,
-                quickSteps: entry.quickSteps,
-              });
-            }
-          }
-        }
-        // Forbric 还没有模型标签，用错误索引里的条目做规则定位，避免卡片标题与链接指向不同页面
-        if (entities.type === 'payload_side' && entities.forbric) {
-          const hasEntry = results.some((r) => r.id === 'forbric-loader');
-          const entry = entries.find((en) => String(en.id).endsWith('/forbric-loader'));
-          if (!hasEntry && entry) {
-            results.unshift({
-              id: 'forbric-loader',
-              title: entry.title,
-              url: entry.url,
-              severity: entry.severity || 'blocking',
-              max: 1,
-              hits: 1,
-              fromRule: true,
-              quickSteps: entry.quickSteps,
-            });
-          }
-        }
-        const top = results[0] || null;
-        const topEntry = top ? entries.find((en) => String(en.id).endsWith(`/${top.id}`)) : null;
-        const fault = top
-          ? { ...top, quickSteps: topEntry && topEntry.quickSteps }
-          : { id: 'unknown', title: '日志特征判断', url: '', severity: 'unknown' };
-        const solution = buildSolution(fault, entities);
+        const analysis = analyzeLog(model, text, entries);
         setModelResult({
-          top,
-          causes: results,
-          entities,
-          solution,
-          candidates: results.length,
-          launchState,
-          evidenceChain: evidenceChain || null,
-          rootCause: rootCause || null,
+          top: analysis.top,
+          causes: analysis.causes,
+          entities: analysis.entities,
+          solution: analysis.solution,
+          candidates: analysis.causes.length,
+          launchState: analysis.launchState,
+          evidenceChain: analysis.evidenceChain,
+          rootCause: analysis.rootCause,
         });
         setModelStatus('ready');
       } catch (e) {
@@ -313,9 +264,12 @@ export default function ErrorSearchPanel() {
     return out.slice(0, 4);
   }, [modelResult, results]);
 
+  const normalModel = !!(modelResult && modelResult.launchState === 'normal' && !modelResult.entities.warningOnly);
+
   const modelHidden =
     modelResult &&
-    (modelResult.launchState === 'normal' ||
+    (normalModel ||
+      modelResult.entities.incompleteForgeInstall === true ||
       (!modelResult.entities.type &&
         (!modelResult.top || !['crash', 'blocking'].includes(modelResult.top.severity))) ||
       (outcome === 'launched' &&
@@ -408,13 +362,13 @@ export default function ErrorSearchPanel() {
             </div>
           )}
 
-          {searched && outcome === 'launched' && !(modelResult && modelResult.launchState === 'normal') && (
+          {searched && outcome === 'launched' && !(modelResult && normalModel) && (
             <div className={styles.outcomeBanner}>
               日志显示游戏已成功进入世界。下面的条目可能有启动过程中的警告；优先看“崩溃/阻塞”，标记为“警告”的通常可以忽略。
             </div>
           )}
 
-          {searched && modelResult && modelResult.launchState === 'normal' && (
+          {searched && modelResult && normalModel && (
             <section className={styles.normalCard}>
               <div className={styles.modelHead}>
                 <span className={styles.modelBadge}>规则命中</span>
@@ -546,7 +500,7 @@ export default function ErrorSearchPanel() {
             </section>
           )}
 
-          {searched && results.length > 0 && !(modelResult && modelResult.launchState === 'normal') && (
+          {searched && results.length > 0 && !(modelResult && normalModel) && (
             <section className={styles.results}>
               {results.map((r, i) => (
                 <article className={styles.resultCard} key={r.entry.id || i}>
@@ -594,7 +548,7 @@ export default function ErrorSearchPanel() {
             <p className={styles.errorText}>分析失败：{searchError}。请刷新页面后重试。</p>
           )}
 
-          {searched && !searchError && results.length === 0 && !(modelResult && modelResult.launchState === 'normal') && (
+          {searched && !searchError && results.length === 0 && !(modelResult && normalModel) && (
             <section className={styles.empty}>
               <h2>暂未找到可靠匹配结果</h2>
               <p>你可以尝试：</p>

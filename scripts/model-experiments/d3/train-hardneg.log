@@ -1,0 +1,38 @@
+(node:2105053) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xiaowei/FCLdocs/src/components/errorSearch/localModel.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xiaowei/FCLdocs/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+训练样本正例 top-1: 121/122 (99%)
+  [positive] classnotfoundexception: 10/10
+  [positive] mod-dependency-missing: 10/10
+  [positive] holy-gl4es-native-crash: 8/8
+  [positive] sigsegv-sigabrt: 8/8
+  [positive] hs-err-access-violation: 5/5
+  [positive] no-class-def-sdl-lwjgl: 5/5
+  [positive] npe-render: 10/10
+  [positive] out-of-memory-native: 8/8
+  [positive] java-runtime-broken: 11/11
+  [positive] glgeterror: 6/6
+  [positive] http-401: 5/5
+  [positive] auth-general: 3/3
+  [positive] realmsserviceexception: 2/2
+  [positive] access-disk: 3/3
+  [positive] vulkan-backend-init-warning: 5/5
+  [positive] vulkan-missing-feature: 3/3
+  [positive] shader-compile-failed: 4/4
+  [positive] data-parse-general: 3/4
+  [positive] native-link-libc-so: 3/3
+  [positive] resolutionexception: 3/3
+  [positive] mod-loading-failed: 3/3
+  [positive] mixin-apply-failed: 3/3
+训练样本负例 top-1: 3/3 (100%)  http-401-top1=0/3
+  [negative] jvm-option-invalid: 3/3
+训练样本合计 top-1: 124/125 (99%)
+未命中样例 [
+  {
+    "split": "positive",
+    "expected": "data-parse-general",
+    "got": "jsonsyntaxexception",
+    "text": "Failed to parse resource JSON: MalformedJsonException"
+  }
+]

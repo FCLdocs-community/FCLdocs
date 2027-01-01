@@ -14,6 +14,31 @@ describe('localModel 特征与哈希', () => {
     expect(classifyLog(model, dep).results[0].id).toBe('mod-dependency-missing');
   });
 
+  it('最终崩溃不把核心 jar 与 ZIP 文件阻塞页抬成运行中 crash', () => {
+    const meta = JSON.parse(readFileSync('static/models/log-cls/meta.json', 'utf8'));
+    const model = parseModel(meta, new Uint8Array(readFileSync('static/models/log-cls/weights.bin')));
+    for (const text of [
+      'java.io.IOException: Invalid paths argument, contained no existing paths: [client.jar]',
+      'java.util.zip.ZipException: zip END header not found',
+    ]) {
+      const r = classifyLog(model, text, { outcome: 'crashed' });
+      const page = r.results.find((x) => ['ioexception', 'zip-end-header'].includes(x.id));
+      expect(page).toBeDefined();
+      expect(page.severity).toBe('blocking');
+    }
+  });
+
+  it('崩溃日志里的 Vulkan 设备初始化失败不被 warning 惩罚压掉', () => {
+    const meta = JSON.parse(readFileSync('static/models/log-cls/meta.json', 'utf8'));
+    const model = parseModel(meta, new Uint8Array(readFileSync('static/models/log-cls/weights.bin')));
+    const r = classifyLog(model, [
+      'VK_ERROR_INITIALIZATION_FAILED: Failed to create Vulkan device',
+      'WindowInitFailed: Could not create window',
+    ].join('\n'), { outcome: 'crashed' });
+    expect(r.results[0].id).toBe('vulkan-backend-init-warning');
+    expect(r.results[0].severity).toBe('crash');
+  });
+
   it('murmur3 与训练端一致', () => {
     const enc = new TextEncoder();
     expect(murmur3(enc.encode('abc'), 0)).toBe(-1277324294);

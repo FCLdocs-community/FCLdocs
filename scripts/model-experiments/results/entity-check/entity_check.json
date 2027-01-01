@@ -1,0 +1,315 @@
+{
+ "generatedAt": "2027-01-02T01:45:50.698Z",
+ "note": "version_map 由历史独立脚本解析，仅作交叉参照而非真值；Java 按主版本比较（17.0.2 与 17 视为一致）；mismatch 需人工复核，不能直接判 extractScene 错。",
+ "n": 74,
+ "mc": {
+  "match": 61,
+  "mismatch": 0,
+  "one_missing": 8,
+  "both_missing": 5
+ },
+ "java": {
+  "match": 31,
+  "mismatch": 0,
+  "one_missing": 16,
+  "both_missing": 27
+ },
+ "loader": {
+  "match": 56,
+  "mismatch": 10,
+  "one_missing": 7,
+  "both_missing": 1
+ },
+ "mismatches": [
+  {
+   "id": "kRhj26",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.2",
+    "loader": "Forge",
+    "modCount": 314
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "73ENlt",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.21.1",
+    "loader": "Forge",
+    "modCount": 226
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "aK02wa",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.3.1",
+    "loader": "Forge",
+    "modCount": 180
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "jWd4St",
+   "scene": {
+    "mc": null,
+    "java": null,
+    "loader": "Forge",
+    "modCount": 0
+   },
+   "versionMap": {
+    "mc": null,
+    "java": null,
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "both_missing",
+    "java": "both_missing",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "JZb4HJ",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.21.1",
+    "loader": "Forge",
+    "modCount": 784
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "A2n9NA",
+   "scene": {
+    "mc": null,
+    "java": null,
+    "loader": "Fabric",
+    "modCount": 0
+   },
+   "versionMap": {
+    "mc": null,
+    "java": null,
+    "loader": "Forge"
+   },
+   "cmp": {
+    "mc": "both_missing",
+    "java": "both_missing",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "ImKEmV",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.15",
+    "loader": "Forge",
+    "modCount": 94
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "Fabric"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  },
+  {
+   "id": "M5Kkeq",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.21.1-internal",
+    "loader": "Forge",
+    "modCount": 30
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": "itemborders"
+  },
+  {
+   "id": "AmsUvr",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.8",
+    "loader": "Forge",
+    "modCount": 671
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": "punchy_moves"
+  },
+  {
+   "id": "FbiHzL",
+   "scene": {
+    "mc": "1.20.1",
+    "java": "17.0.10",
+    "loader": "Forge",
+    "modCount": 384
+   },
+   "versionMap": {
+    "mc": "1.20.1",
+    "java": "17",
+    "loader": "NeoForge"
+   },
+   "cmp": {
+    "mc": "match",
+    "java": "match",
+    "loader": "mismatch"
+   },
+   "modId": null
+  }
+ ],
+ "modAttributions": [
+  {
+   "id": "V6CKFP",
+   "modId": "polydium"
+  },
+  {
+   "id": "id43Eo",
+   "modId": "lucky"
+  },
+  {
+   "id": "av7XnS",
+   "modId": "zoomify"
+  },
+  {
+   "id": "W5nZRR",
+   "modId": "createaddition"
+  },
+  {
+   "id": "RovSde",
+   "modId": "touchcontroller"
+  },
+  {
+   "id": "S5LU4n",
+   "modId": "createaddition"
+  },
+  {
+   "id": "8wDcDa",
+   "modId": "mezz_config_gui"
+  },
+  {
+   "id": "gvjy4s",
+   "modId": "cataclysm_mux_0327"
+  },
+  {
+   "id": "1WcRat",
+   "modId": "mio"
+  },
+  {
+   "id": "6Sp2dr",
+   "modId": "worldpreview"
+  },
+  {
+   "id": "vwNs0M",
+   "modId": "exploitpreventer"
+  },
+  {
+   "id": "KKUqs0",
+   "modId": "punchy_moves"
+  },
+  {
+   "id": "M5Kkeq",
+   "modId": "itemborders"
+  },
+  {
+   "id": "AmsUvr",
+   "modId": "punchy_moves"
+  },
+  {
+   "id": "AWEJVR",
+   "modId": "agq"
+  },
+  {
+   "id": "i8Y4Oz",
+   "modId": "libsdl"
+  },
+  {
+   "id": "SOh7bg",
+   "modId": "zstd"
+  },
+  {
+   "id": "SPnMFN",
+   "modId": "lwjgl"
+  },
+  {
+   "id": "3aIaNG",
+   "modId": "super_resolution"
+  },
+  {
+   "id": "eQgNkH",
+   "modId": "domesticationinnovation"
+  },
+  {
+   "id": "n94ilg",
+   "modId": "ambientsounds"
+  },
+  {
+   "id": "zgDJlW",
+   "modId": "nomindlessshooting"
+  }
+ ]
+}

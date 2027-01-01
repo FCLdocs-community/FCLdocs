@@ -1,11 +1,11 @@
 ---
-title: "Fabric Loader 太旧（读不了 Java 25 类）"
+title: "Fabric Loader 或前置版本过低（依赖解析失败）"
 fingerprint:
-  - "java.lang.IllegalArgumentException: Unsupported class file major version 69"
+  - "java.lang.IllegalArgumentException: Unsupported class file major version"
   - "org.objectweb.asm.ClassReader.<init>"
 aliases:
   - "McVersionLookup.fromAnalyzer"
-  - "Unsupported class file major version 69"
+  - "net.fabricmc.loader.minecraft.McVersionLookup"
 category: "launcher"
 severity: "crash"
 log_type:
@@ -23,30 +23,32 @@ confidence: "high"
 status: "reviewed"
 ---
 
-# Fabric Loader 太旧（读不了 Java 25 类）
+# Fabric Loader 或前置版本过低（依赖解析失败）
 
 ## 问题表现
 
-启动时在 Fabric 定位游戏版本处崩溃：
+启动时在 Fabric 定位游戏版本或解析依赖处崩溃：
 
 ```text
-java.lang.IllegalArgumentException: Unsupported class file major version 69
-	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:196)
-	at net.fabricmc.loader.minecraft.McVersionLookup.fromAnalyzer(McVersionLookup.java:150)
+java.lang.IllegalArgumentException: Unsupported class file major version <版本号>
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:...)
+	at net.fabricmc.loader.minecraft.McVersionLookup.fromAnalyzer(McVersionLookup.java:...)
 ```
 
 ## 这类日志属于什么
 
-- major version 69 是 Java 25 的 class 文件。
-- 不是 Java 太新，而是 Fabric Loader / ASM 太旧，读不了 Java 25 的游戏类。
-- 常见于版本 JSON 里塞了 `fabric-loader 0.9.3` / `asm 8.0` 这类旧依赖。
+- Fabric Loader 或其携带、依赖的 ASM 等前置版本过低，无法解析当前游戏或依赖使用的 Java class 文件，导致版本定位或依赖解析失败。
+- `Unsupported class file major version` 后的数字表示 class 文件版本；它可能对应较新的 Java 编译产物，但仅凭这个数字不能断定是 Java 安装错误。
+- 同样的报错行也可能出现在 Mixin / ASM 的类转换阶段（对应 [Java 版本过新](/error/错误码/java-too-new)）；只有堆栈里能看到 `McVersionLookup`、`net.fabricmc.loader` 这类 Fabric 版本探测帧时，才能确定是本篇说的 Loader 过旧。只有这一行报错、没有其它上下文时，请对照两个页面分别检查。
+- 版本 JSON 中混入旧版 Fabric Loader、旧版 ASM 或不匹配的运行库，也可能触发同类失败。
 
 ## 解决方法
 
-1. 重新安装该版本的 Fabric Loader（用 0.20.x），不要用 0.9.3 这种旧版。
-2. 在启动器里重建对应版本的 Fabric 实例，让 Loader 与 Minecraft 匹配。
-3. Java 25 可以保留，旧的是 Loader / ASM。
-4. 仍然失败就更新启动器。
+1. 按当前 Minecraft 与加载器的支持要求重新安装匹配的 Fabric Loader，避免使用过低或不兼容的版本。
+2. 在启动器里重建对应版本的 Fabric 实例，让 Loader、ASM 与 Minecraft 配套。
+3. 核对日志中的 class 版本与实际 Java、Loader 和依赖版本；如果确认是前置解析器不认识当前 class 版本，优先更新 Loader 或相关前置，不要只更换 Java。
+4. 检查整合包是否混用了旧版 Loader、旧版 ASM 或手动复制的运行库。
+5. 仍然失败时更新启动器，并保留完整启动日志。
 
 ## 还解决不了怎么办
 

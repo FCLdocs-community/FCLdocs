@@ -64,5 +64,6 @@ java.lang.RuntimeException: GL_FRAMEBUFFER_UNSUPPORTED
 
 ## 相关问题
 
+- [帧缓冲附件不完整（GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT）](/error/错误码/gl-framebuffer-incomplete-attachment)
 - [OpenGL / GLFW 错误](/error/错误码/opengl-general)
 - [GL 调用报错（glGetError）](/error/错误码/glgeterror)

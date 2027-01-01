@@ -28,6 +28,9 @@ const LIB_LABEL = {
   "d3dcompiler_47.dll": "native-link-d3dcompiler-47-dll",
 };
 const EXIT_LABELS = { 6: "exit-code-6", 137: "exit-code-137", 139: "exit-code-139" };
+// 这些标签的页面静态严重度是 warning，但日志已明确崩溃时它们本身就是致命启动/渲染失败，
+// 不能再套用“warning 在 crashed 日志里减 0.5”的通用惩罚。
+const CRASHED_WARNING_EXEMPT = new Set(["vulkan-backend-init-warning"]);
 const GENERIC = new Set([
   "classnotfoundexception",
   "null-pointer-exception",
@@ -51,7 +54,7 @@ function compactNode(n) {
     actor: n.actor,
     exception: n.exception,
     causeDepth: n.causeDepth,
-    raw: String(n.raw || '').slice(0, 260),
+    raw: String(n.raw || ''),
   };
 }
 
@@ -172,13 +175,13 @@ export function classifyLog(model, text, opts = {}) {
   const launched =
     opts.outcome === "launched" ||
     scene.launched ||
-    /logged in with entity id|加入了游戏|joined (?:the )?(?:server|game)|joined server/i.test(rawText);
+    /logged in with entity id|加入了游戏|joined (?:the )?(?:server|game)|joined server|at\s+net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.(?:onGameJoin|handleServerPlayReady)\(/i.test(rawText);
   const results = Array.from(acc.values())
     .map((r) => {
       let score = r.max + 0.005 * Math.min(r.hits, 10);
       if (crashed) {
         const rank = SEV_RANK[r.severity] || 0;
-        if (rank <= 1) score -= 0.5;
+        if (rank <= 1 && !CRASHED_WARNING_EXEMPT.has(r.id)) score -= 0.5;
         else if (rank === 2) score -= 0.2;
       } else if (launched) {
         // 已经进世界：崩溃级/阻塞级不应压在警告前面
@@ -197,6 +200,29 @@ export function classifyLog(model, text, opts = {}) {
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, opts.top || 3);
+  const warnOnlyMixin = !crashed && !launched
+    && /(?:^|\n)[^\n]*\/WARN\][^\n]*Mixin apply failed[^\n]*(?:\n|$)/i.test(rawText)
+    && !/(?:MixinApplyError|MixinTransformerError|Critical injection failure[^\n]*\n[\s\S]*?(?:Exception|Error))[\s\S]*?(?:FATAL|Unreported exception thrown|ReportedException\s*:)/i.test(rawText);
+  // 页面严重度描述本次日志结果：最终已经崩溃时，不能仍把根因页标成“警告/降级”。
+  if (crashed) {
+    for (const result of results) {
+      // 这两类页面描述的是启动阻塞的文件问题，不是“游戏运行中崩溃”。
+      if (['ioexception', 'zip-end-header'].includes(result.id)) result.severity = 'blocking';
+      else if ((SEV_RANK[result.severity] || 0) < 3) result.severity = 'crash';
+    }
+  } else if (warnOnlyMixin) {
+    // 标签静态严重度是 crash，但加载器只记录 WARN 且进程未失败时，页面必须随本次结果降级。
+    for (const result of results) {
+      if (result.id === 'mixin-apply-failed') result.severity = 'warning';
+    }
+  } else if (!crashed && !launched
+      && /Legacy Connector:[\s\S]*InaccessibleObjectException/i.test(rawText)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(rawText)) {
+    // Legacy Connector 明确捕获反射失败并继续运行；静态标签不能把本次结果写成已崩溃。
+    for (const result of results) {
+      if (result.id === 'runtimeexception') result.severity = 'warning';
+    }
+  }
   const topLabel = results[0]?.id || '';
   const rootNode = selectRootCause(chain, nodeScores, topLabel);
   const keyIds = new Set(chain.keyNodes.map((n) => n.id));
@@ -207,6 +233,7 @@ export function classifyLog(model, text, opts = {}) {
     scene,
     rootCause: compactNode(rootNode),
     keyNodes: chain.keyNodes.map(compactNode),
+    secondaryIssues: (chain.secondaryIssues || []).map(compactNode),
     edges: keyEdges,
   };
   return {
@@ -215,5 +242,6 @@ export function classifyLog(model, text, opts = {}) {
     results,
     rootCause: evidenceChain.rootCause,
     evidenceChain,
+    evidenceNodes: chain.nodes,
   };
 }

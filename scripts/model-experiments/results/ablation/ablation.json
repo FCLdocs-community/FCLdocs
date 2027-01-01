@@ -1,0 +1,3741 @@
+{
+ "generatedAt": "2027-01-02T01:13:31.276Z",
+ "seed": 20270102,
+ "sourcePredictions": "/home/xiaowei/FCLdocs/scripts/model-experiments/results/audit/predictions_audit.jsonl",
+ "note": "输入级消融：遮蔽特定信息区后用生产 featurize/classifyLine 重新推理。一致率为粗类别对齐（弱参考标签）。",
+ "masks": {
+  "baseline": {
+   "n": 71,
+   "coarseTop1": 0.2535211267605634,
+   "changedVsBaseline": 0,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 2,
+     "top1": 0.4
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "mod": {
+   "n": 71,
+   "coarseTop1": 0.2535211267605634,
+   "changedVsBaseline": 0.028169014084507043,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 2,
+     "top1": 0.4
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "version": {
+   "n": 71,
+   "coarseTop1": 0.2535211267605634,
+   "changedVsBaseline": 0,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 2,
+     "top1": 0.4
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "stack": {
+   "n": 71,
+   "coarseTop1": 0.28169014084507044,
+   "changedVsBaseline": 0.16901408450704225,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 3,
+     "top1": 0.6
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "mixin": {
+   "n": 71,
+   "coarseTop1": 0.22535211267605634,
+   "changedVsBaseline": 0.1267605633802817,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 2,
+     "top1": 0.4
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "thread": {
+   "n": 71,
+   "coarseTop1": 0.23943661971830985,
+   "changedVsBaseline": 0.14084507042253522,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 1,
+     "top1": 0.2
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  },
+  "keeperr": {
+   "n": 71,
+   "coarseTop1": 0.2535211267605634,
+   "changedVsBaseline": 0.056338028169014086,
+   "perCategory": {
+    "资源/数据错误": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组依赖": {
+     "n": 6,
+     "hit": 6,
+     "top1": 1
+    },
+    "OpenGL/GLFW": {
+     "n": 6,
+     "hit": 0,
+     "top1": 0
+    },
+    "运行时异常": {
+     "n": 5,
+     "hit": 2,
+     "top1": 0.4
+    },
+    "模组不兼容": {
+     "n": 5,
+     "hit": 0,
+     "top1": 0
+    },
+    "mixin": {
+     "n": 3,
+     "hit": 3,
+     "top1": 1
+    },
+    "Java虚拟机": {
+     "n": 3,
+     "hit": 2,
+     "top1": 0.6666666666666666
+    },
+    "启动/文件": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "空指针(NPE)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "网络连接": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "本地库(native)": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "账号认证": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "crash日志": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "资源包/JSON": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "Vulkan": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "权限/磁盘": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "着色器": {
+     "n": 3,
+     "hit": 1,
+     "top1": 0.3333333333333333
+    },
+    "存档损坏": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "模组加载(FML/Forge)": {
+     "n": 3,
+     "hit": 0,
+     "top1": 0
+    },
+    "下载失败": {
+     "n": 1,
+     "hit": 0,
+     "top1": 0
+    }
+   }
+  }
+ },
+ "records": [
+  {
+   "id": "TmneMq",
+   "category": "资源/数据错误",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 0.9973745791600978,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "kPQh88",
+   "category": "资源/数据错误",
+   "baselineTop": "out-of-memory-native",
+   "predictions": {
+    "baseline": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "mod": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "version": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "stack": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "thread": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    },
+    "keeperr": {
+     "top": "out-of-memory-native",
+     "score": 1,
+     "coarse": "Java虚拟机"
+    }
+   }
+  },
+  {
+   "id": "kRhj26",
+   "category": "资源/数据错误",
+   "baselineTop": "classnotfoundexception",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9901857507444082,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "DBCuWg",
+   "category": "资源/数据错误",
+   "baselineTop": "java-runtime-broken",
+   "predictions": {
+    "baseline": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "mod": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "version": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "stack": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "thread": {
+     "top": "java-runtime-broken",
+     "score": 0.8734012370746538,
+     "coarse": "Java虚拟机"
+    },
+    "keeperr": {
+     "top": "java-runtime-broken",
+     "score": 0.8934012370746538,
+     "coarse": "Java虚拟机"
+    }
+   }
+  },
+  {
+   "id": "73ENlt",
+   "category": "资源/数据错误",
+   "baselineTop": "unsupported-class-version",
+   "predictions": {
+    "baseline": {
+     "top": "unsupported-class-version",
+     "score": 0.40255602859835593,
+     "coarse": "Java虚拟机"
+    },
+    "mod": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "version": {
+     "top": "unsupported-class-version",
+     "score": 0.40255602859835593,
+     "coarse": "Java虚拟机"
+    },
+    "stack": {
+     "top": "unsupported-class-version",
+     "score": 0.40255602859835593,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "unsupported-class-version",
+     "score": 0.40255602859835593,
+     "coarse": "Java虚拟机"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.9272697798688608,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "unsupported-class-version",
+     "score": 0.40255602859835593,
+     "coarse": "Java虚拟机"
+    }
+   }
+  },
+  {
+   "id": "k2MGSO",
+   "category": "资源/数据错误",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "V6CKFP",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "id43Eo",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "av7XnS",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "W5nZRR",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "RovSde",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "S5LU4n",
+   "category": "模组依赖",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "pqI7dN",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "b4IZUv",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "render-pipeline-missing",
+   "predictions": {
+    "baseline": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "mod": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "version": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "stack": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "mixin": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "thread": {
+     "top": "vulkan-missing-feature",
+     "score": 1,
+     "coarse": "Vulkan"
+    },
+    "keeperr": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    }
+   }
+  },
+  {
+   "id": "aK02wa",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 0.9996800291122995,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "kfeUAc",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "render-pipeline-missing",
+   "predictions": {
+    "baseline": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "mod": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "version": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "stack": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "mixin": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "thread": {
+     "top": "vulkan-missing-feature",
+     "score": 1,
+     "coarse": "Vulkan"
+    },
+    "keeperr": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    }
+   }
+  },
+  {
+   "id": "CSFa34",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "N2inKk",
+   "category": "OpenGL/GLFW",
+   "baselineTop": "illegalargumentexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "8wDcDa",
+   "category": "运行时异常",
+   "baselineTop": "classnotfoundexception",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "illegalargumentexception",
+     "score": 0.9415367172649101,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "loEe6u",
+   "category": "运行时异常",
+   "baselineTop": "illegalstateexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "illegalstateexception",
+     "score": 0.9153768098592303,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "illegalstateexception",
+     "score": 0.9853394263161697,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "WRp2Nw",
+   "category": "运行时异常",
+   "baselineTop": "modelblockdefinition-missingvariantexception",
+   "predictions": {
+    "baseline": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "mod": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "version": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "stack": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "mixin": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "thread": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "keeperr": {
+     "top": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    }
+   }
+  },
+  {
+   "id": "gvjy4s",
+   "category": "运行时异常",
+   "baselineTop": "data-parse-general",
+   "predictions": {
+    "baseline": {
+     "top": "data-parse-general",
+     "score": 0.7734484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "mod": {
+     "top": "data-parse-general",
+     "score": 0.7734484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "version": {
+     "top": "data-parse-general",
+     "score": 0.7734484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "stack": {
+     "top": "data-parse-general",
+     "score": 0.7734484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "mixin": {
+     "top": "data-parse-general",
+     "score": 0.7834484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "thread": {
+     "top": "data-parse-general",
+     "score": 0.7734484722717148,
+     "coarse": "资源/数据错误"
+    },
+    "keeperr": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    }
+   }
+  },
+  {
+   "id": "1WcRat",
+   "category": "运行时异常",
+   "baselineTop": "illegalargumentexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalargumentexception",
+     "score": 0.8584628992804124,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalargumentexception",
+     "score": 0.8584628992804124,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalargumentexception",
+     "score": 0.8584628992804124,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "illegalargumentexception",
+     "score": 0.8534628992804123,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "illegalargumentexception",
+     "score": 0.8584628992804124,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.9347322005262366,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "illegalargumentexception",
+     "score": 0.8584628992804124,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "jWd4St",
+   "category": "模组不兼容",
+   "baselineTop": "classnotfound-bootstraplauncher",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "mixin": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfound-bootstraplauncher",
+     "score": 0.962082255839365,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "hSsdMF",
+   "category": "模组不兼容",
+   "baselineTop": "mod-loading-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mod-loading-failed",
+     "score": 0.9452635908723466,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 0.9245291797453034,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "mod-loading-failed",
+     "score": 0.9452635908723466,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "stack": {
+     "top": "mod-loading-failed",
+     "score": 0.9402635908723467,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 0.9245291797453034,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "mod-loading-failed",
+     "score": 0.9502635908723467,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 0.9245291797453034,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "VRH0Im",
+   "category": "模组不兼容",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "JZb4HJ",
+   "category": "模组不兼容",
+   "baselineTop": "configfiletypehandler-configloadingexception",
+   "predictions": {
+    "baseline": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "mod": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "version": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "stack": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.9409859465742872,
+     "coarse": "资源/数据错误"
+    },
+    "mixin": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "thread": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    },
+    "keeperr": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    }
+   }
+  },
+  {
+   "id": "C3tVsI",
+   "category": "模组不兼容",
+   "baselineTop": "classnotfoundexception",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "classnotfoundexception",
+     "score": 0.9691750814869775,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 0.8195478396285703,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "6Sp2dr",
+   "category": "mixin",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "loadexception",
+     "score": 0.9950705264129864,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 0.8241119813634736,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "keeperr": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    }
+   }
+  },
+  {
+   "id": "vwNs0M",
+   "category": "mixin",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "fabric-entrypoint",
+     "score": 1,
+     "coarse": "模组加载(FML/Forge)"
+    },
+    "thread": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "keeperr": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    }
+   }
+  },
+  {
+   "id": "KKUqs0",
+   "category": "mixin",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "illegalstateexception",
+     "score": 0.9123391146404154,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    },
+    "keeperr": {
+     "top": "mixin-apply-failed",
+     "score": 1,
+     "coarse": "mixin"
+    }
+   }
+  },
+  {
+   "id": "9a5k5C",
+   "category": "Java虚拟机",
+   "baselineTop": "exceptionininitializererror",
+   "predictions": {
+    "baseline": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    },
+    "mod": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    },
+    "version": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    },
+    "stack": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9742051334462088,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    },
+    "thread": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    },
+    "keeperr": {
+     "top": "exceptionininitializererror",
+     "score": 1,
+     "coarse": null
+    }
+   }
+  },
+  {
+   "id": "A2n9NA",
+   "category": "Java虚拟机",
+   "baselineTop": "jvm-instrument-assert",
+   "predictions": {
+    "baseline": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "mod": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "version": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "stack": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "thread": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "keeperr": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    }
+   }
+  },
+  {
+   "id": "fXKpZ2",
+   "category": "Java虚拟机",
+   "baselineTop": "jvm-instrument-assert",
+   "predictions": {
+    "baseline": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "mod": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "version": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "stack": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "mixin": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "thread": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    },
+    "keeperr": {
+     "top": "jvm-instrument-assert",
+     "score": 0.9740834032818875,
+     "coarse": "Java虚拟机"
+    }
+   }
+  },
+  {
+   "id": "gBrMqc",
+   "category": "启动/文件",
+   "baselineTop": null,
+   "predictions": {
+    "baseline": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "mod": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "version": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "stack": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "mixin": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "thread": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    },
+    "keeperr": {
+     "top": null,
+     "score": null,
+     "coarse": null
+    }
+   }
+  },
+  {
+   "id": "ImKEmV",
+   "category": "启动/文件",
+   "baselineTop": "zip-end-header",
+   "predictions": {
+    "baseline": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "mod": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "version": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "stack": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "mixin": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "thread": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    },
+    "keeperr": {
+     "top": "zip-end-header",
+     "score": 1,
+     "coarse": "模组不兼容"
+    }
+   }
+  },
+  {
+   "id": "M5Kkeq",
+   "category": "启动/文件",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "AmsUvr",
+   "category": "空指针(NPE)",
+   "baselineTop": "illegalargumentexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "concurrentmodificationexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "illegalargumentexception",
+     "score": 1,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "AWEJVR",
+   "category": "空指针(NPE)",
+   "baselineTop": "npe-render",
+   "predictions": {
+    "baseline": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "mod": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "version": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "stack": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "mixin": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "thread": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    },
+    "keeperr": {
+     "top": "npe-render",
+     "score": 0.9991236145533415,
+     "coarse": "空指针(NPE)"
+    }
+   }
+  },
+  {
+   "id": "qKXxyb",
+   "category": "空指针(NPE)",
+   "baselineTop": "illegalargumentexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "null-pointer-exception",
+     "score": 1,
+     "coarse": "空指针(NPE)"
+    },
+    "keeperr": {
+     "top": "illegalargumentexception",
+     "score": 0.9357887492971921,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "LgutOF",
+   "category": "网络连接",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 0.4558669267287352,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 0.4558669267287352,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 0.4558669267287352,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 0.4558669267287352,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "data-parse-general",
+     "score": 0.3653598036508872,
+     "coarse": "资源/数据错误"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.9916300777597765,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "data-parse-general",
+     "score": 0.3653598036508872,
+     "coarse": "资源/数据错误"
+    }
+   }
+  },
+  {
+   "id": "FbiHzL",
+   "category": "网络连接",
+   "baselineTop": "classnotfoundexception",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 0.9511649407557291,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "SFsdP0",
+   "category": "网络连接",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "i8Y4Oz",
+   "category": "本地库(native)",
+   "baselineTop": "access-disk",
+   "predictions": {
+    "baseline": {
+     "top": "access-disk",
+     "score": 0.9126514028866688,
+     "coarse": "权限/磁盘"
+    },
+    "mod": {
+     "top": "access-disk",
+     "score": 0.9126514028866688,
+     "coarse": "权限/磁盘"
+    },
+    "version": {
+     "top": "access-disk",
+     "score": 0.9126514028866688,
+     "coarse": "权限/磁盘"
+    },
+    "stack": {
+     "top": "classnotfoundexception",
+     "score": 0.7659488578420302,
+     "coarse": "启动/文件"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 0.9735754751437091,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "access-disk",
+     "score": 0.9126514028866688,
+     "coarse": "权限/磁盘"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 0.9735754751437091,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "0BNmXW",
+   "category": "本地库(native)",
+   "baselineTop": "unsatisfied-link-error",
+   "predictions": {
+    "baseline": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    },
+    "mod": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    },
+    "version": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    },
+    "stack": {
+     "top": "unsatisfied-link-error",
+     "score": 0.8802707270537724,
+     "coarse": "本地库(native)"
+    },
+    "mixin": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    },
+    "thread": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    },
+    "keeperr": {
+     "top": "unsatisfied-link-error",
+     "score": 0.9807084469991285,
+     "coarse": "本地库(native)"
+    }
+   }
+  },
+  {
+   "id": "SOh7bg",
+   "category": "本地库(native)",
+   "baselineTop": "ioexception",
+   "predictions": {
+    "baseline": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "unsatisfied-link-error",
+     "score": 0.7061973340952068,
+     "coarse": "本地库(native)"
+    },
+    "mixin": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "ioexception",
+     "score": 0.8005261095821146,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "bGLe89",
+   "category": "账号认证",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 1,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "FsFd9t",
+   "category": "账号认证",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.9824025267360943,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "wnFLiR",
+   "category": "账号认证",
+   "baselineTop": "illegalstateexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "sockettimeoutexception",
+     "score": 0.9874915074661408,
+     "coarse": "网络连接"
+    },
+    "mixin": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "illegalstateexception",
+     "score": 0.9889019159900532,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "SPnMFN",
+   "category": "crash日志",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "H7MoZ9",
+   "category": "crash日志",
+   "baselineTop": "classnotfoundexception",
+   "predictions": {
+    "baseline": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "mixin": {
+     "top": "render-pipeline-missing",
+     "score": 1,
+     "coarse": "着色器"
+    },
+    "thread": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "classnotfoundexception",
+     "score": 1,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "JRcC7Q",
+   "category": "crash日志",
+   "baselineTop": "watchdog-shutdown",
+   "predictions": {
+    "baseline": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "watchdog-shutdown",
+     "score": 0.9971108077115737,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "watchdog-shutdown",
+     "score": 1,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "8Of2an",
+   "category": "资源包/JSON",
+   "baselineTop": "jsonsyntaxexception",
+   "predictions": {
+    "baseline": {
+     "top": "jsonsyntaxexception",
+     "score": 0.6090169636655846,
+     "coarse": "资源包/JSON"
+    },
+    "mod": {
+     "top": "jsonsyntaxexception",
+     "score": 0.6090169636655846,
+     "coarse": "资源包/JSON"
+    },
+    "version": {
+     "top": "jsonsyntaxexception",
+     "score": 0.6090169636655846,
+     "coarse": "资源包/JSON"
+    },
+    "stack": {
+     "top": "jsonsyntaxexception",
+     "score": 0.6090169636655846,
+     "coarse": "资源包/JSON"
+    },
+    "mixin": {
+     "top": "jsonsyntaxexception",
+     "score": 0.6090169636655846,
+     "coarse": "资源包/JSON"
+    },
+    "thread": {
+     "top": "shader-compile-failed",
+     "score": 0.6473299265469593,
+     "coarse": "着色器"
+    },
+    "keeperr": {
+     "top": "jsonsyntaxexception",
+     "score": 0.7090169636655845,
+     "coarse": "资源包/JSON"
+    }
+   }
+  },
+  {
+   "id": "ATlYiC",
+   "category": "资源包/JSON",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "whnVR0",
+   "category": "资源包/JSON",
+   "baselineTop": "sockettimeoutexception",
+   "predictions": {
+    "baseline": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "mod": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "version": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "stack": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "mixin": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "thread": {
+     "top": "sockettimeoutexception",
+     "score": 0.7620536000053867,
+     "coarse": "网络连接"
+    },
+    "keeperr": {
+     "top": "sockettimeoutexception",
+     "score": 0.8620536000053867,
+     "coarse": "网络连接"
+    }
+   }
+  },
+  {
+   "id": "VmWGdA",
+   "category": "Vulkan",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "treMQc",
+   "category": "Vulkan",
+   "baselineTop": "illegalstateexception",
+   "predictions": {
+    "baseline": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "illegalstateexception",
+     "score": 0.8177992954750537,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "d1A7D4",
+   "category": "Vulkan",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9671739672980036,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "QX0Vd6",
+   "category": "权限/磁盘",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 0.6809265241943113,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 0.6809265241943113,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 0.6809265241943113,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 0.6809265241943113,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "access-disk",
+     "score": 0.40593381317958366,
+     "coarse": "权限/磁盘"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.7310019547088046,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mixin-apply-failed",
+     "score": 0.6809265241943113,
+     "coarse": "mixin"
+    }
+   }
+  },
+  {
+   "id": "Zydoh1",
+   "category": "权限/磁盘",
+   "baselineTop": "nosuchfileexception",
+   "predictions": {
+    "baseline": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    },
+    "mod": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    },
+    "version": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    },
+    "stack": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    },
+    "mixin": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "nosuchfileexception",
+     "score": 0.9342110729986645,
+     "coarse": "启动/文件"
+    },
+    "keeperr": {
+     "top": "nosuchfileexception",
+     "score": 0.9392110729986645,
+     "coarse": "启动/文件"
+    }
+   }
+  },
+  {
+   "id": "V4ZpTR",
+   "category": "权限/磁盘",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "pST5tB",
+   "category": "着色器",
+   "baselineTop": "sockettimeoutexception",
+   "predictions": {
+    "baseline": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    },
+    "mod": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    },
+    "version": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    },
+    "stack": {
+     "top": "http-401",
+     "score": 0.939097958661643,
+     "coarse": "账号认证"
+    },
+    "mixin": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    },
+    "thread": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    },
+    "keeperr": {
+     "top": "sockettimeoutexception",
+     "score": 1,
+     "coarse": "网络连接"
+    }
+   }
+  },
+  {
+   "id": "Va7wqx",
+   "category": "着色器",
+   "baselineTop": "shader-compile-failed",
+   "predictions": {
+    "baseline": {
+     "top": "shader-compile-failed",
+     "score": 0.9165036393131974,
+     "coarse": "着色器"
+    },
+    "mod": {
+     "top": "shader-compile-failed",
+     "score": 0.9215036393131976,
+     "coarse": "着色器"
+    },
+    "version": {
+     "top": "shader-compile-failed",
+     "score": 0.9165036393131974,
+     "coarse": "着色器"
+    },
+    "stack": {
+     "top": "shader-compile-failed",
+     "score": 0.9215036393131976,
+     "coarse": "着色器"
+    },
+    "mixin": {
+     "top": "shader-compile-failed",
+     "score": 0.9215036393131976,
+     "coarse": "着色器"
+    },
+    "thread": {
+     "top": "shader-compile-failed",
+     "score": 0.8965036393131975,
+     "coarse": "着色器"
+    },
+    "keeperr": {
+     "top": "shader-compile-failed",
+     "score": 1,
+     "coarse": "着色器"
+    }
+   }
+  },
+  {
+   "id": "3aIaNG",
+   "category": "着色器",
+   "baselineTop": "mixin-apply-failed",
+   "predictions": {
+    "baseline": {
+     "top": "mixin-apply-failed",
+     "score": 0.9236346771945247,
+     "coarse": "mixin"
+    },
+    "mod": {
+     "top": "mixin-apply-failed",
+     "score": 0.9236346771945247,
+     "coarse": "mixin"
+    },
+    "version": {
+     "top": "mixin-apply-failed",
+     "score": 0.9236346771945247,
+     "coarse": "mixin"
+    },
+    "stack": {
+     "top": "mixin-apply-failed",
+     "score": 0.9236346771945247,
+     "coarse": "mixin"
+    },
+    "mixin": {
+     "top": "classnotfoundexception",
+     "score": 0.8724274385205295,
+     "coarse": "启动/文件"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 0.8373054615964486,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mixin-apply-failed",
+     "score": 0.9236346771945247,
+     "coarse": "mixin"
+    }
+   }
+  },
+  {
+   "id": "Jsa87k",
+   "category": "存档损坏",
+   "baselineTop": "glgeterror",
+   "predictions": {
+    "baseline": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mod": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "version": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "stack": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "mixin": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "thread": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    },
+    "keeperr": {
+     "top": "glgeterror",
+     "score": 0.9285247437734601,
+     "coarse": "OpenGL/GLFW"
+    }
+   }
+  },
+  {
+   "id": "DX341f",
+   "category": "存档损坏",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "zmrsPf",
+   "category": "存档损坏",
+   "baselineTop": "hs-err-access-violation",
+   "predictions": {
+    "baseline": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mod": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "version": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "stack": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "mixin": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "thread": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    },
+    "keeperr": {
+     "top": "hs-err-access-violation",
+     "score": 0.9851857507444082,
+     "coarse": "crash日志"
+    }
+   }
+  },
+  {
+   "id": "eQgNkH",
+   "category": "模组加载(FML/Forge)",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "n94ilg",
+   "category": "模组加载(FML/Forge)",
+   "baselineTop": "mod-dependency-missing",
+   "predictions": {
+    "baseline": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mod": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "version": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "stack": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "mixin": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "thread": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    },
+    "keeperr": {
+     "top": "mod-dependency-missing",
+     "score": 1,
+     "coarse": "模组依赖"
+    }
+   }
+  },
+  {
+   "id": "zgDJlW",
+   "category": "模组加载(FML/Forge)",
+   "baselineTop": "unsupportedoperationexception",
+   "predictions": {
+    "baseline": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "mod": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "version": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "stack": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "mixin": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "thread": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    },
+    "keeperr": {
+     "top": "unsupportedoperationexception",
+     "score": 0.9991948428570289,
+     "coarse": "运行时异常"
+    }
+   }
+  },
+  {
+   "id": "1sT2qt",
+   "category": "下载失败",
+   "baselineTop": "configfiletypehandler-configloadingexception",
+   "predictions": {
+    "baseline": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.6880786033724754,
+     "coarse": "资源/数据错误"
+    },
+    "mod": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.6880786033724754,
+     "coarse": "资源/数据错误"
+    },
+    "version": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.6880786033724754,
+     "coarse": "资源/数据错误"
+    },
+    "stack": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.5860542731797608,
+     "coarse": "资源/数据错误"
+    },
+    "mixin": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.6880786033724754,
+     "coarse": "资源/数据错误"
+    },
+    "thread": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 0.6880786033724754,
+     "coarse": "资源/数据错误"
+    },
+    "keeperr": {
+     "top": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "coarse": "资源/数据错误"
+    }
+   }
+  }
+ ]
+}

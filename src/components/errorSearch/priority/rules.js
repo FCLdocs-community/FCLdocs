@@ -35,6 +35,8 @@ export const TYPE_WEIGHT = {
   jvm_instrument: 96,
   native_oom: 98,
   oom: 95,
+  registry_unbound_structure: 96,
+  mixin_annotation_missing: 97,
   launch_requirement: 94,
   metaspace: 96,
   index_oob: 97,
@@ -46,6 +48,7 @@ export const TYPE_WEIGHT = {
   classtweaker_namespace: 95,
   concurrent_mod: 95,
   mixin: 94,
+  mixin_remappable_shadow: 97,
   mixin_early_load: 94,
   stitcher: 96,
   gl_framebuffer: 96,
@@ -55,6 +58,8 @@ export const TYPE_WEIGHT = {
   access_disk: 94,
   slot_range: 93,
   config_parse: 92,
+  linkage: 93,
+  final_member_mismatch: 98,
   shutdown_watchdog: 95,
   keymapping_npe: 88,
   module_missing: 92,
@@ -93,6 +98,7 @@ export const TYPE_WEIGHT = {
   launcher_elf_loader: 92,
   fabric_version_mismatch: 85,
   fabric_conflict: 82,
+  dep_version_mismatch: 87,
   oshi_ffm: 80,
   kotlin_provider: 78,
   fabric_adapter_missing: 78,
@@ -195,7 +201,8 @@ export const SIGNALS = [
     id: "bad_mod_file",
     type: "bad_mod_file",
     weight: 93,
-    test: /InvalidModFileException:\s*Missing ModLoader in file|File\s+mods[\\/][^\n]+?\.jar\s+is not a valid mod file|File\s+mods[\\/][^\n]+?\.jar\s+is a\s+(?:Fabric|Forge|NeoForge)\s+mod and cannot be loaded/i,
+    test: (t) => /InvalidModFileException:\s*Missing ModLoader in file|File\s+mods[\\/][^\n]+?\.jar\s+is not a valid mod file|File\s+mods[\\/][^\n]+?\.jar\s+is a\s+(?:Fabric|Forge|NeoForge)\s+mod and cannot be loaded/i.test(t)
+      && !/Mod\s+'?[\w.-]+'?\s+is incompatible with\s+'?[\w.-]+'?\s+(?:below|above|\()/i.test(t),
     soft: false,
   },
   {
@@ -287,6 +294,18 @@ export const SIGNALS = [
     type: "config_parse",
     weight: 92,
     test: /ConfigFileTypeHandler\$ConfigLoadingException|Failed to load FML config|Failed to parse[^\n]{0,120}fabric_loader_dependencies\.json/i,
+  },
+  {
+    // 最终崩溃报告里的字段/方法缺失是根因；前面的配置解析、旧 NPE 报告或警告不能覆盖它。
+    id: "final_crash_linkage",
+    type: "linkage",
+    weight: 93,
+    test: (t) => {
+      const at = t.lastIndexOf("---- Minecraft Crash Report ----");
+      return at >= 0 && /Description:[^\n]*\n\s*(?:Caused by:\s*)?(?:[\w$]+\.)*NoSuch(?:Method|Field)(?:Error|Exception):/i.test(t.slice(at))
+        && !/NoSuchMethodException:\s*[\w.$]+\.<init>\(/i.test(t.slice(at));
+    },
+    soft: false,
   },
   {
     id: "json_parse",
@@ -437,7 +456,9 @@ export const SIGNALS = [
     test: (t) => /ConcurrentModificationException[\s\S]{0,400}?\bat\s+[a-z]/i.test(t)
       && !/(?:Description|ReportedException):\s*(?:Exception ticking world|Ticking (?:block )?(?:entity|player))|--\s*(?:Entity|Block entity|Player) being ticked\s*--/i.test(t)
       && !(/(?:Thread-\d+|Worker-\d+)[^\n]{0,20}\[java\.lang\.ThreadGroup:uncaughtException/i.test(t)
-        && /ModLoadingException|encountered an error during the common_setup|Failure message:|Description:\s*Initializing game/i.test(t)),
+        && /ModLoadingException|encountered an error during the common_setup|Failure message:|Description:\s*Initializing game/i.test(t))
+      && !(/Exception in thread "Thread-\d+"\s+java\.util\.ConcurrentModificationException/i.test(t)
+        && /MixinTargetAlreadyLoadedException|MixinApplyError/i.test(t)),
     soft: true,
   },
   {
@@ -528,6 +549,17 @@ export const SIGNALS = [
     soft: false,
   },
   {
+    // Fabric 的 breaks/pair 冲突与缺失前置同时出现时，先解决模组组合；
+    // 仅补一个前置并不会消除 NEG_HARD_DEP 声明的不兼容关系。
+    id: "fabric_conflict_with_missing_dep",
+    type: "dep_version_mismatch",
+    weight: 87,
+    test: (t) => /Immediate reason:/i.test(t)
+      && /NEG_HARD_DEP[\s\S]{0,500}?\{breaks\b/i.test(t)
+      && /(?:但没有安装它|which is missing)/i.test(t),
+    soft: true,
+  },
+  {
     id: "missing_class",
     type: "missing_class",
     weight: 87,
@@ -564,7 +596,7 @@ export const SIGNALS = [
     id: "class_cast",
     type: "class_cast",
     weight: 88,
-    test: /cannot be cast to (?:class )?[\w.$]+/i,
+    test: /(?:java\.lang\.)?ClassCastException:[^\n]*cannot be cast to (?:class )?[\w.$]+/i,
     soft: true,
     onlyIfEmpty: true,
   },

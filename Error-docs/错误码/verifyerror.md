@@ -1,69 +1,71 @@
 ---
-title: VerifyError：Bad local variable type
-fingerprint: "java.lang.VerifyError: Bad local variable type"
-aliases:
+title: "字节码校验失败（VerifyError）"
+fingerprint:
   - "java.lang.VerifyError: Bad type on operand stack"
-  - "java.lang.VerifyError: Expecting a stackmap frame at branch target #"
   - "Caused by: java.lang.VerifyError: Bad type on operand stack"
-category: mods
-severity: crash
+  - "java.lang.VerifyError: Bad local variable type"
+  - "java.lang.VerifyError: Expecting a stackmap frame at branch target #"
+aliases:
+  - "Bad type on operand stack"
+  - "Bad local variable type"
+  - "Expecting a stackmap frame"
+category: "mods"
+severity: "crash"
 log_type: [fcl, pcl, vanilla]
 launcher: [FCL, PCL, ZL]
-mc_version: "1.12.2"
-java_version: "17"
+mc_version: "unknown"
+java_version: "unknown"
 related_mods: []
-count: 61
-confidence: low
-status: draft
+count: 0
+confidence: "high"
+status: "reviewed"
 ---
 
-# VerifyError：Bad local variable type
+# 字节码校验失败（VerifyError）
 
-## 现象
+## 问题表现
 
-日志/崩溃报告出现该异常，对应阶段失败或崩溃（见下方典型日志）。
-
-## 日志关键词
-
-- `VerifyError`
-
-## 错误指纹
+加载模组或转换目标类时崩溃，日志可能给出不同的校验原因，例如：
 
 ```text
-java.lang.VerifyError: Bad local variable type
+Caused by: java.lang.VerifyError: Bad type on operand stack
+Exception Details:
+  Location:
+    <报错类与方法> @<字节码位置>: <指令>
+  Reason:
+    <日志中的具体类型不匹配原因>
 ```
 
-## 典型日志
-
-```log
-java.lang.VerifyError: Bad type on operand stack
+```text
+Caused by: java.lang.VerifyError: Bad local variable type
+Exception Details:
+  Location:
+    <报错类与方法> @<字节码位置>: <指令>
+  Reason:
+    <日志中的具体局部变量类型原因>
 ```
 
-## 根因
+`Bad type on operand stack` 通常表示操作数栈上的类型与指令要求不一致；`Bad local variable type` 表示局部变量表的类型不符合校验要求。也可能出现 `Expecting a stackmap frame at branch target` 等原因，应以日志原文和 `Exception Details` 为准。
 
-字节码校验失败，多为模组损坏或与当前 Java/游戏不兼容。
+## 这类日志属于什么
 
-## 解决步骤
+- Java 在加载类时检查字节码，发现类型、栈帧或控制流不符合要求，于是拒绝加载。
+- 外层可能显示 `ServiceConfigurationError` 或 `InvocationTargetException`，真正原因在下面的 `VerifyError`。
+- 常见于模组构建错误、jar 损坏、版本混装，或字节码被其他工具错误转换。
+- 不能只根据异常名称认定是 Java 版本问题；先看 `Location`、`Reason` 和涉及的类或模组。
 
-1. 先重下该模组；仍报 VerifyError 就换与当前游戏版本匹配的构建，别混用旧 jar。
+## 排查步骤
 
-## 易混淆
+1. 从 `Location` 找到报错类，并记录完整的 `Reason` 与字节码位置。
+2. 核对报错类来自游戏、加载器还是某个模组，不要仅凭某一条消息推定根因。
+3. 重新获取对应组件，避免使用手动修改、重复打包或来源不明的 jar。
+4. 换用与当前 Minecraft、加载器和 Java 匹配的构建。
+5. 检查是否同时存在多个版本的相关模组或旧版兼容补丁。
+6. 暂时移除可疑组件验证；若恢复，再向作者提供完整 `Exception Details`。
+7. 不要手动改字节码或混用其他版本的 ASM 库来绕过。
 
-同一异常类可能由不同模组/场景触发，请以类名/包名和 `Caused by` 为准。
+## 相关页面
 
-## 相关错误
-
-- 同分类其它错误页与[错误速查表](/error/错误速查)。
-
-## 还解决不了怎么办
-
-> **还是解决不了？** 带上以下信息发到 **QQ 群：743460071**（[点此加群](https://qun.qq.com/universal-share/share?ac=1&authKey=HoBMAE02%2BrrStV%2FvxFJ6a8nEM%2BUN%2Fvvbz1aqnpEdtRTqx0odUWkBmZwRhz56WURe&busi_data=eyJncm91cENvZGUiOiI3NDM0NjAwNzEiLCJ0b2tlbiI6IkxmeGZrVVlsK1dWTWY5THhhdHhHa0dpZFBNSjl3N1hXZWFTZVBLUmNLczZsZUpRcTk2TkZhbWpJTS9jT0tVV1EiLCJ1aW4iOiIzNDQyMzU5NDA3In0%3D&data=R4bgdQ_R5K-gefKWSFI6lfxbK_cAFnltrosrpX6CP5VePsSlburN76vzKTMb-uMaRW2ihLqRk63ijMB7HYqTkA&svctype=4&tempid=h5_group_info)），或提供给 AI 时一并附上：
->
-> 1. 日志开头的版本信息（Minecraft、加载器、Java）
-> 2. 完整 mods 列表
-> 3. 缺失类/方法的完整名字
-> 4. 是启动崩溃，还是进入游戏后崩溃
-> 5. 完整 latest.log 与崩溃报告
->
-> Discord / GitHub Issues 见 [帮助和关于](/SuperDocs/FCL%20启动器选项/帮助和关于)。
-
+- [类链接 / 字节码错误](/error/错误码/linkageerror)
+- [Mixin 注入失败](/error/错误码/mixin-apply-failed)
+- [Java 版本过低（class file 版本过高）](/error/错误码/unsupported-class-version)

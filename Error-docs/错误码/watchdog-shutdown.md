@@ -1,94 +1,64 @@
 ---
-title: "主线程卡死（Watchdog）"
+title: "关闭流程超时（Watchdog）"
 fingerprint:
+  - "Description: Client shutdown from post-main"
+  - "java.lang.Error: Watchdog (Client shutdown from post-main)"
   - "java.lang.Error: Watchdog (Client shutdown from post-main / window close callback)"
-  - "java.lang.error: watchdog"
-  - "java.lang.error: watchdog (client shutdown from post-main)"
-  - "java.lang.error: watchdog (client shutdown from window close callback)"
-  - "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long"
+  - "Client shutdown watchdog"
+  - "-- Client watchdog shutdown details --"
 aliases:
   - "Watchdog"
-  - "Client shutdown"
-  - "java.lang.error: watchdog (client shutdown from window close callback)"
+  - "Client shutdown from post-main"
+  - "Client shutdown watchdog #1"
   - "java.lang.error: watchdog (client shutdown from post-main)"
+  - "java.lang.error: watchdog (client shutdown from window close callback)"
   - "java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long"
   - "java.lang.error: watchdog"
 category: "crash"
 severity: "crash"
-log_type:
-  - "fcl"
-  - "pcl"
-  - "vanilla"
-launcher:
-  - "FCL"
-  - "PCL"
-  - "ZL"
+log_type: [fcl, pcl, vanilla]
+launcher: [FCL, PCL, ZL]
 mc_version: "unknown"
 java_version: "unknown"
 related_mods: []
-count: 613
+count: 0
 confidence: "high"
 status: "reviewed"
 ---
 
-# 主线程卡死（Watchdog）
+# 关闭流程超时（Watchdog）
 
 ## 问题表现
 
-游戏无响应后被看门狗强制关闭。
-
-```text
-java.lang.error: watchdog (client shutdown from post-main) detected that a single server tick took too long
-```
-
-
-## 可能原因
-
-- 某个模组在主线程死循环/同步阻塞。
-- 渲染或区块加载卡住。
-
-## 实战补充（关闭游戏时才出现：Client shutdown from post-main）
-
-如果崩溃报告是：
+退出游戏、关闭窗口或从主界面结束后出现：
 
 ```text
 Description: Client shutdown from post-main
-java.lang.Error: Watchdog
-	at com.mojang.blaze3d.platform.ClientShutdownWatchdog...
+java.lang.Error: Watchdog (Client shutdown from post-main)
+  at net.minecraft.server.dedicated.ServerWatchdog.createWatchdogCrashReport(ServerWatchdog.java:83)
+  at com.mojang.blaze3d.platform.ClientShutdownWatchdog.lambda$startShutdownWatchdog$0(ClientShutdownWatchdog.java:44)
 ```
 
-这不是游戏内卡死，而是关闭游戏时超过看门狗时限：世界已经保存，玩家也已经退出世界，只是关闭进程太慢。
+## 这类日志属于什么
 
-处理：
+这是 **游戏关闭流程超过看门狗时限**，不能仅凭 `Watchdog` 称为“主线程卡死”。
 
-1. 存档已经保存，可以直接强制关闭，不会回档。
-2. 每次退出都卡的话，先关光影或换一个渲染器再试。
-3. 还卡就更新或移除最近加入的渲染、UI 类模组。
+- `Client shutdown from post-main` 表示问题发生在游戏主流程结束后的关闭阶段。
+- `Client shutdown watchdog` 负责监控关闭过程；超时后会生成这份报告。
+- `Client shutdown from post-main` 描述的是关闭阶段；除非线程堆栈明确证明主线程卡死，否则不要把它写成主线程卡死。
+- 关闭流程可能包括资源释放、渲染器清理、模组退出回调和进程结束，具体卡在哪一步要看线程堆栈。
 
-## 排查方法
+## 排查步骤
 
-- 确认卡在启动、进世界还是特定操作。
+1. 先确认触发时间：是正常退出、关闭窗口，还是游戏已经无响应。
+2. 查看报告中的 `Client shutdown watchdog details` 和线程堆栈，定位正在执行的退出回调或清理代码。
+3. 更新或暂时移除最近加入的渲染、UI、声音及退出逻辑较多的模组做对照。
+4. 更新游戏、Java 和渲染器到相互支持的版本。
+5. 若只在特定渲染器出现，可在备份实例中换一个设备支持的渲染器测试。
+6. 不要反复强制退出；若存档尚未确认保存完成，先正常退出或等待保存提示。
 
-## 解决方法
+## 相关页面
 
-1. 看线程堆栈定位卡住的模组。
-2. 降负载、按堆栈点名模组更新；仍失败就移除它。
-
-## 还解决不了怎么办
-
-> **还是解决不了？** 带上以下信息发到 **QQ 群：743460071**（[点此加群](https://qun.qq.com/universal-share/share?ac=1&authKey=HoBMAE02%2BrrStV%2FvxFJ6a8nEM%2BUN%2Fvvbz1aqnpEdtRTqx0odUWkBmZwRhz56WURe&busi_data=eyJncm91cENvZGUiOiI3NDM0NjAwNzEiLCJ0b2tlbiI6IkxmeGZrVVlsK1dWTWY5THhhdHhHa0dpZFBNSjl3N1hXZWFTZVBLUmNLczZsZUpRcTk2TkZhbWpJTS9jT0tVV1EiLCJ1aW4iOiIzNDQyMzU5NDA3In0%3D&data=R4bgdQ_R5K-gefKWSFI6lfxbK_cAFnltrosrpX6CP5VePsSlburN76vzKTMb-uMaRW2ihLqRk63ijMB7HYqTkA&svctype=4&tempid=h5_group_info)），或提供给 AI 时一并附上：
->
-> 1. 日志开头的版本信息（Minecraft、加载器、Java）
-> 2. 完整 mods 列表
-> 3. 缺失类/方法的完整名字
-> 4. 是启动崩溃，还是进入游戏后崩溃
-> 5. 完整 latest.log 与崩溃报告
->
-> Discord / GitHub Issues 见 [帮助和关于](/SuperDocs/FCL%20启动器选项/帮助和关于)。
-
-## 相关问题
-
-- [JVM / 本地库崩溃（hs_err）](/error/错误码/hs-err-access-violation)
-- [类初始化失败（ExceptionInInitializerError）](/error/错误码/exceptionininitializererror)
-- [类型转换失败（ClassCastException）](/error/错误码/classcastexception)
-- 也可参考 [错误速查](/error/错误速查) 与相关分类页面。
+- [游戏进程异常退出](/error/错误码/process-exit)
+- [JVM / 本地库崩溃](/error/错误码/hs-err-access-violation)
+- [错误速查](/error/错误速查)

@@ -1096,22 +1096,27 @@
    "severity": "crash"
   }
  ],
+ "architecture": "evidence-chain-v1",
  "baselineMetrics": {
   "real_top1": 0.8729,
   "real_top3": 0.9724
  },
  "tuning": {
   "method": "targeted-softmax-v1",
-  "rows": 78,
+  "rows": 164,
   "epochs": 24,
+  "learningRate": 0.35,
   "baseSha256": "b8dd2c4ca94a2734174074a892a84940d21dec48ab8be8c106a38cccf6123831",
+  "extraExamples": "hardneg-data-v4.json",
+  "extraExamplesSha256": "e4f5a5ae173bb3c911a92f351bb77af1d0974e5455cc387949970f17fb9e5e8b",
   "stats": {
-   "positiveRows": 75,
+   "scope": "training-samples",
+   "positiveRows": 161,
    "negativeRows": 3,
    "positives": {
-    "total": 75,
-    "correct": 75,
-    "accuracy": 1,
+    "total": 161,
+    "correct": 159,
+    "accuracy": 0.9876,
     "byLabel": {
      "classnotfoundexception": {
       "total": 10,
@@ -1148,6 +1153,82 @@
      "java-runtime-broken": {
       "total": 11,
       "correct": 11
+     },
+     "glgeterror": {
+      "total": 9,
+      "correct": 9
+     },
+     "http-401": {
+      "total": 7,
+      "correct": 6
+     },
+     "auth-general": {
+      "total": 3,
+      "correct": 3
+     },
+     "realmsserviceexception": {
+      "total": 4,
+      "correct": 4
+     },
+     "access-disk": {
+      "total": 6,
+      "correct": 6
+     },
+     "vulkan-backend-init-warning": {
+      "total": 8,
+      "correct": 8
+     },
+     "vulkan-missing-feature": {
+      "total": 5,
+      "correct": 5
+     },
+     "shader-compile-failed": {
+      "total": 7,
+      "correct": 7
+     },
+     "data-parse-general": {
+      "total": 2,
+      "correct": 2
+     },
+     "native-link-libc-so": {
+      "total": 6,
+      "correct": 6
+     },
+     "resolutionexception": {
+      "total": 5,
+      "correct": 5
+     },
+     "mod-loading-failed": {
+      "total": 6,
+      "correct": 6
+     },
+     "mixin-apply-failed": {
+      "total": 5,
+      "correct": 5
+     },
+     "jsonsyntaxexception": {
+      "total": 6,
+      "correct": 6
+     },
+     "notauthorizedexception": {
+      "total": 1,
+      "correct": 0
+     },
+     "opengl-glfw": {
+      "total": 2,
+      "correct": 2
+     },
+     "gl-framebuffer-unsupported": {
+      "total": 2,
+      "correct": 2
+     },
+     "gpu-out-of-memory": {
+      "total": 1,
+      "correct": 1
+     },
+     "malformedjsonexception": {
+      "total": 1,
+      "correct": 1
      }
     }
    },
@@ -1164,13 +1245,12 @@
     "suppressedTargetTop1": 0
    },
    "overall": {
-    "total": 78,
-    "correct": 78,
-    "accuracy": 1
+    "total": 164,
+    "correct": 162,
+    "accuracy": 0.9878
    }
   }
  },
- "architecture": "evidence-chain-v1",
  "runtime": {
   "maxBytes": 5242880,
   "defaultMaxModelNodes": 24,

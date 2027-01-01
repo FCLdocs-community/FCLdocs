@@ -1,0 +1,4144 @@
+{
+ "meta": {
+  "generatedAt": "2027-01-02T02:15:10.901Z",
+  "seed": 20270102,
+  "split": "test",
+  "perCat": 15,
+  "tag": "d3-epochs12",
+  "modelSha256": "708c5a8d5ba3b30ccdded7ed044dd95597bf8b3d28a0917226426528dafbd001",
+  "modelMetaSha256": "bf9b6a177b742e2652b517b9bc744ec0b02ef7c96f3012f8f0093054ac9c7c5a",
+  "modelDir": "scripts/model-experiments/d3/model-epochs12",
+  "modelDim": 16384,
+  "modelLabels": 154,
+  "modelArchitecture": "evidence-chain-v1",
+  "datasetManifestSeed": 20270102,
+  "sampleFile": "data/eval_test_frozen.json",
+  "sampleFileSha256": "d8e7f8777133f983b0b462d43cd39b0169a4c7fec7c6dc2f4283b3c4079eca12",
+  "sampled": 284,
+  "sampledDistribution": {
+   "资源/数据错误": 15,
+   "模组依赖": 15,
+   "其他/未知": 15,
+   "OpenGL/GLFW": 15,
+   "运行时异常": 15,
+   "模组不兼容": 15,
+   "mixin": 15,
+   "Java虚拟机": 15,
+   "启动/文件": 15,
+   "空指针(NPE)": 15,
+   "网络连接": 15,
+   "本地库(native)": 15,
+   "账号认证": 15,
+   "crash日志": 15,
+   "资源包/JSON": 15,
+   "Vulkan": 15,
+   "权限/磁盘": 15,
+   "着色器": 7,
+   "存档损坏": 4,
+   "模组加载(FML/Forge)": 15,
+   "下载失败": 3
+  },
+  "classified": 265,
+  "skipped": [
+   {
+    "id": "hzui2W",
+    "reason": "empty_log"
+   },
+   {
+    "id": "Gs81si",
+    "reason": "empty_log"
+   },
+   {
+    "id": "I9hwjv",
+    "reason": "empty_log"
+   },
+   {
+    "id": "EqJkG8",
+    "reason": "empty_log"
+   },
+   {
+    "id": "RGrW7C",
+    "reason": "empty_log"
+   },
+   {
+    "id": "DQ4v6n",
+    "reason": "empty_log"
+   },
+   {
+    "id": "wZJeTS",
+    "reason": "empty_log"
+   },
+   {
+    "id": "dUv1Nk",
+    "reason": "empty_log"
+   },
+   {
+    "id": "jcWGBn",
+    "reason": "empty_log"
+   },
+   {
+    "id": "sZS03K",
+    "reason": "empty_log"
+   },
+   {
+    "id": "S4HvUT",
+    "reason": "empty_log"
+   },
+   {
+    "id": "k94UpY",
+    "reason": "empty_log"
+   },
+   {
+    "id": "wGb57Y",
+    "reason": "empty_log"
+   },
+   {
+    "id": "jk1Poa",
+    "reason": "empty_log"
+   },
+   {
+    "id": "uXX7qG",
+    "reason": "empty_log"
+   },
+   {
+    "id": "MOkpRo",
+    "reason": "empty_log"
+   },
+   {
+    "id": "qdxiHO",
+    "reason": "empty_log"
+   },
+   {
+    "id": "tSOF0D",
+    "reason": "empty_log"
+   },
+   {
+    "id": "bbW9Vr",
+    "reason": "empty_log"
+   }
+  ],
+  "labelMappingNote": "参考标签为 21 类粗类别（规则签名）；模型标签经 LABEL_TO_CATEGORY 对齐。两侧均为规则体系产物，指标名为「与弱参考一致率」，不是人工金标准确率。",
+  "mappingAmbiguous": [
+   "npe-render（渲染 NPE：空指针 vs OpenGL/GLFW 两侧都可能）",
+   "ticking-entity / ticking-world（运行中 tick 崩溃：运行时异常 vs crash日志 两侧都可能）",
+   "zip-end-header（坏 jar：模组不兼容 vs 启动/文件 两侧都可能）",
+   "no-class-def-oshi（OSHI 系统信息探测：本地库 vs Java虚拟机 两侧都可能）",
+   "fabric-loader-too-old（加载器过旧：启动/文件 vs 模组依赖 两侧都可能）"
+  ],
+  "unknownCategoryPolicy": "参考类别「其他/未知」不计入一致率，只进入未知检出统计"
+ },
+ "modelOnly": {
+  "n": 248,
+  "top1": 0.2862903225806452,
+  "top3": 0.5120967741935484,
+  "macroPrecision": 0.2649385025893647,
+  "macroRecall": 0.25976190476190475,
+  "macroF1": 0.22898268324201126,
+  "weightedF1": 0.2487935406199576,
+  "perCategory": {
+   "Java虚拟机": {
+    "support": 12,
+    "tp": 9,
+    "fp": 7,
+    "fn": 3,
+    "precision": 0.5625,
+    "recall": 0.75,
+    "f1": 0.6428571428571429
+   },
+   "OpenGL/GLFW": {
+    "support": 14,
+    "tp": 0,
+    "fp": 16,
+    "fn": 14,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "Vulkan": {
+    "support": 15,
+    "tp": 0,
+    "fp": 0,
+    "fn": 15,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "crash日志": {
+    "support": 15,
+    "tp": 3,
+    "fp": 26,
+    "fn": 12,
+    "precision": 0.10344827586206896,
+    "recall": 0.2,
+    "f1": 0.13636363636363635
+   },
+   "mixin": {
+    "support": 14,
+    "tp": 13,
+    "fp": 8,
+    "fn": 1,
+    "precision": 0.6190476190476191,
+    "recall": 0.9285714285714286,
+    "f1": 0.742857142857143
+   },
+   "下载失败": {
+    "support": 1,
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "启动/文件": {
+    "support": 13,
+    "tp": 0,
+    "fp": 21,
+    "fn": 13,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "存档损坏": {
+    "support": 4,
+    "tp": 0,
+    "fp": 0,
+    "fn": 4,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "本地库(native)": {
+    "support": 12,
+    "tp": 3,
+    "fp": 4,
+    "fn": 9,
+    "precision": 0.42857142857142855,
+    "recall": 0.25,
+    "f1": 0.3157894736842105
+   },
+   "权限/磁盘": {
+    "support": 12,
+    "tp": 1,
+    "fp": 1,
+    "fn": 11,
+    "precision": 0.5,
+    "recall": 0.08333333333333333,
+    "f1": 0.14285714285714285
+   },
+   "模组不兼容": {
+    "support": 15,
+    "tp": 1,
+    "fp": 14,
+    "fn": 14,
+    "precision": 0.06666666666666667,
+    "recall": 0.06666666666666667,
+    "f1": 0.06666666666666667
+   },
+   "模组依赖": {
+    "support": 15,
+    "tp": 15,
+    "fp": 20,
+    "fn": 0,
+    "precision": 0.42857142857142855,
+    "recall": 1,
+    "f1": 0.6
+   },
+   "模组加载(FML/Forge)": {
+    "support": 15,
+    "tp": 0,
+    "fp": 4,
+    "fn": 15,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "着色器": {
+    "support": 7,
+    "tp": 1,
+    "fp": 3,
+    "fn": 6,
+    "precision": 0.25,
+    "recall": 0.14285714285714285,
+    "f1": 0.18181818181818182
+   },
+   "空指针(NPE)": {
+    "support": 15,
+    "tp": 8,
+    "fp": 8,
+    "fn": 7,
+    "precision": 0.5,
+    "recall": 0.5333333333333333,
+    "f1": 0.5161290322580646
+   },
+   "网络连接": {
+    "support": 12,
+    "tp": 3,
+    "fp": 10,
+    "fn": 9,
+    "precision": 0.23076923076923078,
+    "recall": 0.25,
+    "f1": 0.24000000000000002
+   },
+   "账号认证": {
+    "support": 14,
+    "tp": 4,
+    "fp": 2,
+    "fn": 10,
+    "precision": 0.6666666666666666,
+    "recall": 0.2857142857142857,
+    "f1": 0.4
+   },
+   "资源/数据错误": {
+    "support": 14,
+    "tp": 0,
+    "fp": 11,
+    "fn": 14,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "资源包/JSON": {
+    "support": 15,
+    "tp": 2,
+    "fp": 1,
+    "fn": 13,
+    "precision": 0.6666666666666666,
+    "recall": 0.13333333333333333,
+    "f1": 0.2222222222222222
+   },
+   "运行时异常": {
+    "support": 14,
+    "tp": 8,
+    "fp": 21,
+    "fn": 6,
+    "precision": 0.27586206896551724,
+    "recall": 0.5714285714285714,
+    "f1": 0.37209302325581395
+   }
+  },
+  "confusion": {
+   "模组依赖 -> 模组依赖": 15,
+   "mixin -> mixin": 13,
+   "启动/文件 -> 模组不兼容": 11,
+   "模组加载(FML/Forge) -> 模组依赖": 11,
+   "OpenGL/GLFW -> crash日志": 9,
+   "模组不兼容 -> 启动/文件": 9,
+   "Java虚拟机 -> Java虚拟机": 9,
+   "运行时异常 -> 运行时异常": 8,
+   "空指针(NPE) -> 空指针(NPE)": 8,
+   "Vulkan -> 运行时异常": 7,
+   "Vulkan -> OpenGL/GLFW": 5,
+   "资源/数据错误 -> Java虚拟机": 4,
+   "网络连接 -> crash日志": 4,
+   "账号认证 -> 账号认证": 4,
+   "资源/数据错误 -> 网络连接": 3,
+   "空指针(NPE) -> 运行时异常": 3,
+   "网络连接 -> 网络连接": 3,
+   "本地库(native) -> Java虚拟机": 3,
+   "本地库(native) -> 本地库(native)": 3,
+   "账号认证 -> OpenGL/GLFW": 3,
+   "账号认证 -> crash日志": 3,
+   "crash日志 -> crash日志": 3,
+   "crash日志 -> 模组依赖": 3,
+   "资源包/JSON -> crash日志": 3,
+   "权限/磁盘 -> crash日志": 3,
+   "存档损坏 -> crash日志": 3,
+   "资源/数据错误 -> 模组依赖": 2,
+   "资源/数据错误 -> 运行时异常": 2,
+   "OpenGL/GLFW -> 着色器": 2,
+   "运行时异常 -> 启动/文件": 2,
+   "运行时异常 -> 资源/数据错误": 2,
+   "启动/文件 -> 模组依赖": 2,
+   "网络连接 -> 启动/文件": 2,
+   "crash日志 -> 本地库(native)": 2,
+   "crash日志 -> 启动/文件": 2,
+   "crash日志 -> mixin": 2,
+   "资源包/JSON -> 资源包/JSON": 2,
+   "资源包/JSON -> 资源/数据错误": 2,
+   "资源包/JSON -> OpenGL/GLFW": 2,
+   "Vulkan -> 资源/数据错误": 2,
+   "权限/磁盘 -> 模组不兼容": 2,
+   "权限/磁盘 -> OpenGL/GLFW": 2,
+   "权限/磁盘 -> 启动/文件": 2,
+   "着色器 -> 空指针(NPE)": 2,
+   "模组加载(FML/Forge) -> 运行时异常": 2,
+   "资源/数据错误 -> OpenGL/GLFW": 1,
+   "资源/数据错误 -> 启动/文件": 1,
+   "资源/数据错误 -> crash日志": 1,
+   "OpenGL/GLFW -> 资源包/JSON": 1,
+   "OpenGL/GLFW -> 运行时异常": 1,
+   "OpenGL/GLFW -> 网络连接": 1,
+   "运行时异常 -> 模组加载(FML/Forge)": 1,
+   "运行时异常 -> 网络连接": 1,
+   "模组不兼容 -> 模组加载(FML/Forge)": 1,
+   "模组不兼容 -> 空指针(NPE)": 1,
+   "模组不兼容 -> 资源/数据错误": 1,
+   "模组不兼容 -> mixin": 1,
+   "模组不兼容 -> 运行时异常": 1,
+   "模组不兼容 -> 模组不兼容": 1,
+   "mixin -> 网络连接": 1,
+   "Java虚拟机 -> 运行时异常": 1,
+   "Java虚拟机 -> 本地库(native)": 1,
+   "Java虚拟机 -> mixin": 1,
+   "空指针(NPE) -> 模组依赖": 1,
+   "空指针(NPE) -> OpenGL/GLFW": 1,
+   "空指针(NPE) -> 网络连接": 1,
+   "空指针(NPE) -> 启动/文件": 1,
+   "网络连接 -> 账号认证": 1,
+   "网络连接 -> 空指针(NPE)": 1,
+   "网络连接 -> mixin": 1,
+   "本地库(native) -> 资源/数据错误": 1,
+   "本地库(native) -> 模组加载(FML/Forge)": 1,
+   "本地库(native) -> 权限/磁盘": 1,
+   "本地库(native) -> 账号认证": 1,
+   "本地库(native) -> 启动/文件": 1,
+   "本地库(native) -> 模组不兼容": 1,
+   "账号认证 -> 启动/文件": 1,
+   "账号认证 -> 模组加载(FML/Forge)": 1,
+   "账号认证 -> 网络连接": 1,
+   "账号认证 -> 运行时异常": 1,
+   "crash日志 -> 资源/数据错误": 1,
+   "crash日志 -> 空指针(NPE)": 1,
+   "crash日志 -> OpenGL/GLFW": 1,
+   "资源包/JSON -> 着色器": 1,
+   "资源包/JSON -> 空指针(NPE)": 1,
+   "资源包/JSON -> 运行时异常": 1,
+   "资源包/JSON -> 模组依赖": 1,
+   "资源包/JSON -> mixin": 1,
+   "资源包/JSON -> 网络连接": 1,
+   "Vulkan -> 空指针(NPE)": 1,
+   "权限/磁盘 -> 运行时异常": 1,
+   "权限/磁盘 -> mixin": 1,
+   "权限/磁盘 -> 权限/磁盘": 1,
+   "着色器 -> 网络连接": 1,
+   "着色器 -> 着色器": 1,
+   "着色器 -> mixin": 1,
+   "着色器 -> 本地库(native)": 1,
+   "着色器 -> 运行时异常": 1,
+   "存档损坏 -> OpenGL/GLFW": 1,
+   "模组加载(FML/Forge) -> 资源/数据错误": 1,
+   "模组加载(FML/Forge) -> 空指针(NPE)": 1,
+   "下载失败 -> 资源/数据错误": 1
+  }
+ },
+ "pipeline": {
+  "n": 248,
+  "top1": 0.3588709677419355,
+  "top3": null,
+  "macroPrecision": 0.36003489829272567,
+  "macroRecall": 0.3321753246753248,
+  "macroF1": 0.320695388628187,
+  "weightedF1": 0.34561478818750685,
+  "perCategory": {
+   "Java虚拟机": {
+    "support": 12,
+    "tp": 10,
+    "fp": 7,
+    "fn": 2,
+    "precision": 0.5882352941176471,
+    "recall": 0.8333333333333334,
+    "f1": 0.6896551724137931
+   },
+   "OpenGL/GLFW": {
+    "support": 14,
+    "tp": 1,
+    "fp": 7,
+    "fn": 13,
+    "precision": 0.125,
+    "recall": 0.07142857142857142,
+    "f1": 0.09090909090909091
+   },
+   "Vulkan": {
+    "support": 15,
+    "tp": 0,
+    "fp": 1,
+    "fn": 15,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "crash日志": {
+    "support": 15,
+    "tp": 3,
+    "fp": 28,
+    "fn": 12,
+    "precision": 0.0967741935483871,
+    "recall": 0.2,
+    "f1": 0.13043478260869568
+   },
+   "mixin": {
+    "support": 14,
+    "tp": 11,
+    "fp": 5,
+    "fn": 3,
+    "precision": 0.6875,
+    "recall": 0.7857142857142857,
+    "f1": 0.7333333333333334
+   },
+   "下载失败": {
+    "support": 1,
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "启动/文件": {
+    "support": 15,
+    "tp": 1,
+    "fp": 8,
+    "fn": 14,
+    "precision": 0.1111111111111111,
+    "recall": 0.06666666666666667,
+    "f1": 0.08333333333333334
+   },
+   "存档损坏": {
+    "support": 4,
+    "tp": 0,
+    "fp": 0,
+    "fn": 4,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "本地库(native)": {
+    "support": 12,
+    "tp": 9,
+    "fp": 6,
+    "fn": 3,
+    "precision": 0.6,
+    "recall": 0.75,
+    "f1": 0.6666666666666665
+   },
+   "权限/磁盘": {
+    "support": 11,
+    "tp": 5,
+    "fp": 1,
+    "fn": 6,
+    "precision": 0.8333333333333334,
+    "recall": 0.45454545454545453,
+    "f1": 0.5882352941176471
+   },
+   "模组不兼容": {
+    "support": 15,
+    "tp": 1,
+    "fp": 13,
+    "fn": 14,
+    "precision": 0.07142857142857142,
+    "recall": 0.06666666666666667,
+    "f1": 0.0689655172413793
+   },
+   "模组依赖": {
+    "support": 15,
+    "tp": 13,
+    "fp": 11,
+    "fn": 2,
+    "precision": 0.5416666666666666,
+    "recall": 0.8666666666666667,
+    "f1": 0.6666666666666667
+   },
+   "模组加载(FML/Forge)": {
+    "support": 15,
+    "tp": 3,
+    "fp": 0,
+    "fn": 12,
+    "precision": 1,
+    "recall": 0.2,
+    "f1": 0.33333333333333337
+   },
+   "着色器": {
+    "support": 7,
+    "tp": 1,
+    "fp": 5,
+    "fn": 6,
+    "precision": 0.16666666666666666,
+    "recall": 0.14285714285714285,
+    "f1": 0.15384615384615383
+   },
+   "空指针(NPE)": {
+    "support": 15,
+    "tp": 8,
+    "fp": 3,
+    "fn": 7,
+    "precision": 0.7272727272727273,
+    "recall": 0.5333333333333333,
+    "f1": 0.6153846153846153
+   },
+   "网络连接": {
+    "support": 11,
+    "tp": 2,
+    "fp": 7,
+    "fn": 9,
+    "precision": 0.2222222222222222,
+    "recall": 0.18181818181818182,
+    "f1": 0.19999999999999998
+   },
+   "账号认证": {
+    "support": 14,
+    "tp": 8,
+    "fp": 4,
+    "fn": 6,
+    "precision": 0.6666666666666666,
+    "recall": 0.5714285714285714,
+    "f1": 0.6153846153846153
+   },
+   "资源/数据错误": {
+    "support": 14,
+    "tp": 2,
+    "fp": 10,
+    "fn": 12,
+    "precision": 0.16666666666666666,
+    "recall": 0.14285714285714285,
+    "f1": 0.15384615384615383
+   },
+   "资源包/JSON": {
+    "support": 15,
+    "tp": 2,
+    "fp": 6,
+    "fn": 13,
+    "precision": 0.25,
+    "recall": 0.13333333333333333,
+    "f1": 0.1739130434782609
+   },
+   "运行时异常": {
+    "support": 14,
+    "tp": 9,
+    "fp": 17,
+    "fn": 5,
+    "precision": 0.34615384615384615,
+    "recall": 0.6428571428571429,
+    "f1": 0.45
+   }
+  },
+  "confusion": {
+   "模组依赖 -> 模组依赖": 13,
+   "启动/文件 -> 模组不兼容": 12,
+   "mixin -> mixin": 11,
+   "模组加载(FML/Forge) -> 模组依赖": 11,
+   "Java虚拟机 -> Java虚拟机": 10,
+   "OpenGL/GLFW -> crash日志": 9,
+   "运行时异常 -> 运行时异常": 9,
+   "本地库(native) -> 本地库(native)": 9,
+   "空指针(NPE) -> 空指针(NPE)": 8,
+   "账号认证 -> 账号认证": 8,
+   "Vulkan -> 运行时异常": 8,
+   "模组不兼容 -> (none)": 6,
+   "crash日志 -> 本地库(native)": 5,
+   "资源包/JSON -> crash日志": 5,
+   "Vulkan -> OpenGL/GLFW": 5,
+   "权限/磁盘 -> 权限/磁盘": 5,
+   "权限/磁盘 -> crash日志": 5,
+   "模组不兼容 -> 其他/未知": 4,
+   "网络连接 -> crash日志": 4,
+   "账号认证 -> 网络连接": 4,
+   "资源/数据错误 -> Java虚拟机": 3,
+   "模组不兼容 -> 启动/文件": 3,
+   "mixin -> 资源包/JSON": 3,
+   "空指针(NPE) -> 运行时异常": 3,
+   "crash日志 -> crash日志": 3,
+   "存档损坏 -> crash日志": 3,
+   "模组加载(FML/Forge) -> 模组加载(FML/Forge)": 3,
+   "资源/数据错误 -> 着色器": 2,
+   "资源/数据错误 -> 资源/数据错误": 2,
+   "资源/数据错误 -> 运行时异常": 2,
+   "资源/数据错误 -> 其他/未知": 2,
+   "资源/数据错误 -> crash日志": 2,
+   "OpenGL/GLFW -> 资源/数据错误": 2,
+   "OpenGL/GLFW -> 着色器": 2,
+   "启动/文件 -> 其他/未知": 2,
+   "空指针(NPE) -> 资源包/JSON": 2,
+   "网络连接 -> 网络连接": 2,
+   "本地库(native) -> 其他/未知": 2,
+   "crash日志 -> 启动/文件": 2,
+   "crash日志 -> 运行时异常": 2,
+   "资源包/JSON -> 资源/数据错误": 2,
+   "资源包/JSON -> 资源包/JSON": 2,
+   "资源包/JSON -> (none)": 2,
+   "资源包/JSON -> 账号认证": 2,
+   "Vulkan -> Java虚拟机": 2,
+   "着色器 -> 网络连接": 2,
+   "资源/数据错误 -> 账号认证": 1,
+   "模组依赖 -> OpenGL/GLFW": 1,
+   "模组依赖 -> 模组不兼容": 1,
+   "OpenGL/GLFW -> OpenGL/GLFW": 1,
+   "运行时异常 -> 空指针(NPE)": 1,
+   "运行时异常 -> mixin": 1,
+   "运行时异常 -> Vulkan": 1,
+   "运行时异常 -> 资源/数据错误": 1,
+   "运行时异常 -> 启动/文件": 1,
+   "模组不兼容 -> mixin": 1,
+   "模组不兼容 -> 模组不兼容": 1,
+   "Java虚拟机 -> 本地库(native)": 1,
+   "Java虚拟机 -> 启动/文件": 1,
+   "启动/文件 -> 启动/文件": 1,
+   "空指针(NPE) -> 资源/数据错误": 1,
+   "空指针(NPE) -> OpenGL/GLFW": 1,
+   "网络连接 -> 运行时异常": 1,
+   "网络连接 -> 账号认证": 1,
+   "网络连接 -> 启动/文件": 1,
+   "网络连接 -> 资源包/JSON": 1,
+   "网络连接 -> mixin": 1,
+   "本地库(native) -> Java虚拟机": 1,
+   "账号认证 -> Java虚拟机": 1,
+   "账号认证 -> 其他/未知": 1,
+   "crash日志 -> mixin": 1,
+   "crash日志 -> 空指针(NPE)": 1,
+   "crash日志 -> 着色器": 1,
+   "资源包/JSON -> 网络连接": 1,
+   "资源包/JSON -> 其他/未知": 1,
+   "权限/磁盘 -> 资源/数据错误": 1,
+   "着色器 -> 权限/磁盘": 1,
+   "着色器 -> mixin": 1,
+   "着色器 -> 资源/数据错误": 1,
+   "着色器 -> 着色器": 1,
+   "着色器 -> 运行时异常": 1,
+   "存档损坏 -> 资源/数据错误": 1,
+   "模组加载(FML/Forge) -> 空指针(NPE)": 1,
+   "下载失败 -> 资源/数据错误": 1
+  }
+ },
+ "confidenceBuckets": [
+  {
+   "range": "0.00-0.50",
+   "n": 6,
+   "correct": 2,
+   "accuracy": 0.3333333333333333
+  },
+  {
+   "range": "0.50-0.70",
+   "n": 11,
+   "correct": 2,
+   "accuracy": 0.18181818181818182
+  },
+  {
+   "range": "0.70-0.85",
+   "n": 18,
+   "correct": 1,
+   "accuracy": 0.05555555555555555
+  },
+  {
+   "range": "0.85-0.95",
+   "n": 41,
+   "correct": 7,
+   "accuracy": 0.17073170731707318
+  },
+  {
+   "range": "0.95-1.00",
+   "n": 172,
+   "correct": 59,
+   "accuracy": 0.3430232558139535
+  }
+ ],
+ "highConfidenceErrors": [
+  {
+   "id": "TmneMq",
+   "ref": "资源/数据错误",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9749606107063036
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.9151575023643592,
+     "prob": 0.9101575023643592
+    },
+    {
+     "id": "npe-render",
+     "score": 0.9092040484634089,
+     "prob": 0.9042040484634088
+    }
+   ]
+  },
+  {
+   "id": "kPQh88",
+   "ref": "资源/数据错误",
+   "pred": "out-of-memory-native",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "out-of-memory-native",
+     "score": 1,
+     "prob": 0.999513024163066
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.914943824623644,
+     "prob": 0.3020814077042833
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.7236334393923354,
+     "prob": 0.5921323649929516
+    }
+   ]
+  },
+  {
+   "id": "LWzGBk",
+   "ref": "资源/数据错误",
+   "pred": "indexoutofboundsexception",
+   "score": 0.9979407824931329,
+   "modelTop3": [
+    {
+     "id": "indexoutofboundsexception",
+     "score": 0.9979407824931329,
+     "prob": 0.9929407824931329
+    },
+    {
+     "id": "concurrentmodificationexception",
+     "score": 0.9867658644031455,
+     "prob": 0.9817658644031455
+    },
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9374797917748572,
+     "prob": 0.9924797917748571
+    }
+   ]
+  },
+  {
+   "id": "TMEwji",
+   "ref": "资源/数据错误",
+   "pred": "illegalstateexception",
+   "score": 0.9230420302531157,
+   "modelTop3": [
+    {
+     "id": "illegalstateexception",
+     "score": 0.9230420302531157,
+     "prob": 0.9780420302531156
+    },
+    {
+     "id": "unsupported-class-version",
+     "score": 0.6707767895953203,
+     "prob": 0.6943455699640955
+    },
+    {
+     "id": "shader-compile-failed",
+     "score": 0.510940096653753,
+     "prob": 0.505940096653753
+    }
+   ]
+  },
+  {
+   "id": "WUtDZV",
+   "ref": "资源/数据错误",
+   "pred": "mod-dependency-missing",
+   "score": 0.9880105958853929,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.9880105958853929,
+     "prob": 0.9730105958853928
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.9151575023643592,
+     "prob": 0.9101575023643592
+    },
+    {
+     "id": "npe-render",
+     "score": 0.9120615901867409,
+     "prob": 0.9020615901867409
+    }
+   ]
+  },
+  {
+   "id": "hovB79",
+   "ref": "资源/数据错误",
+   "pred": "connection-refused",
+   "score": 0.9819978003373021,
+   "modelTop3": [
+    {
+     "id": "connection-refused",
+     "score": 0.9819978003373021,
+     "prob": 0.991997800337302
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.9293706287795068,
+     "prob": 0.25330277040220867
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8893518326610018,
+     "prob": 0.9843518326610018
+    }
+   ]
+  },
+  {
+   "id": "tIjFUW",
+   "ref": "资源/数据错误",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "http-401",
+     "score": 0.6320529141598753,
+     "prob": 0.42548856587028266
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.5115836109745089,
+     "prob": 0.3123681921251899
+    }
+   ]
+  },
+  {
+   "id": "kRhj26",
+   "ref": "资源/数据错误",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9991592716761832
+    },
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9954866678520014,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "kotlin-adapter-missing",
+     "score": 0.9375446526127669,
+     "prob": 0.9325446526127669
+    }
+   ]
+  },
+  {
+   "id": "k2MGSO",
+   "ref": "资源/数据错误",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "jsonsyntaxexception",
+     "score": 0.7123016138174381,
+     "prob": 0.9023016138174381
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.6662389098519841,
+     "prob": 0.8612389098519841
+    }
+   ]
+  },
+  {
+   "id": "pqI7dN",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "npe-render",
+     "score": 0.8821148303736561,
+     "prob": 0.8471148303736561
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.7129199097450593,
+     "prob": 0.690363374425011
+    }
+   ]
+  },
+  {
+   "id": "bes2pn",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8844962104216744,
+     "prob": 0.8262553663582105
+    },
+    {
+     "id": "npe-render",
+     "score": 0.7739488206559924,
+     "prob": 0.7689488206559923
+    }
+   ]
+  },
+  {
+   "id": "OdNVbP",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8696483884940683,
+     "prob": 0.8304849620864874
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.7928291051633727,
+     "prob": 0.7878291051633727
+    }
+   ]
+  },
+  {
+   "id": "b4IZUv",
+   "ref": "OpenGL/GLFW",
+   "pred": "render-pipeline-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "render-pipeline-missing",
+     "score": 1,
+     "prob": 0.9957141251980474
+    },
+    {
+     "id": "vulkan-missing-feature",
+     "score": 0.9702661198743989,
+     "prob": 0.9602661198743989
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.8991776150151034,
+     "prob": 0.28822621458616965
+    }
+   ]
+  },
+  {
+   "id": "aK02wa",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 0.9459160328201491,
+     "prob": 0.9409160328201491
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9187381661565811,
+     "prob": 0.9137381661565811
+    }
+   ]
+  },
+  {
+   "id": "kfeUAc",
+   "ref": "OpenGL/GLFW",
+   "pred": "render-pipeline-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "render-pipeline-missing",
+     "score": 1,
+     "prob": 0.9957141251980474
+    },
+    {
+     "id": "vulkan-missing-feature",
+     "score": 0.9702661198743989,
+     "prob": 0.9602661198743989
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.816410535564185,
+     "prob": 0.6962104804522133
+    }
+   ]
+  },
+  {
+   "id": "Z9MuJb",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.9895133906082552,
+     "prob": 0.5589525421699053
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.9173859905843931,
+     "prob": 0.8323859905843931
+    }
+   ]
+  },
+  {
+   "id": "I1k5as",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.8798951589164233,
+     "prob": 0.8748951589164233
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8678199545343919,
+     "prob": 0.8322549444835394
+    }
+   ]
+  },
+  {
+   "id": "CSFa34",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.886997800337302,
+     "prob": 0.8911385909016515
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8544962104216743,
+     "prob": 0.8329422557330077
+    }
+   ]
+  },
+  {
+   "id": "N2inKk",
+   "ref": "OpenGL/GLFW",
+   "pred": "illegalargumentexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "illegalargumentexception",
+     "score": 1,
+     "prob": 0.9803517875186708
+    },
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8652589177298605,
+     "prob": 0.8306667043927882
+    }
+   ]
+  },
+  {
+   "id": "TpvkD4",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "classcastexception",
+     "score": 0.9494417839851408,
+     "prob": 0.8594417839851408
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8743945994246665,
+     "prob": 0.8381006559599423
+    }
+   ]
+  },
+  {
+   "id": "B5gj2P",
+   "ref": "OpenGL/GLFW",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8716316285843495,
+     "prob": 0.8234928196554343
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.8301476611719634,
+     "prob": 0.9630508051073119
+    }
+   ]
+  },
+  {
+   "id": "xr13s4",
+   "ref": "OpenGL/GLFW",
+   "pred": "sockettimeoutexception",
+   "score": 0.9807111359112045,
+   "modelTop3": [
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.9807111359112045,
+     "prob": 0.9957111359112045
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.8674861826816322,
+     "prob": 0.8739388800077712
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.544225570067463,
+     "prob": 0.9992255700674629
+    }
+   ]
+  },
+  {
+   "id": "8wDcDa",
+   "ref": "运行时异常",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9996883788410421
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 1,
+     "prob": 0.9982431384613665
+    },
+    {
+     "id": "npe-render",
+     "score": 0.9472063724476059,
+     "prob": 0.7288932692458013
+    }
+   ]
+  },
+  {
+   "id": "WRp2Nw",
+   "ref": "运行时异常",
+   "pred": "modelblockdefinition-missingvariantexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "prob": 0.9800715074623972
+    },
+    {
+     "id": "npe-registry-object-missing",
+     "score": 0.9739647081246141,
+     "prob": 0.8839647081246141
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.8732788279080664,
+     "prob": 0.7832788279080665
+    }
+   ]
+  },
+  {
+   "id": "7eSImV",
+   "ref": "运行时异常",
+   "pred": "classnotfoundexception",
+   "score": 0.9446061602607827,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9446061602607827,
+     "prob": 0.9996061602607829
+    },
+    {
+     "id": "ticking-entity",
+     "score": 0.9430112902827077,
+     "prob": 0.9380112902827077
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 0.9429397119649188,
+     "prob": 0.8598862014045994
+    }
+   ]
+  },
+  {
+   "id": "fKiEF1",
+   "ref": "运行时异常",
+   "pred": "mod-loading-failed",
+   "score": 0.9382409520164134,
+   "modelTop3": [
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9382409520164134,
+     "prob": 0.9882409520164135
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.9119859413880282,
+     "prob": 0.9669859413880282
+    },
+    {
+     "id": "jsonsyntaxexception",
+     "score": 0.7267177680521606,
+     "prob": 0.6449795874714565
+    }
+   ]
+  },
+  {
+   "id": "7PqvQL",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "3qhn7v",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "jWd4St",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "UZjtGL",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "hSsdMF",
+   "ref": "模组不兼容",
+   "pred": "mod-loading-failed",
+   "score": 0.9458124883194143,
+   "modelTop3": [
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9458124883194143,
+     "prob": 0.3027309962084706
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9244453430421219,
+     "prob": 0.999445343042122
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.914176931991453,
+     "prob": 0.9691769319914529
+    }
+   ]
+  },
+  {
+   "id": "VRH0Im",
+   "ref": "模组不兼容",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.999818033694219
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.989189608622454
+    },
+    {
+     "id": "noclassdeffounderror",
+     "score": 0.820484244063997,
+     "prob": 0.8754842440639969
+    }
+   ]
+  },
+  {
+   "id": "KsHlwv",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "JZb4HJ",
+   "ref": "模组不兼容",
+   "pred": "configfiletypehandler-configloadingexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "prob": 0.9607151269176218
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9999731052946532
+    },
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9260152969828015,
+     "prob": 0.9810152969828014
+    }
+   ]
+  },
+  {
+   "id": "4X8121",
+   "ref": "模组不兼容",
+   "pred": "classnotfound-bootstraplauncher",
+   "score": 0.9692053488342993,
+   "modelTop3": [
+    {
+     "id": "classnotfound-bootstraplauncher",
+     "score": 0.9692053488342993,
+     "prob": 0.9642053488342993
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.005,
+     "prob": 0.39736283754853297
+    }
+   ]
+  },
+  {
+   "id": "Smi9c1",
+   "ref": "模组不兼容",
+   "pred": "mixin-class-target-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mixin-class-target-missing",
+     "score": 1,
+     "prob": 0.998913235805605
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 1,
+     "prob": 0.9442960643960991
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.643817465184715,
+     "prob": 0.638817465184715
+    }
+   ]
+  },
+  {
+   "id": "UITZJc",
+   "ref": "mixin",
+   "pred": "sockettimeoutexception",
+   "score": 0.8884657992379845,
+   "modelTop3": [
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8884657992379845,
+     "prob": 0.5075504034767492
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.6797941998922886,
+     "prob": 0.9647941998922888
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 0.5439064086580596,
+     "prob": 0.9989064086580596
+    }
+   ]
+  },
+  {
+   "id": "9a5k5C",
+   "ref": "Java虚拟机",
+   "pred": "exceptionininitializererror",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "exceptionininitializererror",
+     "score": 1,
+     "prob": 0.9250987897248851
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 1,
+     "prob": 0.9758004020486977
+    },
+    {
+     "id": "jvm-instrument-assert",
+     "score": 0.9797947124106224,
+     "prob": 0.9647947124106224
+    }
+   ]
+  },
+  {
+   "id": "555BsB",
+   "ref": "Java虚拟机",
+   "pred": "unsatisfied-link-error",
+   "score": 0.9908988132654144,
+   "modelTop3": [
+    {
+     "id": "unsatisfied-link-error",
+     "score": 0.9908988132654144,
+     "prob": 0.9658988132654146
+    },
+    {
+     "id": "jvm-instrument-assert",
+     "score": 0.9797947124106224,
+     "prob": 0.9647947124106224
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.9428291051633727,
+     "prob": 0.7878291051633727
+    }
+   ]
+  },
+  {
+   "id": "qXBXz8",
+   "ref": "Java虚拟机",
+   "pred": "mixin-apply-failed",
+   "score": 0.9101448007051783,
+   "modelTop3": [
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9101448007051783,
+     "prob": 0.5850104151680225
+    },
+    {
+     "id": "java-runtime-broken",
+     "score": 0.777032030811398,
+     "prob": 0.772032030811398
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.3643659015654076,
+     "prob": 0.3593659015654076
+    }
+   ]
+  },
+  {
+   "id": "eLFliH",
+   "ref": "启动/文件",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999667957031789
+    },
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9962521148518286
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.9223859905843931,
+     "prob": 0.8323859905843931
+    }
+   ]
+  },
+  {
+   "id": "2BbMDZ",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9659443900239638
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "java-runtime-broken",
+     "score": 0.6653791936371107,
+     "prob": 0.4907767655854734
+    }
+   ]
+  },
+  {
+   "id": "tQELKQ",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9996307024746376
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    }
+   ]
+  },
+  {
+   "id": "uDMogs",
+   "ref": "启动/文件",
+   "pred": "zip-end-header",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "zip-end-header",
+     "score": 1,
+     "prob": 0.9999366356444601
+    },
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9347882034690957,
+     "prob": 0.9897882034690958
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9104186397010542,
+     "prob": 0.27272577880481064
+    }
+   ]
+  },
+  {
+   "id": "yg5rhb",
+   "ref": "启动/文件",
+   "pred": "zip-end-header",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "zip-end-header",
+     "score": 1,
+     "prob": 0.9999366356444601
+    },
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9347882034690957,
+     "prob": 0.9897882034690958
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9314735974545764,
+     "prob": 0.3301379591225535
+    }
+   ]
+  },
+  {
+   "id": "VW8Wrg",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9996208164947
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "access-disk",
+     "score": 0.3629775265396029,
+     "prob": 0.3579775265396029
+    }
+   ]
+  },
+  {
+   "id": "n607Jn",
+   "ref": "启动/文件",
+   "pred": "fabric-incompatible",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "fabric-incompatible",
+     "score": 1,
+     "prob": 0.9968008944456995
+    },
+    {
+     "id": "zip-end-header",
+     "score": 0.9952892186548932,
+     "prob": 0.9102892186548932
+    },
+    {
+     "id": "runtimeexception",
+     "score": 0.8061910204510336,
+     "prob": 0.7761910204510337
+    }
+   ]
+  },
+  {
+   "id": "gcUjgb",
+   "ref": "启动/文件",
+   "pred": "zip-end-header",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "zip-end-header",
+     "score": 1,
+     "prob": 0.9999366356444601
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9170682148848551,
+     "prob": 0.9120682148848551
+    },
+    {
+     "id": "null-pointer-exception",
+     "score": 0.8347882034690958,
+     "prob": 0.9897882034690958
+    }
+   ]
+  },
+  {
+   "id": "e3eJiV",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9993520970745399
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "java-runtime-broken",
+     "score": 0.2950142669109625,
+     "prob": 0.2900142669109625
+    }
+   ]
+  },
+  {
+   "id": "ImKEmV",
+   "ref": "启动/文件",
+   "pred": "zip-end-header",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "zip-end-header",
+     "score": 1,
+     "prob": 0.998829326443489
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9195856500982027,
+     "prob": 0.9145856500982027
+    },
+    {
+     "id": "unsupportedoperationexception",
+     "score": 0.3926803517286426,
+     "prob": 0.5376803517286426
+    }
+   ]
+  },
+  {
+   "id": "UDA1O4",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9997558522312334
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    }
+   ]
+  },
+  {
+   "id": "2FCIEE",
+   "ref": "启动/文件",
+   "pred": "resolutionexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9974259665397881
+    }
+   ]
+  },
+  {
+   "id": "M5Kkeq",
+   "ref": "启动/文件",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999670432155776
+    },
+    {
+     "id": "resolutionexception",
+     "score": 1,
+     "prob": 0.9572915221547282
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    }
+   ]
+  },
+  {
+   "id": "hXnlyR",
+   "ref": "空指针(NPE)",
+   "pred": "illegalargumentexception",
+   "score": 0.9132481020238414,
+   "modelTop3": [
+    {
+     "id": "illegalargumentexception",
+     "score": 0.9132481020238414,
+     "prob": 0.9682481020238414
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.8853008280086415,
+     "prob": 0.2735152948119274
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.8478711613368246,
+     "prob": 0.2522070329330965
+    }
+   ]
+  },
+  {
+   "id": "AmsUvr",
+   "ref": "空指针(NPE)",
+   "pred": "illegalargumentexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "illegalargumentexception",
+     "score": 1,
+     "prob": 0.9968686039142424
+    },
+    {
+     "id": "concurrentmodificationexception",
+     "score": 1,
+     "prob": 0.99859336657065
+    },
+    {
+     "id": "ioexception",
+     "score": 0.9950990093276914,
+     "prob": 0.5474582185409992
+    }
+   ]
+  },
+  {
+   "id": "jvZWBC",
+   "ref": "空指针(NPE)",
+   "pred": "unsupportedoperationexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "unsupportedoperationexception",
+     "score": 1,
+     "prob": 0.9989495336126147
+    },
+    {
+     "id": "kotlin-adapter-missing",
+     "score": 0.9375446526127669,
+     "prob": 0.9325446526127669
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9326266810211673,
+     "prob": 0.9276266810211673
+    }
+   ]
+  },
+  {
+   "id": "zy4m0a",
+   "ref": "空指针(NPE)",
+   "pred": "surfaceexception",
+   "score": 0.8961474411419744,
+   "modelTop3": [
+    {
+     "id": "surfaceexception",
+     "score": 0.8961474411419744,
+     "prob": 0.9911474411419744
+    },
+    {
+     "id": "realmsserviceexception",
+     "score": 0.878613810739249,
+     "prob": 0.863613810739249
+    },
+    {
+     "id": "http-401",
+     "score": 0.6320529141598753,
+     "prob": 0.3088810501677194
+    }
+   ]
+  },
+  {
+   "id": "DE8PMN",
+   "ref": "空指针(NPE)",
+   "pred": "network-general",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "network-general",
+     "score": 1,
+     "prob": 0.9478917056193836
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 0.9305705323589915,
+     "prob": 0.9855705323589915
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.927250200407096,
+     "prob": 0.3462293042463846
+    }
+   ]
+  },
+  {
+   "id": "D5b87k",
+   "ref": "空指针(NPE)",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9908034506935742
+    },
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9987611110895566,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "indexoutofboundsexception",
+     "score": 0.9929579392064828,
+     "prob": 0.9879579392064828
+    }
+   ]
+  },
+  {
+   "id": "IKY1tQ",
+   "ref": "网络连接",
+   "pred": "realmsserviceexception",
+   "score": 0.8747686632354479,
+   "modelTop3": [
+    {
+     "id": "realmsserviceexception",
+     "score": 0.8747686632354479,
+     "prob": 0.8697686632354479
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.34805485122870816,
+     "prob": 0.34305485122870816
+    }
+   ]
+  },
+  {
+   "id": "Tk0Gcn",
+   "ref": "网络连接",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "nosuchfieldexception",
+     "score": 0.8174529899958888,
+     "prob": 0.5622934770528678
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8036013548762366,
+     "prob": 0.9986013548762367
+    }
+   ]
+  },
+  {
+   "id": "US7Sgz",
+   "ref": "网络连接",
+   "pred": "null-pointer-exception",
+   "score": 0.9399583323225638,
+   "modelTop3": [
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9399583323225638,
+     "prob": 0.9888520691693075
+    },
+    {
+     "id": "ticking-entity",
+     "score": 0.8811546985566253,
+     "prob": 0.8761546985566253
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.8070182529433427,
+     "prob": 0.9970182529433427
+    }
+   ]
+  },
+  {
+   "id": "eJtrDR",
+   "ref": "网络连接",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "shader-unknown-variable",
+     "score": 0.9460511276111181,
+     "prob": 0.9410511276111181
+    },
+    {
+     "id": "sodium-config-broken",
+     "score": 0.8391414670058761,
+     "prob": 0.8341414670058761
+    }
+   ]
+  },
+  {
+   "id": "G1MjNe",
+   "ref": "网络连接",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.7901609996178409,
+     "prob": 0.9851609996178409
+    },
+    {
+     "id": "npe-render",
+     "score": 0.7695256056434798,
+     "prob": 0.7645256056434798
+    }
+   ]
+  },
+  {
+   "id": "lG5eoJ",
+   "ref": "网络连接",
+   "pred": "classnotfoundexception",
+   "score": 0.9446061602607827,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9446061602607827,
+     "prob": 0.9996061602607829
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.643817465184715,
+     "prob": 0.638817465184715
+    },
+    {
+     "id": "java-runtime-broken",
+     "score": 0.37225271400367643,
+     "prob": 0.3362651608265821
+    }
+   ]
+  },
+  {
+   "id": "FbiHzL",
+   "ref": "网络连接",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9998221620955146
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9554220567539216,
+     "prob": 0.5656814864323136
+    },
+    {
+     "id": "unsupportedoperationexception",
+     "score": 0.7417759026398857,
+     "prob": 0.566373551642118
+    }
+   ]
+  },
+  {
+   "id": "SFsdP0",
+   "ref": "网络连接",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.7897016601137332,
+     "prob": 0.9847016601137332
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.5525061001595564,
+     "prob": 0.7475061001595563
+    }
+   ]
+  },
+  {
+   "id": "xq0utC",
+   "ref": "本地库(native)",
+   "pred": "sodium-config-broken",
+   "score": 0.9869811905426644,
+   "modelTop3": [
+    {
+     "id": "sodium-config-broken",
+     "score": 0.9869811905426644,
+     "prob": 0.9819811905426644
+    },
+    {
+     "id": "ioexception",
+     "score": 0.9629865898282345,
+     "prob": 0.9579865898282345
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9409375062985468,
+     "prob": 0.9847564685852942
+    }
+   ]
+  },
+  {
+   "id": "PMPCiP",
+   "ref": "本地库(native)",
+   "pred": "fabric-entrypoint",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "fabric-entrypoint",
+     "score": 1,
+     "prob": 0.9986839301729915
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9686874632231162,
+     "prob": 0.2684388595237168
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.8578128021080982,
+     "prob": 0.8528128021080982
+    }
+   ]
+  },
+  {
+   "id": "i8Y4Oz",
+   "ref": "本地库(native)",
+   "pred": "access-disk",
+   "score": 0.9161265711419878,
+   "modelTop3": [
+    {
+     "id": "access-disk",
+     "score": 0.9161265711419878,
+     "prob": 0.8311265711419878
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.7492947931470677,
+     "prob": 0.7664617287047655
+    },
+    {
+     "id": "native-link-libc-so",
+     "score": 0.725,
+     "prob": 0.72
+    }
+   ]
+  },
+  {
+   "id": "NCrgmX",
+   "ref": "本地库(native)",
+   "pred": "http-401",
+   "score": 0.9850063322564899,
+   "modelTop3": [
+    {
+     "id": "http-401",
+     "score": 0.9850063322564899,
+     "prob": 0.9800063322564899
+    },
+    {
+     "id": "runtimeexception",
+     "score": 0.811745145962881,
+     "prob": 0.8667451459628811
+    },
+    {
+     "id": "ticking-entity",
+     "score": 0.7592180966277936,
+     "prob": 0.7542180966277936
+    }
+   ]
+  },
+  {
+   "id": "FJGgRD",
+   "ref": "本地库(native)",
+   "pred": "java-runtime-broken",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "java-runtime-broken",
+     "score": 1,
+     "prob": 0.9984471524402546
+    },
+    {
+     "id": "unsatisfied-link-error",
+     "score": 0.902595398966006,
+     "prob": 0.957595398966006
+    },
+    {
+     "id": "process-exit",
+     "score": 0.8901597485479409,
+     "prob": 0.8851597485479409
+    }
+   ]
+  },
+  {
+   "id": "5BHUe8",
+   "ref": "本地库(native)",
+   "pred": "til-burningwave-init",
+   "score": 0.9223859905843931,
+   "modelTop3": [
+    {
+     "id": "til-burningwave-init",
+     "score": 0.9223859905843931,
+     "prob": 0.8323859905843931
+    },
+    {
+     "id": "native-link-liblwjgl-so",
+     "score": 0.8996058557931024,
+     "prob": 0.8146058557931024
+    },
+    {
+     "id": "launcher-launch-failed",
+     "score": 0.897916708876847,
+     "prob": 0.892916708876847
+    }
+   ]
+  },
+  {
+   "id": "Z7J8eB",
+   "ref": "账号认证",
+   "pred": "classnotfoundexception",
+   "score": 0.9449034067919311,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9449034067919311,
+     "prob": 0.9999034067919312
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "http-401",
+     "score": 0.7831451099572239,
+     "prob": 0.42548856587028266
+    }
+   ]
+  },
+  {
+   "id": "yFGVJ5",
+   "ref": "账号认证",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "http-401",
+     "score": 0.7831451099572239,
+     "prob": 0.42548856587028266
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.4138521083635633,
+     "prob": 0.4038521083635633
+    }
+   ]
+  },
+  {
+   "id": "npYWzt",
+   "ref": "账号认证",
+   "pred": "mod-loading-failed",
+   "score": 0.9358124883194145,
+   "modelTop3": [
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9358124883194145,
+     "prob": 0.9908124883194145
+    },
+    {
+     "id": "realmsserviceexception",
+     "score": 0.873613810739249,
+     "prob": 0.863613810739249
+    },
+    {
+     "id": "http-401",
+     "score": 0.7831451099572239,
+     "prob": 0.42548856587028266
+    }
+   ]
+  },
+  {
+   "id": "avahPj",
+   "ref": "账号认证",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "http-401",
+     "score": 0.6678451649890049,
+     "prob": 0.6628451649890049
+    },
+    {
+     "id": "unsupportedoperationexception",
+     "score": 0.33046633706494,
+     "prob": 0.87546633706494
+    }
+   ]
+  },
+  {
+   "id": "aApPzV",
+   "ref": "账号认证",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "auth-cert",
+     "score": 1,
+     "prob": 0.839991230178295
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8927395727524579,
+     "prob": 0.997739572752458
+    }
+   ]
+  },
+  {
+   "id": "dGuX6i",
+   "ref": "账号认证",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "auth-cert",
+     "score": 1,
+     "prob": 0.839991230178295
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8927395727524579,
+     "prob": 0.997739572752458
+    }
+   ]
+  },
+  {
+   "id": "UE9vdP",
+   "ref": "账号认证",
+   "pred": "sockettimeoutexception",
+   "score": 0.9902842548729125,
+   "modelTop3": [
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.9902842548729125,
+     "prob": 0.9852842548729125
+    },
+    {
+     "id": "http-401",
+     "score": 0.9453072621937229,
+     "prob": 0.3088810501677194
+    },
+    {
+     "id": "realmsserviceexception",
+     "score": 0.878613810739249,
+     "prob": 0.863613810739249
+    }
+   ]
+  },
+  {
+   "id": "bGLe89",
+   "ref": "账号认证",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "auth-cert",
+     "score": 1,
+     "prob": 0.7741063128546095
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8927395727524579,
+     "prob": 0.997739572752458
+    }
+   ]
+  },
+  {
+   "id": "FsFd9t",
+   "ref": "账号认证",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "realmsserviceexception",
+     "score": 0.9105451867611782,
+     "prob": 0.9055451867611782
+    },
+    {
+     "id": "sodium-config-broken",
+     "score": 0.8391414670058761,
+     "prob": 0.8341414670058761
+    }
+   ]
+  },
+  {
+   "id": "wnFLiR",
+   "ref": "账号认证",
+   "pred": "illegalstateexception",
+   "score": 0.9917586555942239,
+   "modelTop3": [
+    {
+     "id": "illegalstateexception",
+     "score": 0.9917586555942239,
+     "prob": 0.5987425950757524
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.9891378196495487,
+     "prob": 0.9841378196495487
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.9713032751372843,
+     "prob": 0.8763032751372843
+    }
+   ]
+  },
+  {
+   "id": "hcsj9T",
+   "ref": "crash日志",
+   "pred": "native-link-libc-so",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "native-link-libc-so",
+     "score": 1,
+     "prob": 0.9133390840147274
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.9922781111117674,
+     "prob": 0.9872781111117674
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9547682627568532,
+     "prob": 0.9997682627568534
+    }
+   ]
+  },
+  {
+   "id": "wBMwgc",
+   "ref": "crash日志",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9982699766451917
+    },
+    {
+     "id": "indexoutofboundsexception",
+     "score": 0.9338360080763494,
+     "prob": 0.9238360080763494
+    },
+    {
+     "id": "npe-render",
+     "score": 0.8831504467577513,
+     "prob": 0.8781504467577513
+    }
+   ]
+  },
+  {
+   "id": "SPnMFN",
+   "ref": "crash日志",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.7485752446134936
+    },
+    {
+     "id": "native-link-libc-so",
+     "score": 0.9931464432010678,
+     "prob": 0.9881464432010678
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.914176931991453,
+     "prob": 0.9691769319914529
+    }
+   ]
+  },
+  {
+   "id": "WE66r5",
+   "ref": "crash日志",
+   "pred": "mixin-apply-failed",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mixin-apply-failed",
+     "score": 1,
+     "prob": 0.9969446952711482
+    },
+    {
+     "id": "loadexception",
+     "score": 1,
+     "prob": 0.9519421913257539
+    },
+    {
+     "id": "ioexception",
+     "score": 0.49772949847266745,
+     "prob": 0.49272949847266745
+    }
+   ]
+  },
+  {
+   "id": "1hSonc",
+   "ref": "crash日志",
+   "pred": "null-pointer-exception",
+   "score": 0.9966067366018261,
+   "modelTop3": [
+    {
+     "id": "null-pointer-exception",
+     "score": 0.9966067366018261,
+     "prob": 0.9716067366018263
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.9501575023643593,
+     "prob": 0.736763587595808
+    },
+    {
+     "id": "no-class-def-oshi",
+     "score": 0.8890069915099025,
+     "prob": 0.8040069915099025
+    }
+   ]
+  },
+  {
+   "id": "xXk0uA",
+   "ref": "crash日志",
+   "pred": "mixin-apply-failed",
+   "score": 0.9428598608219254,
+   "modelTop3": [
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9428598608219254,
+     "prob": 0.9278598608219254
+    },
+    {
+     "id": "unsatisfied-link-error",
+     "score": 0.6652023332423751,
+     "prob": 0.720202333242375
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.643817465184715,
+     "prob": 0.638817465184715
+    }
+   ]
+  },
+  {
+   "id": "H7MoZ9",
+   "ref": "crash日志",
+   "pred": "classnotfoundexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "classnotfoundexception",
+     "score": 1,
+     "prob": 0.9984877568269285
+    },
+    {
+     "id": "render-pipeline-missing",
+     "score": 1,
+     "prob": 0.9957141251980474
+    },
+    {
+     "id": "mixin-class-target-missing",
+     "score": 0.9832296383033935,
+     "prob": 0.8658750657855822
+    }
+   ]
+  },
+  {
+   "id": "PpAMJF",
+   "ref": "crash日志",
+   "pred": "native-link-libc-so",
+   "score": 0.9931464432010678,
+   "modelTop3": [
+    {
+     "id": "native-link-libc-so",
+     "score": 0.9931464432010678,
+     "prob": 0.9881464432010678
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.9926115043069816,
+     "prob": 0.9876115043069816
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.9547682627568532,
+     "prob": 0.9997682627568534
+    }
+   ]
+  },
+  {
+   "id": "Ya8O7g",
+   "ref": "crash日志",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9853245533836703
+    },
+    {
+     "id": "illegalargumentexception",
+     "score": 0.9399938105242955,
+     "prob": 0.9949938105242956
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.914176931991453,
+     "prob": 0.9691769319914529
+    }
+   ]
+  },
+  {
+   "id": "jCaWWY",
+   "ref": "crash日志",
+   "pred": "illegal-state-render-thread",
+   "score": 0.9778487543673804,
+   "modelTop3": [
+    {
+     "id": "illegal-state-render-thread",
+     "score": 0.9778487543673804,
+     "prob": 0.8878487543673804
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.643817465184715,
+     "prob": 0.638817465184715
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.5073657361166872,
+     "prob": 0.25595109635506996
+    }
+   ]
+  },
+  {
+   "id": "cqKtda",
+   "ref": "资源包/JSON",
+   "pred": "data-parse-general",
+   "score": 0.9950926431983512,
+   "modelTop3": [
+    {
+     "id": "data-parse-general",
+     "score": 0.9950926431983512,
+     "prob": 0.9800926431983512
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9316554631264249,
+     "prob": 0.9216554631264249
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.6784531372580249,
+     "prob": 0.5075504034767492
+    }
+   ]
+  },
+  {
+   "id": "30l79m",
+   "ref": "资源包/JSON",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "npe-render",
+     "score": 0.8403494505163817,
+     "prob": 0.5304579237448784
+    },
+    {
+     "id": "jsonsyntaxexception",
+     "score": 0.44997958747145644,
+     "prob": 0.6449795874714565
+    }
+   ]
+  },
+  {
+   "id": "exR9KJ",
+   "ref": "资源包/JSON",
+   "pred": "shader-unknown-variable",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "shader-unknown-variable",
+     "score": 1,
+     "prob": 0.9921912663425481
+    },
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9954866678520014,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "nosuchmethoderror",
+     "score": 0.7553126229244403,
+     "prob": 0.7503126229244403
+    }
+   ]
+  },
+  {
+   "id": "jdoFxg",
+   "ref": "资源包/JSON",
+   "pred": "null-pointer-exception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "null-pointer-exception",
+     "score": 1,
+     "prob": 0.9825725310518053
+    },
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "prob": 0.8736311764751414
+    },
+    {
+     "id": "nosuchelementexception",
+     "score": 0.8815832145809693,
+     "prob": 0.7965832145809694
+    }
+   ]
+  },
+  {
+   "id": "WSGILi",
+   "ref": "资源包/JSON",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "java-runtime-broken",
+     "score": 0.777032030811398,
+     "prob": 0.772032030811398
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.5726037663274304,
+     "prob": 0.31078967376768346
+    }
+   ]
+  },
+  {
+   "id": "uWV9Hw",
+   "ref": "资源包/JSON",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.7503724527821592,
+     "prob": 0.5864981458971325
+    },
+    {
+     "id": "jsonsyntaxexception",
+     "score": 0.475359424464839,
+     "prob": 0.670359424464839
+    }
+   ]
+  },
+  {
+   "id": "P4eELu",
+   "ref": "资源包/JSON",
+   "pred": "illegalargumentexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "illegalargumentexception",
+     "score": 1,
+     "prob": 0.9972339549057719
+    },
+    {
+     "id": "npe-registry-object-missing",
+     "score": 0.9897079061972807,
+     "prob": 0.9847079061972807
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.975539654066689,
+     "prob": 0.8967709025503462
+    }
+   ]
+  },
+  {
+   "id": "fKDyEt",
+   "ref": "资源包/JSON",
+   "pred": "mod-dependency-missing",
+   "score": 0.9033257250596893,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.9033257250596893,
+     "prob": 0.8983257250596893
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.9008064659320412,
+     "prob": 0.8958064659320412
+    },
+    {
+     "id": "jsonsyntaxexception",
+     "score": 0.697019761220992,
+     "prob": 0.32247021526408554
+    }
+   ]
+  },
+  {
+   "id": "xeBw7c",
+   "ref": "资源包/JSON",
+   "pred": "configfiletypehandler-configloadingexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 1,
+     "prob": 0.9160664382269081
+    },
+    {
+     "id": "nosuchfieldexception",
+     "score": 0.96963311758903,
+     "prob": 0.8796331175890301
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.9663032751372843,
+     "prob": 0.8763032751372843
+    }
+   ]
+  },
+  {
+   "id": "ATlYiC",
+   "ref": "资源包/JSON",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "unsupportedoperationexception",
+     "score": 0.33233069894074085,
+     "prob": 0.8773306989407409
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.3134711489958447,
+     "prob": 0.2535496626647848
+    }
+   ]
+  },
+  {
+   "id": "vKThIE",
+   "ref": "资源包/JSON",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8891179239610837,
+     "prob": 0.9841179239610837
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.5736975033824788,
+     "prob": 0.8736975033824789
+    }
+   ]
+  },
+  {
+   "id": "5NOGly",
+   "ref": "Vulkan",
+   "pred": "glgeterror",
+   "score": 0.9723546498515204,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9723546498515204,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "vulkan-backend-init-warning",
+     "score": 0.9645131684387427,
+     "prob": 0.9451319379918118
+    }
+   ]
+  },
+  {
+   "id": "jWdR9l",
+   "ref": "Vulkan",
+   "pred": "data-parse-general",
+   "score": 0.8516481509809678,
+   "modelTop3": [
+    {
+     "id": "data-parse-general",
+     "score": 0.8516481509809678,
+     "prob": 0.9216481509809678
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.6894717869774435,
+     "prob": 0.2558221550848649
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.6245481658794647,
+     "prob": 0.9945481658794647
+    }
+   ]
+  },
+  {
+   "id": "vISffw",
+   "ref": "Vulkan",
+   "pred": "data-parse-general",
+   "score": 0.8516481509809678,
+   "modelTop3": [
+    {
+     "id": "data-parse-general",
+     "score": 0.8516481509809678,
+     "prob": 0.9216481509809678
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.6894717869774435,
+     "prob": 0.2558221550848649
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.6245481658794647,
+     "prob": 0.9945481658794647
+    }
+   ]
+  },
+  {
+   "id": "VmWGdA",
+   "ref": "Vulkan",
+   "pred": "glgeterror",
+   "score": 0.9723546498515204,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9723546498515204,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "vulkan-backend-init-warning",
+     "score": 0.9645131684387427,
+     "prob": 0.9451319379918118
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.8798951589164233,
+     "prob": 0.8748951589164233
+    }
+   ]
+  },
+  {
+   "id": "h5Deqw",
+   "ref": "Vulkan",
+   "pred": "npe-render",
+   "score": 0.9498084369334684,
+   "modelTop3": [
+    {
+     "id": "npe-render",
+     "score": 0.9498084369334684,
+     "prob": 0.9448084369334684
+    },
+    {
+     "id": "runtimeexception",
+     "score": 0.7987784115257424,
+     "prob": 0.7687784115257423
+    },
+    {
+     "id": "ioexception",
+     "score": 0.785407633128777,
+     "prob": 0.775407633128777
+    }
+   ]
+  },
+  {
+   "id": "3twYzn",
+   "ref": "Vulkan",
+   "pred": "gpudevicelossexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "gpudevicelossexception",
+     "score": 1,
+     "prob": 0.9901434505255633
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.9783403542053226,
+     "prob": 0.9483403542053227
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.9173859905843931,
+     "prob": 0.8323859905843931
+    }
+   ]
+  },
+  {
+   "id": "d1A7D4",
+   "ref": "Vulkan",
+   "pred": "glgeterror",
+   "score": 0.9723546498515204,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9723546498515204,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "vulkan-backend-init-warning",
+     "score": 0.9645131684387427,
+     "prob": 0.9451319379918118
+    }
+   ]
+  },
+  {
+   "id": "1fS95W",
+   "ref": "Vulkan",
+   "pred": "exceptionininitializererror",
+   "score": 0.8991776150151034,
+   "modelTop3": [
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.8991776150151034,
+     "prob": 0.28822621458616965
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.8267834072016944,
+     "prob": 0.8817834072016945
+    },
+    {
+     "id": "minecraftclienthttpexception",
+     "score": 0.7125774487255664,
+     "prob": 0.6225774487255664
+    }
+   ]
+  },
+  {
+   "id": "v4PU3q",
+   "ref": "Vulkan",
+   "pred": "glgeterror",
+   "score": 0.9673546498515204,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9673546498515204,
+     "prob": 0.9623546498515204
+    },
+    {
+     "id": "vulkan-backend-init-warning",
+     "score": 0.9645131684387427,
+     "prob": 0.9451319379918118
+    }
+   ]
+  },
+  {
+   "id": "9xPaP6",
+   "ref": "权限/磁盘",
+   "pred": "til-burningwave-init",
+   "score": 0.8729462305121976,
+   "modelTop3": [
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "access-disk",
+     "score": 0.48376056874054185,
+     "prob": 0.3205231861581256
+    }
+   ]
+  },
+  {
+   "id": "OMOybz",
+   "ref": "权限/磁盘",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "access-disk",
+     "score": 0.40258188199343103,
+     "prob": 0.317581881993431
+    }
+   ]
+  },
+  {
+   "id": "PMrQWu",
+   "ref": "权限/磁盘",
+   "pred": "illegalargumentexception",
+   "score": 0.9691366678091287,
+   "modelTop3": [
+    {
+     "id": "illegalargumentexception",
+     "score": 0.9691366678091287,
+     "prob": 0.9341366678091289
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.9452026637694271,
+     "prob": 0.4237594106920898
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.922250200407096,
+     "prob": 0.917250200407096
+    }
+   ]
+  },
+  {
+   "id": "JpCqmT",
+   "ref": "权限/磁盘",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8341371427728335,
+     "prob": 0.8291371427728335
+    },
+    {
+     "id": "exit-code-6",
+     "score": 0.7928291051633727,
+     "prob": 0.7878291051633727
+    }
+   ]
+  },
+  {
+   "id": "rL4T4n",
+   "ref": "权限/磁盘",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8370606034617352,
+     "prob": 0.8320606034617352
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    }
+   ]
+  },
+  {
+   "id": "M8eIph",
+   "ref": "权限/磁盘",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.8389795129838115,
+     "prob": 0.8339795129838115
+    },
+    {
+     "id": "glgeterror",
+     "score": 0.4418298174733234,
+     "prob": 0.9368298174733234
+    }
+   ]
+  },
+  {
+   "id": "Zydoh1",
+   "ref": "权限/磁盘",
+   "pred": "nosuchfileexception",
+   "score": 0.9440956051965705,
+   "modelTop3": [
+    {
+     "id": "nosuchfileexception",
+     "score": 0.9440956051965705,
+     "prob": 0.9340956051965705
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.6291067794727353,
+     "prob": 0.4326427964207705
+    },
+    {
+     "id": "unsatisfied-link-error",
+     "score": 0.378177535613108,
+     "prob": 0.433177535613108
+    }
+   ]
+  },
+  {
+   "id": "V4ZpTR",
+   "ref": "权限/磁盘",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "access-disk",
+     "score": 0.7602675181207199,
+     "prob": 0.6702675181207199
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.5843975856398043,
+     "prob": 0.7293975856398043
+    }
+   ]
+  },
+  {
+   "id": "YRBGFX",
+   "ref": "权限/磁盘",
+   "pred": "til-burningwave-init",
+   "score": 0.8729462305121976,
+   "modelTop3": [
+    {
+     "id": "til-burningwave-init",
+     "score": 0.8729462305121976,
+     "prob": 0.8679462305121975
+    },
+    {
+     "id": "access-disk",
+     "score": 0.47737249538805093,
+     "prob": 0.3176083856786722
+    }
+   ]
+  },
+  {
+   "id": "9YFw22",
+   "ref": "着色器",
+   "pred": "npe-render",
+   "score": 0.9706788648422877,
+   "modelTop3": [
+    {
+     "id": "npe-render",
+     "score": 0.9706788648422877,
+     "prob": 0.9656788648422877
+    },
+    {
+     "id": "connection-refused",
+     "score": 0.8919978003373021,
+     "prob": 0.8911385909016515
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.8414330702810932,
+     "prob": 0.7797770876863169
+    }
+   ]
+  },
+  {
+   "id": "pST5tB",
+   "ref": "着色器",
+   "pred": "sockettimeoutexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "sockettimeoutexception",
+     "score": 1,
+     "prob": 0.997739572752458
+    },
+    {
+     "id": "http-401",
+     "score": 0.9540958871379837,
+     "prob": 0.42548856587028266
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.8831997901355337,
+     "prob": 0.8153873839420425
+    }
+   ]
+  },
+  {
+   "id": "3aIaNG",
+   "ref": "着色器",
+   "pred": "mixin-apply-failed",
+   "score": 0.9310957556322562,
+   "modelTop3": [
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9310957556322562,
+     "prob": 0.9260957556322562
+    },
+    {
+     "id": "classnotfoundexception",
+     "score": 0.8658800692891591,
+     "prob": 0.920880069289159
+    },
+    {
+     "id": "shader-compile-failed",
+     "score": 0.7825737617653805,
+     "prob": 0.5959719803006651
+    }
+   ]
+  },
+  {
+   "id": "GzVER9",
+   "ref": "着色器",
+   "pred": "native-link-vulkan-1-dll",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "native-link-vulkan-1-dll",
+     "score": 1,
+     "prob": 0.9810291578479458
+    },
+    {
+     "id": "kotlin-adapter-missing",
+     "score": 0.9375446526127669,
+     "prob": 0.9325446526127669
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.927250200407096,
+     "prob": 0.3462293042463846
+    }
+   ]
+  },
+  {
+   "id": "neOrPL",
+   "ref": "着色器",
+   "pred": "nosuchelementexception",
+   "score": 0.9705839784853585,
+   "modelTop3": [
+    {
+     "id": "nosuchelementexception",
+     "score": 0.9705839784853585,
+     "prob": 0.8805839784853585
+    },
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 0.9198609090275478,
+     "prob": 0.7366817912833782
+    },
+    {
+     "id": "illegalstateexception",
+     "score": 0.7798436902574382,
+     "prob": 0.8348436902574382
+    }
+   ]
+  },
+  {
+   "id": "WMS632",
+   "ref": "着色器",
+   "pred": "npe-render",
+   "score": 0.9706788648422877,
+   "modelTop3": [
+    {
+     "id": "npe-render",
+     "score": 0.9706788648422877,
+     "prob": 0.9656788648422877
+    },
+    {
+     "id": "mod-dependency-missing",
+     "score": 0.8409545433735881,
+     "prob": 0.7718149178052349
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.8086013548762367,
+     "prob": 0.9986013548762367
+    }
+   ]
+  },
+  {
+   "id": "2gSxGM",
+   "ref": "存档损坏",
+   "pred": "hs-err-access-violation",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 1,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "sigsegv-sigabrt",
+     "score": 0.6564763940623957,
+     "prob": 0.6514763940623957
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.4485886347193123,
+     "prob": 0.5935886347193123
+    }
+   ]
+  },
+  {
+   "id": "Jsa87k",
+   "ref": "存档损坏",
+   "pred": "glgeterror",
+   "score": 0.9418298174733234,
+   "modelTop3": [
+    {
+     "id": "glgeterror",
+     "score": 0.9418298174733234,
+     "prob": 0.9368298174733234
+    },
+    {
+     "id": "configfiletypehandler-configloadingexception",
+     "score": 0.7001361963923299,
+     "prob": 0.2558221550848649
+    },
+    {
+     "id": "data-parse-general",
+     "score": 0.6721884037723426,
+     "prob": 0.5159389946982861
+    }
+   ]
+  },
+  {
+   "id": "DX341f",
+   "ref": "存档损坏",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "minecraftclienthttpexception",
+     "score": 0.7075774487255664,
+     "prob": 0.6225774487255664
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.6662389098519841,
+     "prob": 0.8612389098519841
+    }
+   ]
+  },
+  {
+   "id": "zmrsPf",
+   "ref": "存档损坏",
+   "pred": "hs-err-access-violation",
+   "score": 0.9904866678520013,
+   "modelTop3": [
+    {
+     "id": "hs-err-access-violation",
+     "score": 0.9904866678520013,
+     "prob": 0.9854866678520013
+    },
+    {
+     "id": "minecraftclienthttpexception",
+     "score": 0.7075774487255664,
+     "prob": 0.6225774487255664
+    },
+    {
+     "id": "sockettimeoutexception",
+     "score": 0.6662389098519841,
+     "prob": 0.8612389098519841
+    }
+   ]
+  },
+  {
+   "id": "5vyO6V",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.999967017832332
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.6680709469320079,
+     "prob": 0.28774916664918865
+    }
+   ]
+  },
+  {
+   "id": "tFUpaL",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999628409368738
+    },
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 0.9753696742557582,
+     "prob": 0.9703696742557582
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    }
+   ]
+  },
+  {
+   "id": "eQgNkH",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999683631049467
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.6906719895194894,
+     "prob": 0.3087553446286452
+    }
+   ]
+  },
+  {
+   "id": "Y3wXjN",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999739949492222
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.687375735295643,
+     "prob": 0.3047982068491136
+    }
+   ]
+  },
+  {
+   "id": "Y7jN8W",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999699816241503
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    }
+   ]
+  },
+  {
+   "id": "8qhghb",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "modelblockdefinition-missingvariantexception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 1,
+     "prob": 0.3419725629470446
+    },
+    {
+     "id": "npe-registry-object-missing",
+     "score": 1,
+     "prob": 0.991882644762558
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    }
+   ]
+  },
+  {
+   "id": "jNHK6Q",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999529170669416
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.6935919101947248,
+     "prob": 0.3125095953397948
+    }
+   ]
+  },
+  {
+   "id": "n94ilg",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999623195371594
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.703590450665337,
+     "prob": 0.325402248410523
+    }
+   ]
+  },
+  {
+   "id": "aF9w54",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.999961196453848
+    },
+    {
+     "id": "resource-location-invalid-char",
+     "score": 0.9591857924523953,
+     "prob": 0.9541857924523953
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    }
+   ]
+  },
+  {
+   "id": "Gtg1Li",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "null-pointer-exception",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "null-pointer-exception",
+     "score": 1,
+     "prob": 0.9904352802244342
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.927250200407096,
+     "prob": 0.36509765700875635
+    }
+   ]
+  },
+  {
+   "id": "bGbDC1",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9992524152599147
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.6958747507218844,
+     "prob": 0.3159836759036017
+    }
+   ]
+  },
+  {
+   "id": "zgDJlW",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "unsupportedoperationexception",
+   "score": 0.999616966608567,
+   "modelTop3": [
+    {
+     "id": "unsupportedoperationexception",
+     "score": 0.999616966608567,
+     "prob": 0.994616966608567
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "exceptionininitializererror",
+     "score": 0.42634804903381307,
+     "prob": 0.42134804903381307
+    }
+   ]
+  },
+  {
+   "id": "huaq7A",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "indexoutofboundsexception",
+   "score": 0.9740929231060386,
+   "modelTop3": [
+    {
+     "id": "indexoutofboundsexception",
+     "score": 0.9740929231060386,
+     "prob": 0.9633734046688142
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "mixin-apply-failed",
+     "score": 0.9215090498610029,
+     "prob": 0.42575247852776943
+    }
+   ]
+  },
+  {
+   "id": "3T0m8P",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999531872087478
+    },
+    {
+     "id": "modelblockdefinition-missingvariantexception",
+     "score": 0.9753696742557582,
+     "prob": 0.9703696742557582
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    }
+   ]
+  },
+  {
+   "id": "wW5Jec",
+   "ref": "模组加载(FML/Forge)",
+   "pred": "mod-dependency-missing",
+   "score": 1,
+   "modelTop3": [
+    {
+     "id": "mod-dependency-missing",
+     "score": 1,
+     "prob": 0.9999682097730186
+    },
+    {
+     "id": "mod-loading-failed",
+     "score": 0.9395826838302559,
+     "prob": 0.9945826838302559
+    },
+    {
+     "id": "npe-render",
+     "score": 0.6917238772728563,
+     "prob": 0.3087703445656266
+    }
+   ]
+  }
+ ],
+ "lowConfidenceCorrect": [
+  {
+   "id": "JkDO0F",
+   "ref": "资源包/JSON",
+   "pred": "jsonsyntaxexception",
+   "score": 0.24272695866182678
+  },
+  {
+   "id": "nTr01f",
+   "ref": "权限/磁盘",
+   "pred": "access-disk",
+   "score": 0.4213072154820404
+  }
+ ],
+ "unknownDetection": {
+  "unknownSamples": 14,
+  "pipelineAssertedPage": 2,
+  "pipelineAbstained": 12,
+  "modelTop1Any": 12,
+  "note": "对「其他/未知」日志，规则引擎主动不给候选视为弃权；模型 softmax 几乎总有 top-1，只统计其分数分布",
+  "unknownModelScore": [
+   null,
+   null,
+   0.6731242321559815,
+   0.6901819767925497,
+   0.9209727740239088,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "falseAttribution": {
+  "n": 248,
+  "wrongTop": 159,
+  "wrongTopRate": 0.6411290322580645,
+  "modelWrongTop": 177,
+  "modelWrongTopRate": 0.7137096774193549,
+  "highConfWrongModel": 147,
+  "unsupportedModClaimSamples": 0
+ },
+ "faithfulness": {
+  "n": 265,
+  "rootTraceable": 246,
+  "rootUntraceable": [
+   {
+    "id": "W5nZRR",
+    "lineNo": 1380
+   },
+   {
+    "id": "XAzwod",
+    "lineNo": 1799
+   },
+   {
+    "id": "PJCPid",
+    "lineNo": 2148
+   },
+   {
+    "id": "S5LU4n",
+    "lineNo": 1381
+   },
+   {
+    "id": "UITZJc",
+    "lineNo": 4695
+   }
+  ],
+  "samplesWithUnsupportedEvidence": 0,
+  "unsupportedEvidenceCases": [],
+  "samplesWithUnsupportedModClaims": 0,
+  "unsupportedModCases": []
+ }
+}

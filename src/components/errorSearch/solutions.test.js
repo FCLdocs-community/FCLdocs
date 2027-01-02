@@ -1506,9 +1506,11 @@ describe('solutionEngine 实体抽取', () => {
       'Caused by: net.minecraftforge.fml.relauncher.FMLSecurityManager$ExitTrappedException',
     ].join('\n');
     const e = extractEntities(log);
-    expect(e.type).toBe('file_not_found');
+    expect(e.type).toBe('download_failed');
+    expect(e.downloadKind).toBe('dependency');
+    expect(e.suspectPage).toBe('network-general');
     expect(e.fileName).toBe('WhoCalled-1.1.jar');
-    const s = buildSolution({ id: 'filenotfoundexception', title: 'x' }, e);
+    const s = buildSolution({ id: 'network-general', title: 'x' }, e);
     expect(s.fault).toContain('下载');
     expect(s.evidence).toContain('WhoCalled-1.1.jar');
     expect(s.steps[0]).toContain('repo1.maven.org');

@@ -70,6 +70,8 @@ const EXCEPTION_HEADER_RE = /^(?:\[[^\]]+\]\s*){0,2}(?:Caused by:\s*|Suppressed:
 const REPORTED_EXCEPTION_RE = /\bReported exception thrown\b|\bReportedException\s*:/i;
 // 所有图形后端均创建失败时，窗口初始化异常才是最终结果；退出码 0 不代表启动成功。
 const WINDOW_INIT_FAILED_RE = /\bWindow(?:\.|\$)WindowInitFailed\b/;
+// hs_err 是 JVM 已终止后写出的最终报告；文件拼接顺序和此前进世界/启动标记不能把它降级为正常。
+const FATAL_JVM_REPORT_RE = /#\s*A fatal error has been detected by the Java Runtime Environment|#\s*There is insufficient memory for the Java Runtime Environment|FATAL ERROR in native method/i;
 // JVM 在进入游戏前明确终止：不能因为没有 Minecraft Crash Report 而标成 unknown。
 const JVM_CREATE_FAILURE_RE = /Could not create the Java Virtual Machine\.[\s\S]{0,300}?(?:A fatal exception has occurred|Program will exit)/i;
 const MODULE_RESOLUTION_FAILURE_RE = /(?:Error while resolving modules\.|Caused by:\s*java\.lang\.module\.ResolutionException)[\s\S]{0,1200}?(?:ModuleLayerHandler\.buildLayer|Launcher\.run|BootstrapLauncher\.run)/i;
@@ -198,7 +200,18 @@ function maskSpecificationReports(text) {
 // 结果只由最后一个明确日志段决定，不能把前一次退出码套到后一次启动上。
 function latestLogSession(text) {
   const marks = Array.from(text.matchAll(/^=====\s*[^\r\n]+?\.(?:log|txt)\s*=====\s*$/gim));
-  return marks.length ? text.slice(marks[marks.length - 1].index + marks[marks.length - 1][0].length) : text;
+  if (!marks.length) return text;
+  const last = marks[marks.length - 1];
+  const tail = text.slice(last.index + last[0].length);
+  // 某些启动器把 hs_err 与同一次启动的 launcher_log 重复导出拼在一起；尾部时间戳
+  // 全部早于 hs_err 的崩溃时间时，它不是另一次已恢复运行，不能丢弃致命现场。
+  const fatalAt = text.search(/# A fatal error has been detected by the Java Runtime Environment:/i);
+  const hsTime = fatalAt >= 0 ? text.slice(fatalAt).match(/# Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
+  const tailTimes = Array.from(tail.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).map((m) => m[1]);
+  if (fatalAt >= 0 && fatalAt < last.index && hsTime && tailTimes.length && tailTimes.every((time) => time <= hsTime)) return text;
+  if (fatalAt >= 0 && fatalAt < last.index && /Setting user:/i.test(tail)
+      && !/logged in with entity id|加入了游戏|joined server|Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
+  return tail;
 }
 
 // 只把最后的致命现场作为额外匹配证据：早期 401、配置解析等独立警告仍照常参与匹配，
@@ -475,9 +488,37 @@ function finalFaultText(text) {
   return faultLines.slice(0, length).join('\n');
 }
 
+// 客户端保存并暂停游戏后，启动器可能仍以非 0 码结束；只要最终会话已经进世界、
+// 保存了三个维度，且之后没有崩溃报告或未捕获异常，就不能把更早的扫描异常当终态。
+const hasSavedWorldShutdown = (raw) => {
+  const join = raw.search(/logged in with entity id|加入了游戏|joined server|Connected to a server/i);
+  if (join < 0) return false;
+  const afterJoin = raw.slice(join);
+  if (!/Saving and pausing game/i.test(afterJoin)) return false;
+  for (const dimension of ['Overworld', 'Nether', 'The End']) {
+    if (!new RegExp(`Saving chunks for level[^\\n]*${dimension}`, 'i').test(afterJoin)) return false;
+  }
+  if (!/(?:OpenJDK exited with code|Process exited with status:\s*exit (?:status|code):|Java Exit code:)\s*:?\s*-?\d+/i.test(afterJoin)) return false;
+  return !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|Window(?:\.|\$)WindowInitFailed|Exception in thread "[^"]+"\s+[\w.$]*(?:Exception|Error):/i.test(afterJoin);
+};
+
 /** 判断日志结果：已进入世界 / 崩溃 / 未知。 */
 export function detectOutcome(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
+  if (FATAL_JVM_REPORT_RE.test(raw)) return 'crashed';
+  // 启动前内存/环境要求拦截不是 JVM 崩溃；FATAL 只是检查器的日志级别。
+  if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(raw)
+      && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(raw)) return 'unknown';
+  const serverJoinlessRaw = raw.replace(/^.*\[Server thread\/[^\]]+\].*(?:logged in with entity id|加入了游戏).*$/gmi, '');
+  if (/A critical error occurred instantiating the gui factory for mod\s+[\w.-]+/i.test(raw)
+      && !/logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(serverJoinlessRaw)) return 'unknown';
+  if (hasSavedWorldShutdown(raw)) return 'launched';
+  // 客户端已执行 Stopping! 后的关闭清理异常（如 TextureManager.close）不等于游戏启动崩溃。
+  if (/Stopping!\s*(?:\r?\n|$)[\s\S]{0,6000}?Shutdown failure![\s\S]{0,3000}?(?:TextureManager\.close|Minecraft\.close)/i.test(raw)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected/i.test(raw)) return 'launched';
+  // 客户端 crash report 内的 Render thread OOM 是最终进程故障，不能被后面拼接的
+  // debug.log 重复 OOM 当成 integrated server 的后台未决 OOM。
+  if (/---- Minecraft Crash Report ----[\s\S]{0,4000}?Thread:\s*Render thread[\s\S]{0,4000}?OutOfMemoryError/i.test(raw)) return 'crashed';
   // 资源重载线程的最终成员链接错误会随后出现 Stopping!/EGLBridge: Terminating；
   // 这不是正常关服，也不能被“已捕获资源包错误”或“已加载资源 + Stopping!”掩盖。
   if (/NoSuchMethodError:\s*'?[\w$]+\s+org\.lwjgl\.openal\.ALC10\.alcGetCurrentContext\([^\n]*[\s\S]{0,5000}?com\.sonicether\.soundphysics\.SoundPhysics\.setupEFX[\s\S]{0,5000}?Stopping!\s*\r?\nEGLBridge:\s*Terminating/i.test(raw)) return 'crashed';
@@ -535,6 +576,16 @@ export function detectOutcome(text) {
 /** 判断日志是正常启动、启动失败，还是无法确定。 */
 export function detectLaunchState(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
+  if (FATAL_JVM_REPORT_RE.test(raw)) return 'failed';
+  if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(raw)
+      && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(raw)) return 'failed';
+  const serverJoinlessRaw = raw.replace(/^.*\[Server thread\/[^\]]+\].*(?:logged in with entity id|加入了游戏).*$/gmi, '');
+  if (/A critical error occurred instantiating the gui factory for mod\s+[\w.-]+/i.test(raw)
+      && !/logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(serverJoinlessRaw)) return 'failed';
+  if (hasSavedWorldShutdown(raw)) return 'normal';
+  if (/Stopping!\s*(?:\r?\n|$)[\s\S]{0,6000}?Shutdown failure![\s\S]{0,3000}?(?:TextureManager\.close|Minecraft\.close)/i.test(raw)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected/i.test(raw)) return 'normal';
+  if (/---- Minecraft Crash Report ----[\s\S]{0,4000}?Thread:\s*Render thread[\s\S]{0,4000}?OutOfMemoryError/i.test(raw)) return 'failed';
   if (hasUnresolvedBackgroundOom(raw)) return 'unknown';
   if (hasRecoveredResourceReloadOom(raw)) {
     const after = raw.slice(/Caught error loading resourcepacks, removing all selected resourcepacks/i.exec(raw).index);
@@ -562,10 +613,12 @@ export function detectLaunchState(text) {
   if (/Legacy Connector:[\s\S]*InaccessibleObjectException/i.test(raw)
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(raw)) return 'unknown';
   if (/NoSuchMethodError:\s*'?[\w$]+\s+org\.lwjgl\.openal\.ALC10\.alcGetCurrentContext\([^\n]*[\s\S]{0,5000}?com\.sonicether\.soundphysics\.SoundPhysics\.setupEFX/i.test(raw)) return 'failed';
+  if (/Mod ID:\s*'[^']+',\s*Requested by:\s*'[^']+',\s*Expected range:\s*'[^']*',\s*Actual version:/i.test(raw)
+      && /Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw)) return 'failed';
   if (/Missing or unsupported mandatory dependencies/i.test(raw)) {
     const dependencyAt = raw.search(/Missing or unsupported mandatory dependencies/i);
     // 依赖检查报错后仍进入目标启动或类转换，只能确认阻塞事实，不能补写进程终态。
-    if (/Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw.slice(dependencyAt))) return 'unknown';
+    if (/Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw.slice(dependencyAt))) return 'failed';
   }
   if (/Found duplicate mods|Duplicate mods found|zip END header not found|ClassTweakerFormatException|NoClassDefFoundError:\s*com[./]llamalad7[./]mixinextras[./]MixinExtrasBootstrap|Exception in thread "main"[\s\S]*?NoSuchMethodError|mio\.Wrapper[^\n]*InvocationTargetException[\s\S]*?NoSuchMethodError/i.test(raw)) return 'failed';
   if (/Caught error loading resourcepacks, removing all selected resourcepacks/i.test(raw)
@@ -779,6 +832,11 @@ export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
   // 头（版本/环境/模组）和尾（崩溃结束/exit code）始终保留
   addRange(0, 199);
   addRange(total - 300, total - 1);
+  // 正常停服和最后一次进世界可能相距很远；保留成对事实，避免压缩后误判日志截断。
+  const lastJoin = lines.findLastIndex((line) => /logged in with entity id|加入了游戏|joined server/i.test(line));
+  if (lastJoin >= 0) addRange(Math.max(0, lastJoin - 2), lastJoin + 2);
+  const lastStop = lines.findLastIndex((line) => /Stopping!|All dimensions are saved|Stopping server/i.test(line));
+  if (lastStop >= 0) addRange(Math.max(0, lastStop - 12), Math.min(total - 1, lastStop + 12));
 
   const anchors = [];
   for (let i = 0; i < total; i += 1) {

@@ -4,6 +4,7 @@ import { extractEntities, buildSolution } from './solutions.js';
 import { arbitrateResults } from './arbitration.js';
 import { ENTITY_LABEL } from './entityLabels.js';
 import { splitLogLines } from './logLines.js';
+import { parseModList } from './solution/shared.js';
 
 const suffix = (id) => String(id || '').split('/').pop();
 const shaderDiagnostic = (lines, index) => {
@@ -15,22 +16,68 @@ const shaderDiagnostic = (lines, index) => {
   return out.join('\n');
 };
 const latestNode = (nodes, predicate) => (nodes || []).filter(predicate).reduce((last, node) => !last || node.lineNo > last.lineNo ? node : last, null);
+const frameworkOwner = (id) => !id || /^(?:minecraft|minecraft-client(?:-patched)?|forge|neoforge|fabric|fabricloader|fml|fmlloader|java|jdk|mio|theseus|modlauncher|bootstraplauncher|securejarhandler)$/i.test(id)
+  || /^(?:net\.)?(?:minecraftforge|neoforged|fabricmc)(?:\.|$)/i.test(id)
+  || /^(?:com\.modrinth\.theseus|mio)\./i.test(id);
+export const finalReportedCause = (chain, text) => {
+  if (!chain?.scene?.hasCrashReport || chain.scene.hasHsErr) return null;
+  const lines = splitLogLines(text);
+  const start = Math.max(0, chain.scene.crashHeaderLine || 0);
+  const end = chain.scene.crashEvidenceEndLine || Math.min(lines.length, start + 2000);
+  const candidates = [];
+  for (let i = start; i < end; i += 1) {
+    const raw = lines[i] || '';
+    if (/^-- System Details --/.test(raw)) break;
+    const match = raw.match(/(?:^|\s)((?:[\w$]+\.)*(?:[\w$]*(?:Exception|Error|Throwable)|Window\$WindowInitFailed)):\s*/);
+    if (match && !/^\s*at\s+/.test(raw)) candidates.push({ index: i, raw, exception: match[1].split('.').pop().toLowerCase() });
+  }
+  if (!candidates.length) return null;
+  const caused = candidates.filter((row) => /^\s*Caused by:/i.test(row.raw));
+  const selected = caused[caused.length - 1] || candidates.find((row) => !/^(?:ReportedException|LoaderException|EntrypointException)$/i.test(row.exception)) || candidates[0];
+  const raw = selected.raw.trim();
+  const kind = /Mixin|InvalidInjection|InvalidAccessor|Critical injection failure/i.test(raw) ? 'mixin'
+    : /UnsatisfiedLinkError|dlopen failed|Failed to load library/i.test(raw) ? 'native'
+      : /shader|pipeline|GLFW|OpenGL|Vulkan/i.test(raw) ? 'shader' : 'exception';
+  return { id: 'final-reported-cause', lineNo: selected.index + 1, raw, kind, stage: kind === 'mixin' ? 'mod-loading' : kind === 'shader' ? 'render' : 'runtime', severity: /OutOfMemoryError|FATAL/.test(raw) ? 'fatal' : 'error', role: 'primary', exception: selected.exception };
+};
 const realFrameOwner = (scope, allText = '') => {
   const text = String(scope || '');
   const modListText = `${text}\n${String(allText || '')}`;
+  const handlerOwner = text.match(/\.handler\$[0-9a-z]+\$([\w-]+)(?:\$[\w$]+)?\(/i)?.[1];
+  if (handlerOwner) return handlerOwner;
   const transformed = Array.from(text.matchAll(/TRANSFORMER\/([\w.-]+)@[\w.+-]+\//gi)).map((m) => m[1])
-    .find((id) => !/^(?:minecraft|forge|neoforge|fabric|fml|fmlloader|java|jdk)$/i.test(id));
+    .find((id) => !frameworkOwner(id));
   if (transformed) return transformed;
+  if (/Xaero'?s Minimap/i.test(text)) {
+    const row = String(allText || text).split(/\r?\n/).find((line) => /xaero/i.test(line) && /minimap/i.test(line) && /\|\s*([\w.-]+)\s*\|/i.test(line));
+    const owner = row?.match(/\|\s*([\w.-]+)\s*\|/i)?.[1];
+    if (owner) return owner;
+  }
   const jarOwner = (text.match(/~\[([\w.-]+)-[\w.+-]+\.jar:/i) || [])[1];
-  if (jarOwner) return jarOwner;
+  if (jarOwner && !frameworkOwner(jarOwner)) return jarOwner;
   const knotFrame = text.match(/knot\/\/([\w.$]+)\.[\w$<>]+\(/i)?.[1] || '';
   const segments = knotFrame.split('.');
   for (let i = 1; i < segments.length; i++) {
     const id = segments[i];
     if (/^(?:minecraft|forge|neoforge|fabric|fml|fmlloader|java|jdk|client|server|common|api|mod|util|utils|core)$/i.test(id)) continue;
+    if (frameworkOwner(id)) continue;
     if (new RegExp(`(?:Mod ID:\\s*|^\\s*-\\s*)${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'im').test(modListText)) return id;
   }
+  const plainFrame = text.match(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\.[\w$<>]+\(/im)?.[1] || '';
+  const listedOwner = parseModList(modListText).find((row) => row.id && new RegExp(`(?:^|\\.)${row.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.|$)`, 'i').test(plainFrame));
+  if (listedOwner?.id && !frameworkOwner(listedOwner.id)) return listedOwner.id;
   return '';
+};
+
+const canonicalMod = (id, text) => {
+  const value = String(id || '');
+  if (!value) return value;
+  const rows = parseModList(text);
+  const exact = rows.find((row) => String(row.id).toLowerCase() === value.toLowerCase());
+  if (exact) return exact.id;
+  const prefix = rows.filter((row) => value.toLowerCase().startsWith(`${String(row.id).toLowerCase()}-`))
+    .sort((a, b) => String(b.id).length - String(a.id).length)[0];
+  return prefix?.id || value;
 };
 
 // 最终现场只补充结构化事实；页面候选仍由 matcher 评分。
@@ -64,8 +111,8 @@ const FINAL_EXCEPTION_TYPES = {
   backendcreationexception: 'window_context_failed',
 };
 
-function applyFinalEvidence(entities, chain, text = '', state = {}) {
-  if (!chain?.rootCause || !['error', 'fatal'].includes(chain.rootCause.severity)) return entities;
+export function applyFinalEvidence(entities, chain, text = '', state = {}) {
+  const reportedRoot = finalReportedCause(chain, text);
   // 原始日志中的可恢复探测不能被压缩窗口或末尾认证警告覆盖。
   if (!state.launchState || state.launchState === 'unknown') {
     const probeAt = text.search(/Failed to launch driver probe/i);
@@ -76,10 +123,207 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
         driverBackendRaw: (text.match(/[^\r\n]*Backend library:\s*LWJGL version[^\r\n]*/i) || [''])[0].trim() };
     }
   }
-  const root = chain.rootCause;
-  const rootRaw = String(root.raw || '');
-  const ex = String(root.exception || '').toLowerCase();
+  const root = reportedRoot || chain.rootCause;
+  if (!reportedRoot && (!root || !['error', 'fatal'].includes(root.severity))
+      && !['launch_requirement', 'version_mismatch', 'api_mismatch', 'missing_class', 'native_lib', 'native_crash', 'asm_parse'].includes(entities.type)
+      && !(entities.depIssues || []).some((issue) => !issue.missing && issue.range)) return entities;
+  const rootRaw = String(root?.raw || '');
+  if (rootRaw && /LLibrary bug not putting particle/i.test(rootRaw) && !['native_crash', 'native_lib'].includes(entities.type)) {
+    entities = { ...entities, type: 'config_parse', warningOnly: false };
+  }
+  if (rootRaw && /Shader\s+"[^"]+"\s+failed to compile/i.test(rootRaw) && !['native_crash', 'native_lib'].includes(entities.type)) {
+    entities = { ...entities, type: 'shader', warningOnly: false };
+  }
+  const ex = String(root?.exception || '').toLowerCase();
   const finalFailure = state.outcome === 'crashed' || state.launchState === 'failed';
+  if (entities.type === 'launch_requirement') {
+    const lines = splitLogLines(text);
+    let index = lines.findLastIndex((line) => /The unmet requirement is:/i.test(line));
+    if (index < 0) index = lines.findLastIndex((line) => /Can'?t launch the game as a requirement isn'?t met/i.test(line));
+    const evidence = index >= 0 ? { id: 'launch-requirement', lineNo: index + 1, raw: lines[index], kind: 'error', stage: 'mod-loading', severity: 'fatal', role: 'primary', exception: '' } : root;
+    const next = { ...entities, finalEvidence: evidence, warningOnly: false };
+    for (const key of ['missingClass', 'missingClassError', 'missingCallerClass', 'missingCallerMod', 'deps', 'depIssues', 'dependencyIssues', 'remappableShadow', 'mixinException', 'mixinConfig', 'mixinName', 'modId', 'modName', 'finalAttributedMod']) delete next[key];
+    return next;
+  }
+  // 加载器已经点名的强制依赖版本冲突是启动阻塞原因；后面的缺类只是它的下游表现。
+  if (entities.type === 'missing_class' && (entities.depIssues || []).some((issue) => !issue.missing && issue.range)) {
+    const issue = entities.depIssues.find((row) => !row.missing && row.range);
+    const lines = splitLogLines(text);
+    let index = -1;
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (lines[i].includes(issue.id) && lines[i].includes(issue.modId) && lines[i].includes(issue.actual)) { index = i; break; }
+    }
+    const evidence = index >= 0 ? { id: 'dependency-version', lineNo: index + 1, raw: lines[index], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' } : root;
+    const next = { ...entities, type: 'version_mismatch', modId: issue.modId, modName: issue.modId,
+      depId: issue.id, depRange: issue.range, expected: issue.range, actual: issue.actual, current: issue.actual,
+      finalEvidence: evidence, suspectPage: undefined, warningOnly: false };
+    for (const key of ['missingClass', 'missingClassError', 'missingCallerClass', 'missingCallerMod']) delete next[key];
+    return next;
+  }
+  // GUI 工厂缺类是后续启动阻塞；早期 ASM module-info 警告不能替代它。
+  const guiFactory = text.match(/A critical error occurred instantiating the gui factory for mod\s+([\w.-]+)/i);
+  if (entities.type === 'asm_parse' && guiFactory) {
+    const guiOwner = guiFactory[1] || '';
+    const lines = splitLogLines(text);
+    const at = lines.findIndex((line) => /A critical error occurred instantiating the gui factory/i.test(line));
+    const missing = at >= 0 ? lines.slice(at + 1, at + 8).find((line) => /ClassNotFoundException:\s*([\w.$]+)/i.test(line)) : '';
+    return { ...entities, type: 'missing_class', modId: guiOwner, modName: guiOwner, guiFactoryMod: guiOwner, missingClass: missing?.match(/ClassNotFoundException:\s*([\w.$]+)/i)?.[1] || '',
+      finalEvidence: at >= 0 ? { id: 'gui-factory', lineNo: at + 1, raw: lines[at], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' } : root,
+      suspectPage: undefined, warningOnly: false };
+  }
+  const installedProvider = (className) => {
+    const provider = String(className || '').split('.')[0];
+    const rows = parseModList(text);
+    const matched = rows.find((row) => String(row.id).toLowerCase() === provider.toLowerCase()
+      || String(className).toLowerCase().includes(`.${String(row.id).toLowerCase()}.`));
+    return matched?.id && !frameworkOwner(matched.id) ? matched.id : provider && provider !== 'minecraft' && rows.some((row) => String(row.id).toLowerCase().startsWith(provider.toLowerCase())) ? provider : '';
+  };
+  if (entities.type === 'api_mismatch' || entities.type === 'missing_class') {
+    const provider = installedProvider(entities.missingClass);
+    const caller = entities.apiCaller || entities.missingCallerMod;
+    if (provider && (!caller || frameworkOwner(caller))) {
+      entities.apiDep = provider;
+      entities.apiCaller = provider;
+      entities.apiClass = entities.apiClass || entities.missingClass;
+      entities.modId = provider; entities.modName = provider;
+      entities.missingCallerMod = provider; entities.ownModIncomplete = true;
+      if (entities.type === 'missing_class') entities.type = 'api_mismatch';
+    }
+  }
+  if (entities.type === 'native_crash' && chain.scene?.hasHsErr && !entities.nativeCode) {
+    const header = String(text || '').match(/#\s*(SIGSEGV|SIGILL|SIGABRT|SIGBUS|EXCEPTION_ACCESS_VIOLATION)\b/i)?.[1] || '';
+    if (header) entities.nativeCode = header;
+  }
+  if (entities.type === 'native_lib' && /mcef-libraries/i.test(String(entities.lib || rootRaw))) {
+    entities.mcef = true; entities.libMod = entities.libMod || 'mcef';
+  }
+  if (reportedRoot) {
+    const registry = rootRaw.match(/Registry Object not present:\s*([\w.-]+:[\w/.-]+)/i)?.[1];
+    const initClass = rootRaw.match(/Could not initialize class\s+([\w.$/]+)/i)?.[1]?.replace(/\//g, '.');
+    const windowFailure = /Window\$WindowInitFailed|BackendCreationException/i.test(rootRaw);
+    const reportScope = splitLogLines(text).slice(Math.max(0, (chain.scene.crashHeaderLine || 0)), chain.scene.crashEvidenceEndLine || undefined).join('\n');
+    const preservedType = entities.type === 'keymapping_npe' && ex === 'nullpointerexception' ? entities.type
+      : entities.type === 'mixin_compat_java' && ex === 'illegalargumentexception' ? entities.type
+        : entities.type === 'ticking_entity' && ex === 'nullpointerexception' ? entities.type
+      : entities.type === 'gl_framebuffer' && /GL_FRAMEBUFFER_UNSUPPORTED/i.test(rootRaw) ? entities.type
+        : entities.type === 'gl_framebuffer_attachment' && /GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT/i.test(rootRaw) ? entities.type
+          : /requires an OpenGL\s+3\.3 core profile context/i.test(rootRaw) ? 'gl_context_missing'
+          : entities.type === 'gpu_oom' && /VK_ERROR_OUT_OF_DEVICE_MEMORY|GL_OUT_OF_MEMORY|GpuOutOfMemoryException/i.test(rootRaw) ? 'gpu_oom'
+            : entities.type === 'asm_parse' && ex === 'nullpointerexception' && /LaunchClassLoader\.findClass/.test(rootRaw) ? 'asm_parse'
+              : /Couldn'?t compile (?:vertex|fragment|compute)|Shader\s+"[^"]+"\s+failed to compile/i.test(rootRaw) ? 'shader'
+            : /Error executing task|Failed to process task/i.test(reportScope) && ex === 'nullpointerexception' ? 'runtime_task_npe'
+              : /Suspected Mods:\s*(?!NONE\b)[\w.-]+/i.test(reportScope) && entities.type === 'suspected_mod' ? entities.type
+                : /Shader\s+"[^"]+"\s+failed to compile/i.test(rootRaw) ? 'shader' : '';
+    const targetType = preservedType || (registry ? 'registry_object_missing'
+      : initClass ? 'class_init'
+        : root.kind === 'mixin' ? 'mixin'
+          : root.kind === 'native' ? 'native_lib'
+            : windowFailure ? 'window_context_failed'
+              : FINAL_EXCEPTION_TYPES[ex]);
+    if (targetType) {
+      const changedType = targetType !== entities.type;
+      const next = { ...entities, type: targetType, finalEvidence: root, suspectPage: changedType ? undefined : entities.suspectPage, warningOnly: false };
+      if (changedType) for (const key of ['configError', 'configPath', 'configFile', 'configMod', 'configType', 'configKind', 'targetClass']) delete next[key];
+      if (registry) {
+        next.registryId = registry; next.regObject = registry; next.regInGame = false;
+        next.regMod = registry.split(':')[0]; next.suspectPage = 'npe-registry-object-missing';
+        const owner = realFrameOwner(splitLogLines(text).slice(root.lineNo - 1, root.lineNo + 120).join('\n'), text);
+        const frameNamespace = splitLogLines(text).slice(root.lineNo - 1, root.lineNo + 120).join('\n').match(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\./im)?.[1]?.split('.')[0];
+        const registryOwner = frameNamespace?.toLowerCase() === next.regMod.toLowerCase() ? next.regMod : '';
+        if (owner || registryOwner) {
+          next.modId = owner || registryOwner; next.modName = next.modId; next.finalAttributedMod = next.modId;
+        }
+      }
+      if (targetType === 'gl_context_missing') { next.glError = ''; next.glFatalRaw = ''; next.glContextRaw = ''; }
+      if (targetType === 'shader' && /Couldn'?t compile|failed to compile/i.test(rootRaw)) {
+        next.shaderCompile = rootRaw.replace(/^.*?(?:java\.lang\.IOException:\s*)/i, '');
+        next.shaderError = shaderDiagnostic(splitLogLines(text), root.lineNo - 1);
+        const shaderId = rootRaw.match(/Shader\s+"([\w.-]+:[\w/.-]+)"/i)?.[1];
+        if (shaderId) { next.shaderId = shaderId; next.shaderMod = shaderId.split(':')[0]; }
+      }
+      if (targetType === 'runtime_npe') next.npe = rootRaw;
+      if (initClass) { next.initializedClass = initClass; delete next.missingClass; }
+      if (windowFailure) {
+        next.suspectPage = 'opengl-glfw';
+        next.windowContextMessage = rootRaw.replace(/^.*?Window\$WindowInitFailed:\s*/i, '').slice(0, 220);
+      }
+      if (root.kind === 'mixin') {
+        if (/STATIC modifier of @Shadow field/i.test(rootRaw)) {
+          next.shadowStaticMismatch = true;
+          next.shadowKind = 'field';
+          next.accessorField = rootRaw.match(/@Shadow field\s+([\w$]+)/i)?.[1] || '';
+        }
+        const config = rootRaw.match(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i)
+          || text.match(/Mixin\s+\[([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i);
+        if (config) {
+          next.mixinConfig = config[1]; next.mixinName = config[2]; next.modId = config[3]; next.modName = config[3];
+          next.finalAttributedMod = config[3]; next.mixinException = next.mixinException || root.exception; delete next.finalAttributedFrame;
+        }
+      }
+      if (targetType === 'native_lib') {
+        if (/mcef-libraries/i.test(rootRaw)) { next.mcef = true; next.libMod = next.libMod || 'mcef'; }
+        const scope = splitLogLines(text).slice(Math.max(0, root.lineNo - 1), root.lineNo + 120).join('\n');
+        const owner = realFrameOwner(scope, text);
+        if (owner) { next.modId = owner; next.modName = owner; next.finalAttributedMod = owner; }
+        else { delete next.modId; delete next.modName; delete next.finalAttributedMod; }
+      }
+      if (targetType === 'runtime_npe') {
+        const owner = realFrameOwner(splitLogLines(text).slice(Math.max(0, root.lineNo - 1), root.lineNo + 120).join('\n'), text) || entities.finalAttributedMod;
+        if (owner) {
+          next.modId = owner; next.modName = owner; next.finalAttributedMod = owner;
+          next.runtimeMod = owner; next.runtimeModName = owner; next.runtimeModConfirmed = true;
+        }
+      }
+      if (frameworkOwner(next.finalAttributedMod)) {
+        delete next.finalAttributedMod;
+        if (frameworkOwner(next.modId)) { delete next.modId; delete next.modName; }
+      }
+      if (frameworkOwner(next.runtimeMod) || frameworkOwner(next.runtimeModConfirmed && next.runtimeMod)) {
+        delete next.runtimeMod; delete next.runtimeModName; next.runtimeModConfirmed = false;
+      }
+      if (targetType !== 'class_version') return next;
+    }
+  }
+  if (reportedRoot && entities.finalAttributedMod && frameworkOwner(entities.finalAttributedMod)) {
+    entities = { ...entities };
+    delete entities.finalAttributedMod;
+    if (frameworkOwner(entities.modId)) { delete entities.modId; delete entities.modName; }
+  }
+  if (/BackendCreationException:\s*Device missing capabilities/i.test(rootRaw)
+      || (entities.windowContextRaw && /Device missing capabilities/i.test(entities.windowContextRaw))) {
+    const miss = text.match(/(?:missing|missing capabilities):\s*\[([^\]]+)\]/i);
+    return { ...entities, type: 'vulkan_missing', missing: miss?.[1]?.replace(/\s+/g, ' ').trim() || entities.missing,
+      backend: root.exceptionMessage || entities.backend, finalEvidence: root, suspectPage: undefined };
+  }
+  if (finalFailure && chain.scene?.hasCrashReport && ['oom', 'native_oom'].includes(entities.type)
+      && /---- Minecraft Crash Report ----[\s\S]{0,5000}?OutOfMemoryError/i.test(text)) {
+    return { ...entities, warningOnly: false };
+  }
+  if (chain.scene?.hasHsErr && /aux_index does not match even or odd indices/i.test(text)) {
+    const aux = latestNode(chain.nodes, (n) => /aux_index does not match even or odd indices/i.test(n.raw || ''));
+    return { ...entities, type: 'jvm_broken', finalEvidence: aux || root, suspectPage: undefined, warningOnly: false };
+  }
+  if (chain.scene?.hasHsErr && /There is insufficient memory for the Java Runtime Environment|Native memory allocation \((?:mmap|malloc)\) failed/i.test(text)) {
+    return { ...entities, type: 'native_oom', finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (chain.scene?.hasHsErr) {
+    return { ...entities, type: 'native_crash', finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (finalFailure && chain.scene?.hasCrashReport) {
+    if (/GpuDeviceLossException:\s*VK_ERROR_DEVICE_LOST/i.test(rootRaw)) {
+      return { ...entities, type: 'gpu_device_loss', finalEvidence: root, suspectPage: 'gpudevicelossexception', warningOnly: false };
+    }
+    if (/Registry Object not present:/i.test(rootRaw) && entities.type === 'mixin') {
+      return { ...entities, type: 'registry_object_missing', finalEvidence: root, suspectPage: 'npe-registry-object-missing', warningOnly: false };
+    }
+    if (/Shader\s+"[^"]+"\s+failed to compile/i.test(rootRaw)) {
+      return { ...entities, type: 'shader', finalEvidence: root, suspectPage: undefined, warningOnly: false };
+    }
+    if (root.kind !== 'mixin' && !/Server brand:/i.test(rootRaw) && ['auth_warning', 'auth_401', 'net_timeout', 'model_parse', 'config_parse', 'resource_pack_metadata', 'recipe_parse', 'mixin', 'mixin_early_load'].includes(entities.type)
+        && FINAL_EXCEPTION_TYPES[ex]) {
+      return { ...entities, type: FINAL_EXCEPTION_TYPES[ex], finalEvidence: root, suspectPage: undefined, warningOnly: false };
+    }
+  }
   if (finalFailure && /(?:EntrypointException|Could not execute entrypoint stage)[\s\S]*?provided by '([\w.-]+)'/i.test(text.slice(-6000))
       && /Caused by:\s*java\.lang\.Throwable:/i.test(text.slice(-6000))) {
     const lines = splitLogLines(text);
@@ -311,6 +555,7 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
     return { ...entities, type: 'jvm_broken', finalEvidence: root };
   }
   const next = { ...entities, type: FINAL_EXCEPTION_TYPES[ex] || (finalNative ? 'native_lib' : finalMixin ? 'mixin' : entities.type), finalEvidence: root };
+  if (!['mixin', 'mixin_compat_java'].includes(next.type)) delete next.targetClass;
   if (finalMixin) {
     delete next.suspectPage;
     for (const key of ['missingClass', 'missingClassError', 'deps', 'depIssues', 'dependencyIssues']) delete next[key];
@@ -353,6 +598,7 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
   }
   if (ex === 'unsatisfiedlinkerror') {
     const rootLine = splitLogLines(text)[Math.max(0, root.lineNo - 1)] || String(root.raw || '');
+    if (/mcef-libraries/i.test(rootLine)) { next.mcef = true; next.libMod = next.libMod || 'mcef'; }
     const noLibrary = rootLine.match(/\bno\s+([\w.$-]+)\s+in\s+(?:java\.library\.path|system library path)/i);
     if (noLibrary) next.libName = noLibrary[1];
     const dynamicLibrary = rootLine.match(/Failed to (?:dynamically )?load library:\s*([\w.$/-]+)/i);
@@ -401,6 +647,7 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
     next.missingClass = String(root.raw || '').match(/(?:NoClassDefFoundError|ClassNotFoundException):?\s+([\w.$/]+)/)?.[1]?.replace(/\//g, '.') || next.missingClass;
     next.missingClassError = root.exception;
     for (const key of ['deps', 'depIssues', 'dependencyIssues', 'depMismatch', 'missingMod', 'depId', 'depRange', 'depActual', 'target', 'expected', 'actual', 'modId']) delete next[key];
+    if (entities.finalOwnClassMod) { next.modId = entities.finalOwnClassMod; next.modName = entities.finalOwnClassMod; }
   }
   if (['linkage', 'runtime_npe', 'class_cast', 'illegal_access'].includes(next.type)) {
     const lines = splitLogLines(text);
@@ -423,7 +670,8 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
       try { return decodeURIComponent(m[1]).split(/[\\/]/).pop(); } catch { return m[1].split(/[\\/]/).pop(); }
     }).find((name) => !/^(?:minecraft|forge|neoforge|fabric-loader|fabric-api|launchwrapper|mio|java|jdk|modlauncher|bootstraplauncher)/i.test(name));
     if (jar) {
-      next.modId = jar.replace(/\.jar$/i, '').replace(/[-_](?:fabric|forge|neoforge|mc)\b.*$/i, '');
+      const canonicalOwner = realFrameOwner(scope, text) || entities.finalAttributedMod;
+      next.modId = canonicalOwner || jar.replace(/\.jar$/i, '').replace(/[-_](?:fabric|forge|neoforge|mc)\b.*$/i, '');
       next.modName = next.modId;
       next.finalAttributedMod = next.modId;
       if (entities.type === 'mixin') delete next.mixinClass;
@@ -435,10 +683,130 @@ function applyFinalEvidence(entities, chain, text = '', state = {}) {
 // 只用抽取层结构化事实回选证据节点，不读取页面候选或评分。
 export function alignRootCause(chain, entities, text) {
   const nodes = chain?.nodes || [];
-  if (!nodes.length) return chain?.rootCause || null;
-  // 最终 Mixin 记录已由抽取层原子更新；实体专用回选不能跨最终报告找回早期配置。
-  if (entities.type === 'mixin' && entities.finalEvidence && chain.scene?.hasCrashReport
-    && entities.finalEvidence.lineNo > chain.scene.crashHeaderLine) return entities.finalEvidence;
+  if (!nodes.length && !['mixin', 'launch_requirement', 'missing_dep', 'dep_version_mismatch', 'version_mismatch', 'env_version_mismatch', 'config_parse', 'linkage', 'access_disk'].includes(entities.type)) return chain?.rootCause || null;
+  if (entities.type === 'config_parse' && entities.configError) {
+    const lines = splitLogLines(text);
+    const detail = String(entities.configError).trim().slice(0, 120);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (detail && lines[i].includes(detail)) return { id: 'config-evidence', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: (lines[i].match(/[\w.]*Json(?:Parse|Syntax)Exception|MalformedJsonException/) || [''])[0] };
+    }
+  }
+  if (entities.type === 'linkage') {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/NoSuchMethodError:|AbstractMethodError:/.test(lines[i])) return { id: 'linkage-evidence', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'runtime', severity: 'error', role: 'primary', exception: (lines[i].match(/NoSuchMethodError|AbstractMethodError/) || [''])[0] };
+    }
+  }
+  if (entities.type === 'gpu_oom') {
+    const oom = latestNode(nodes, (n) => /VK_ERROR_OUT_OF_DEVICE_MEMORY[^\n]*Failed to create (?:image|buffer)|GL_OUT_OF_MEMORY[^\n]*Failed to allocate|GpuOutOfMemoryException/i.test(n.raw || ''));
+    if (oom) return oom;
+  }
+  if (entities.type === 'asm_parse') {
+    const asm = latestNode(nodes, (n) => /Unable to read a class file correctly|ClassFormatException|ASM.*(?:parse|read)/i.test(n.raw || ''));
+    if (asm) return asm;
+  }
+  if (entities.type === 'shader' && entities.shaderCompile) {
+    const compile = latestNode(nodes, (n) => String(n.raw || '').includes(String(entities.shaderCompile).slice(0, 120)));
+    if (compile) return compile;
+  }
+  if (entities.type === 'access_disk' && entities.externalCommandFailed) {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if ((!entities.externalProgram || lines[i].includes(entities.externalProgram)) && /Cannot run program\s+"[^"]+"[^\n]*error=\d+/.test(lines[i])) return { id: 'external-command', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'runtime', severity: 'error', role: 'primary', exception: 'IOException' };
+    }
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/Cannot run program\s+"[^"]+"[^\n]*error=\d+/.test(lines[i])) return { id: 'external-command', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'runtime', severity: 'error', role: 'primary', exception: 'IOException' };
+    }
+  }
+  // 最终 Mixin 记录已由抽取层原子更新；实体专用回选不能跨最终报告或后续配置警告找回早期记录。
+  if (entities.type === 'mixin' && entities.finalEvidence && !/Server brand:/i.test(entities.finalEvidence.raw || '')
+    && (!chain.scene?.hasCrashReport || entities.finalEvidence.lineNo > chain.scene.crashHeaderLine)) return entities.finalEvidence;
+  if (entities.type === 'launch_requirement') {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(lines[i])) return { id: 'launch-requirement', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'fatal', role: 'primary', exception: '' };
+    }
+  }
+  if (['missing_dep', 'dep_version_mismatch', 'version_mismatch', 'env_version_mismatch'].includes(entities.type)) {
+    const lines = splitLogLines(text);
+    const issues = entities.depIssues || entities.missingDepRows || [];
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (!/(?:Mod ID:|Requested by:|Expected range:|requires|需要|安装)/i.test(lines[i])) continue;
+      if (issues.length && !issues.some((issue) => lines[i].includes(issue.id) && lines[i].includes(issue.modId))) continue;
+      if (!issues.length && !/(?:Mod ID:.*Requested by:|requires\s|需要.*版本|没有安装|未安装)/i.test(lines[i])) continue;
+      return { id: 'dependency-evidence', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+    }
+  }
+  if (entities.type === 'access_transformer_missing') {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/Access transformer file[^\n]*does not exist/i.test(lines[i])) return { id: 'access-transformer', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+    }
+  }
+  if (entities.type === 'mixin') {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/Mixin apply failed|Critical injection failure|failed injection check|InvalidMixinException|InvalidInjectionException|InjectionError/i.test(lines[i])) {
+        return { id: 'mixin-apply', lineNo: i + 1, raw: lines[i], kind: 'mixin', stage: 'mod-loading', severity: 'error', role: 'primary', exception: (lines[i].match(/[\w.]*MixinApplyError|[\w.]*InjectionError/) || [])[0] || '' };
+      }
+    }
+  }
+  if (entities.type === 'native_oom') {
+    const nativeOom = latestNode(nodes, (n) => /There is insufficient memory for the Java Runtime Environment|Native memory allocation \((?:mmap|malloc)\) failed|Out of Memory Error \((?:os_|native_|stack_)[\w.]+\.cpp:\d+\)|OutOfMemoryError/i.test(n.raw || ''));
+    if (nativeOom) return nativeOom;
+  }
+  if (entities.type === 'native_crash' && chain.scene?.hasHsErr) {
+    const lines = splitLogLines(text);
+    const problematic = lines.findIndex((line) => /^\s*#\s*Problematic frame:/i.test(line));
+    if (problematic >= 0) {
+      for (let i = problematic + 1; i < Math.min(lines.length, problematic + 5); i += 1) {
+        if (/^\s*#\s*$/.test(lines[i])) break;
+        if (/thread \d+ also had an error/i.test(lines[i])) break;
+        if (/^\s*#?\s*[jJ]\s+[\w.$/<>]+\.[\w$<>]+\(/i.test(lines[i])) return { id: 'problematic-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'native', severity: 'fatal', role: 'primary', exception: '' };
+        const moduleFrame = lines[i].match(/^\s*#?\s*[CJVv]\s+\[([^\]]+)\]/);
+        if (moduleFrame) return { id: 'problematic-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'native', severity: 'fatal', role: 'primary', exception: '' };
+        const addressFrame = lines[i].match(/^\s*#?\s*C\s+(0x[\da-f]+)\s*$/i);
+        if (addressFrame) return { id: 'problematic-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'native', severity: 'fatal', role: 'primary', exception: '' };
+      }
+      // “V [thread ... also had an error]”属于其它线程；没有可用主帧时只保留信号行。
+      {
+        for (let i = problematic; i >= Math.max(0, problematic - 15); i -= 1) {
+          if (/^\s*#\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS|EXCEPTION_ACCESS_VIOLATION)\b.*\b(?:pc|tid)=/i.test(lines[i])) return { id: 'fatal-signal', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'native', severity: 'fatal', role: 'primary', exception: '' };
+        }
+        return null;
+      }
+    }
+    const javaFrames = lines.findIndex((line, i) => i > (chain.scene?.crashHeaderLine || 0) && /^\s*#?\s*Java frames:/i.test(line));
+    if (javaFrames >= 0) {
+      for (let i = javaFrames + 1; i < Math.min(lines.length, javaFrames + 80); i += 1) {
+        if (/Thread .* also had an error/i.test(lines[i])) break;
+        if (/^\s*#?\s*[jJ]\s+[\w.$/<>]+\.[\w$<>]+\(/i.test(lines[i])) return { id: 'java-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'native', severity: 'fatal', role: 'primary', exception: '' };
+      }
+    }
+    const javaFrame = latestNode(nodes, (n) => /^\s*#?\s*[jJvV]\s+[\w.$/<>]+\.[\w$<>]+\([^\n]*\)/i.test(n.raw || ''));
+    if (javaFrame) return javaFrame;
+    const frame = latestNode(nodes, (n) => /^\s*#?\s*[CJVv]\s+\[[^\]]+\+\d+\]|^\s*#?\s*[CJVv]\s+0x[\da-f]+/i.test(n.raw || ''));
+    if (frame) return frame;
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/^\s*#?\s*[jJvV]\s+[\w.$/<>]+\.[\w$<>]+\([^\n]*\)/i.test(lines[i])) return { id: 'native-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'runtime', severity: 'fatal', role: 'primary', exception: '' };
+    }
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/^\s*#?\s*[CJVv]\s+\[[^\]]+\+\d+\]/i.test(lines[i])) return { id: 'native-frame', lineNo: i + 1, raw: lines[i], kind: 'native-crash', stage: 'runtime', severity: 'fatal', role: 'primary', exception: '' };
+    }
+  }
+  if (entities.type === 'jvm_broken') {
+    const aux = latestNode(nodes, (n) => /aux_index does not match even or odd indices/i.test(n.raw || ''));
+    if (aux) return aux;
+  }
+  if (entities.type === 'api_mismatch') {
+    const missing = latestNode(nodes, (n) => /NoClassDefFoundError:\s*net\.minecraftforge\.fml\.config\.IConfigSpec|ClassNotFoundException:\s*net\.minecraftforge\.fml\.config\.IConfigSpec/i.test(n.raw || ''));
+    if (missing) return missing;
+  }
+  if (['core_jar_missing', 'forge_patch_missing'].includes(entities.type)) {
+    const required = nodes.find((n) => /Failed to find required file|Class path entries reference missing files/i.test(n.raw || ''))
+      || latestNode(nodes, (n) => /installation is corrupted|Failed to find system mod:\s*minecraft/i.test(n.raw || ''));
+    if (required) return required;
+  }
   if (entities.type === 'log_truncated') {
     const lines = splitLogLines(text);
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
@@ -446,8 +814,19 @@ export function alignRootCause(chain, entities, text) {
     return { id: 'final-observed', lineNo, raw: lines[lineNo - 1] || '', kind: 'evidence', stage: 'unknown', severity: 'info', role: 'evidence', exception: '' };
   }
   if (entities.type === 'process_exit') {
+    if (entities.cleanShutdown) {
+      const lines = splitLogLines(text);
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        if (/Stopping!/i.test(lines[i])) return { id: 'clean-shutdown', lineNo: i + 1, raw: lines[i], kind: 'evidence', stage: 'runtime', severity: 'info', role: 'evidence', exception: '' };
+      }
+    }
     const exitNode = latestNode(nodes, (n) => n.kind === 'exit' || /(?:Process exited with status|Java Exit code|游戏进程结束|OpenJDK exited with code)/i.test(n.raw || ''));
     if (exitNode) return exitNode;
+  }
+  if (entities.type === 'oom') {
+    const oom = nodes.find((n) => n.lineNo > (chain.scene?.crashHeaderLine || 0) && /OutOfMemoryError/i.test(n.raw || ''))
+      || latestNode(nodes, (n) => /OutOfMemoryError/i.test(n.raw || ''));
+    if (oom) return oom;
   }
   if (entities.type === 'loader_restart') {
     const lines = splitLogLines(text);
@@ -531,7 +910,16 @@ export function alignRootCause(chain, entities, text) {
     }
   }
   if (entities.type === 'zip_corrupt') {
+    const names = (entities.files || []).map((f) => String(f).split(/[\\/]/).pop());
+    const fatalFile = latestNode(nodes, (n) => names.some((name) => String(n.raw || '').includes(name))
+      && /is not a jar file|Failed to read[^\n]*as a zip file/i.test(n.raw || ''));
+    if (fatalFile) return fatalFile;
     const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (names.some((name) => lines[i].includes(name)) && /is not a jar file|Failed to read[^\n]*as a zip file/i.test(lines[i])) {
+        return { id: 'zip-corrupt', lineNo: i + 1, raw: lines[i], kind: 'mod-loading', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+      }
+    }
     for (let i = lines.length - 1; i >= 0; i -= 1) {
       if (/ZipException|zip file is empty|Invalid or corrupt jarfile|Suppressed ZIP exception/i.test(lines[i])) {
         return { id: 'zip-corrupt', lineNo: i + 1, raw: lines[i], kind: 'exception', stage: 'runtime', severity: 'error', role: 'primary', exception: (lines[i].match(/([\w.]*ZipException)/) || [])[1] || '' };
@@ -546,6 +934,13 @@ export function alignRootCause(chain, entities, text) {
         && (!dep.actual || raw.includes(dep.actual)) && (!dep.range || raw.includes(dep.range) || /requires|->|mandatory dependencies/i.test(raw));
     });
     if (depNode) return depNode;
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (dep.modId && lines[i].includes(dep.modId) && (!dep.id || lines[i].includes(dep.id))
+        && (!dep.range || lines[i].includes(dep.range)) && /requires|->|mandatory dependencies/i.test(lines[i])) {
+        return { id: 'dependency-version', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+      }
+    }
   }
   if (entities.type === 'required_shaders' && entities.shaderResourceMissing) {
     const resourceNode = latestNode(nodes, (n) => String(n.raw || '').includes(entities.shaderResourceMissing));
@@ -602,6 +997,15 @@ export function alignRootCause(chain, entities, text) {
       }
     }
   }
+  if (entities.type === 'zip_corrupt' && entities.files?.length) {
+    const names = entities.files.map((f) => String(f).split(/[\\/]/).pop());
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (names.some((name) => lines[i].includes(name)) && /is not a jar file|Failed to read[^\n]*as a zip file/i.test(lines[i])) {
+        return { id: 'zip-corrupt', lineNo: i + 1, raw: lines[i], kind: 'mod-loading', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+      }
+    }
+  }
   const cue = cues[entities.type];
   const finalEvidence = entities.finalEvidence && entities.type !== 'model_parse' ? entities.finalEvidence : null;
   // 最终报告/hs_err 已锁定的证据不能被报告外的早期异常或后置诊断重放覆盖。
@@ -649,6 +1053,14 @@ export function analyzeLog(model, text, entries) {
   const extracted = extractEntities(prepared);
   // 已进入世界/主界面不等于没有独立故障：保留后续认证、数据解析、缺类、Mixin 等 warning 方案。
   const reconciled = applyFinalEvidence(extracted, { ...classification.evidenceChain, nodes: classification.evidenceNodes }, String(text == null ? '' : text), { outcome, launchState });
+  for (const key of ['modId', 'finalAttributedMod', 'runtimeMod', 'keyModId', 'libMod', 'nativeCallerMod', 'regMod']) {
+    if (reconciled[key]) reconciled[key] = canonicalMod(reconciled[key], text);
+  }
+  for (const key of ['modName', 'runtimeModName', 'keyModName', 'nativeCallerName']) {
+    const id = reconciled[key === 'modName' ? 'modId' : key === 'runtimeModName' ? 'runtimeMod' : key === 'keyModName' ? 'keyModId' : 'nativeCallerMod'];
+    const row = id && parseModList(text).find((item) => item.id === id && item.name && item.name !== item.id);
+    if (row) reconciled[key] = row.name;
+  }
   const entities = {
     ...reconciled,
     secondaryIssues: classification.evidenceChain?.secondaryIssues || [],
@@ -656,6 +1068,26 @@ export function analyzeLog(model, text, entries) {
       || (launchState === 'normal' && Boolean(reconciled.type || reconciled.suspectPage)),
   };
   let root = alignRootCause({ ...classification.evidenceChain, nodes: classification.evidenceNodes }, reconciled, String(text == null ? '' : text));
+  if (reconciled.type === 'config_parse' && root && /LLibrary bug not putting particle/i.test(root.raw || '')) {
+    const before = splitLogLines(text).slice(0, Math.max(0, root.lineNo - 1)).join('\n');
+    const resource = Array.from(before.matchAll(/Failed to load model\s+([\w.-]+:models\/[^\s]+)/gi)).pop()?.[1];
+    if (resource) { reconciled.modelResource = resource; entities.modelResource = resource; }
+  }
+  if (reconciled.type === 'shader' && root) {
+    const lines = splitLogLines(text);
+    const shaderLine = lines.slice(Math.max(0, root.lineNo - 6), root.lineNo - 1).reverse()
+      .find((line) => /Shader\s+"[\w.-]+:[\w/.-]+"\s+failed to compile/i.test(line));
+    const shaderId = String(root.raw || '').match(/Shader\s+"([\w.-]+:[\w/.-]+)"/i)?.[1]
+      || shaderLine?.match(/Shader\s+"([\w.-]+:[\w/.-]+)"/i)?.[1];
+    if (shaderId) { reconciled.shaderId = shaderId; reconciled.shaderMod = shaderId.split(':')[0]; entities.shaderId = shaderId; entities.shaderMod = shaderId.split(':')[0]; }
+    if (/Couldn'?t compile|failed to compile/i.test(root.raw || '')) {
+      reconciled.shaderError = shaderDiagnostic(lines, root.lineNo - 1); entities.shaderError = reconciled.shaderError;
+    }
+  }
+  if (reconciled.externalCommandFailed && root) {
+    const command = String(root.raw || '').match(/Cannot run program\s+"([^"]+)"/i)?.[1];
+    if (command) { reconciled.externalProgram = command; entities.externalProgram = command; }
+  }
   // 正常 JVM 参数、GL 常量与 INFO 只能作为上下文；unknown 不能拿它们当根因。
   if (outcome === 'unknown' && launchState === 'unknown' && root
     && !['error', 'fatal'].includes(root.severity)
@@ -665,6 +1097,33 @@ export function analyzeLog(model, text, entries) {
   if (root && root !== reconciled.finalEvidence) {
     reconciled.finalEvidence = root;
     entities.finalEvidence = root;
+  }
+  if (root?.id === 'fatal-signal') { reconciled.nativeFrameMissing = true; entities.nativeFrameMissing = true; }
+  if (reconciled.type === 'config_parse' && root) {
+    reconciled.configError = root.raw; entities.configError = root.raw;
+    if (/there is no corresponding data file/i.test(root.raw || '')) {
+      const scope = splitLogLines(text).slice(Math.max(0, root.lineNo - 120), root.lineNo + 40).join('\n');
+      const owner = scope.match(/\b(tacz)[\w.$/:-]*/i)?.[1] || scope.match(/(?:at\s+(?:TRANSFORMER\/([\w.-]+)@[^/]+\/|knot\/\/)?)([\w.$]+)\./)?.[1];
+      if (owner) { reconciled.configMod = owner; entities.configMod = owner; }
+      if (/LLibrary bug not putting particle/i.test(root.raw || '')) {
+        const before = splitLogLines(text).slice(0, Math.max(0, root.lineNo - 1)).join('\n');
+        const resource = Array.from(before.matchAll(/Failed to load model\s+([\w.-]+:models\/[^\s]+)/gi)).pop()?.[1];
+        if (resource) { reconciled.modelResource = resource; entities.modelResource = resource; }
+      }
+    }
+  }
+  if (classification.evidenceChain?.scene?.hasHsErr && (/^\s*#?\s*[jJ]\s+/i.test(root?.raw || '') || root?.exception === 'ClassCastException')) {
+    const owner = String(root.raw).match(/\s([\w.-]+)@[^\s]+/i)?.[1]
+      || String(root.raw).match(/TRANSFORMER\/([\w.-]+)@/i)?.[1] || '';
+    if (owner && !frameworkOwner(owner)) {
+      reconciled.modId = owner; reconciled.modName = owner; reconciled.finalAttributedMod = owner;
+      entities.modId = owner; entities.modName = owner; entities.finalAttributedMod = owner;
+      if (/^\s*#?\s*[jJ]\s+[\w.$/<>]+\.[\w$<>]+(?:\(|(?:\+\d|\s))/i.test(root?.raw || '')) {
+        reconciled.nativeModule = String(root.raw).replace(/^\s*#?\s*[jJ]\s+/, '').split('(')[0];
+        reconciled.nativeFrame = reconciled.nativeModule;
+        entities.nativeModule = reconciled.nativeModule; entities.nativeFrame = reconciled.nativeFrame;
+      }
+    }
   }
   if (root?.exception === 'ClassCastException' && /AppClassLoader|URLClassLoader/.test(String(root.raw || ''))) {
     reconciled.classLoaderCast = true;
@@ -685,6 +1144,8 @@ export function analyzeLog(model, text, entries) {
     && !entities.type && !entities.suspectPage;
   const top = incompleteInstall || noFailureEvidence ? null : arbitratedTop;
   if (top && outcome === 'unknown' && top.severity === 'crash') top.severity = 'blocking';
+  if (top && outcome === 'crashed' && entities.finalEvidence && ['error', 'fatal'].includes(entities.finalEvidence.severity)
+      && ['warning', 'degraded'].includes(top.severity)) top.severity = 'crash';
   if (top && outcome === 'crashed' && top.id.endsWith('shader-compile-failed') && top.severity === 'degraded') top.severity = 'blocking';
   const shown = (launchState === 'normal' && !entities.warningOnly) || incompleteInstall;
   const pageSource = shown ? (incompleteInstall ? 'incomplete-install' : 'normal-card')

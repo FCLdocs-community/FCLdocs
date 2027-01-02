@@ -5,7 +5,11 @@ fingerprint:
   - "caused by: java.lang.illegalstateexception: could not find .forge_patched_minecraft in classloader securemoduleclassloader[secure-bootstrap]@#"
   - "caused by: java.lang.illegalstateexception: module named org.objectweb.asm was already on the jvms module path"
   - "Caused by: java.lang.IllegalStateException: Could not find .forge_patched_minecraft in classloader SecureModuleClassLoader[SECURE-BOOTSTRAP]"
+  - "Failed to find required file"
+  - "Your NeoForge installation is corrupted"
 aliases:
+  - "Your NeoForge installation is corrupted"
+  - "Failed to find required file"
   - "exception in thread \"main\" java.lang.illegalstateexception: failed to find system mod: minecraft"
   - "caused by: java.lang.illegalstateexception: module named org.objectweb.asm.commons was already on the jvms module path"
   - "Caused by: java.lang.IllegalStateException: Module named org.objectweb.asm was already on the JVM's module path loaded from ... but class-path contains it at ..."

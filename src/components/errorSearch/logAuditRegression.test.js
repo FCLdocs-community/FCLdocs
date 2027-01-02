@@ -1,0 +1,659 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { readBundle } from '../../../scripts/model-experiments/lib/common.mjs';
+import { condenseLog, detectLaunchState, detectOutcome } from './matcher.js';
+import { alignRootCause, analyzeLog, applyFinalEvidence } from './searchPipeline.js';
+import { ENTITY_LABEL } from './entityLabels.js';
+import { extractEntities } from './solution/extractor.js';
+import { buildSolution } from './solution/templates.js';
+import { modIdFromClass } from './solution/shared.js';
+
+const entries = [
+  { id: '/error/forge-install-corrupted', title: '安装损坏', url: '/forge', severity: 'blocking', fingerprints: ['Failed to find required file', 'installation is corrupted'], aliases: [], keywords: [], exceptionClasses: [] },
+  { id: '/error/launcher-game-not-found', title: '找不到游戏', url: '/game', severity: 'blocking', fingerprints: ['Failed to find required file'], aliases: [], keywords: [], exceptionClasses: [] },
+  { id: '/error/vulkan-missing-feature', title: 'Vulkan 缺特性', url: '/vulkan', severity: 'blocking', fingerprints: ['Device missing capabilities'], aliases: [], keywords: [], exceptionClasses: [] },
+];
+const model = { dim: 1, ngram: [3], classes: [], labels: [] };
+const tempDirs = [];
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('日志审计第 1 批回归', () => {
+  it('hs_err 原生内存 OOM 优先于早期 SQLite/资源错误，且不是正常启动', () => {
+    const log = [
+      '[Render thread/ERROR]: SQLiteException: database disk image is malformed',
+      '[Render thread/INFO]: Sound engine started',
+      '# There is insufficient memory for the Java Runtime Environment to continue.',
+      '# Native memory allocation (mmap) failed to map 3372220416 bytes for G1 virtual space',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('crashed');
+    expect(c.launchState).toBe('failed');
+    expect(c.entities.type).toBe('native_oom');
+    expect(c.entities.warningOnly).toBe(false);
+    expect(c.rootCause.raw).toContain('Native memory allocation');
+  });
+
+  it('hs_err 访问违例不能被后续进世界标记恢复成正常', () => {
+    const log = [
+      '[Server thread/INFO]: logged in with entity id 1',
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# EXCEPTION_ACCESS_VIOLATION (0xc0000005)',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    expect(detectOutcome(log)).toBe('crashed');
+    expect(detectLaunchState(log)).toBe('failed');
+  });
+
+  it('Render thread 最终 OOM 不被拼接的后台 OOM 降级', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: mouseClicked event handler',
+      'Thread: Render thread',
+      'java.lang.OutOfMemoryError: Java heap space',
+      '[Server thread/ERROR]: java.lang.OutOfMemoryError: Java heap space',
+    ].join('\n');
+    expect(detectOutcome(log)).toBe('crashed');
+    expect(detectLaunchState(log)).toBe('failed');
+  });
+
+  it('完整保存并正常停服不判日志截断，压缩后仍保留停服事实', () => {
+    const prefix = Array.from({ length: 900 }, (_, i) => `[Server thread/INFO]: tick ${i}`).join('\n');
+    const log = `${prefix}\n[Server thread/INFO]: logged in with entity id 1\n[Server thread/INFO]: Stopping server\n[Server thread/INFO]: All chunks are saved\n[Server thread/INFO]: All dimensions are saved\n[Server thread/INFO]: Stopping!`;
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('launched');
+    expect(c.entities.type).not.toBe('log_truncated');
+    expect(c.top).toBeNull();
+    expect(condenseLog(log, 3000)).toContain('All dimensions are saved');
+  });
+
+  it('核心 client jar 缺失优先于级联依赖并回选 required-file 行', () => {
+    const log = [
+      '[main/INFO]: Loading Minecraft',
+      'Failed to find required file client-26.4-1-srg.jar',
+      'Your NeoForge installation is corrupted',
+      'Missing or unsupported mandatory dependencies:',
+      "Mod ID: 'helper', Requested by: 'demo', Expected range: '[1.0,2.0)', Actual version: '[MISSING]'",
+      'OpenJDK exited with code : 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('core_jar_missing');
+    expect(ENTITY_LABEL[c.entities.type]).toBe('launcher-game-not-found');
+    expect(c.rootCause.raw).toContain('Failed to find required file');
+    const install = analyzeLog(model, log.split('\n').slice(0, 3).join('\n'), entries);
+    expect(install.entities.type).toBe('forge_patch_missing');
+    expect(ENTITY_LABEL[install.entities.type]).toBe('forge-install-corrupted');
+  });
+
+  it('Vulkan 能力缺失的后端创建失败使用具体页面', () => {
+    const log = [
+      '[Render thread/WARN]: Device missing capabilities: [multiDrawIndirect, VK_EXT_vertex_attribute_divisor]',
+      'com.mojang.blaze3d.BackendCreationException: Device missing capabilities',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('vulkan_missing');
+    expect(ENTITY_LABEL[c.entities.type]).toBe('vulkan-missing-feature');
+    expect(c.entities.missing).toContain('multiDrawIndirect');
+  });
+
+  it('无 crash report 时最终 Mixin apply 证据不回选早期 minVersion 警告', () => {
+    const evidence = { lineNo: 9, raw: '[main/FATAL]: Mixin apply failed memoryleakfix.mixins.json:client.FooMixin', kind: 'mixin' };
+    const root = alignRootCause({ nodes: [evidence], rootCause: evidence, scene: {} }, {
+      type: 'mixin', finalEvidence: evidence,
+    }, 'early\nwarning\nerror\nwarning\nwarning\nwarning\nwarning\nwarning\nfinal');
+    expect(root).toBe(evidence);
+  });
+
+  it('依赖结构化节点缺失时回退原始版本要求行，避免 Lundefined', () => {
+    const text = 'Mod ID: demo\nslashblade_reclient requires slashblade [1.9.65,1.9.65], found 1.9.67';
+    const node = { lineNo: 2, raw: text.split('\n')[1] };
+    const root = alignRootCause({ nodes: [], rootCause: node }, {
+      type: 'version_mismatch', depIssues: [{ modId: 'slashblade_reclient', id: 'slashblade', range: '[1.9.65,1.9.65]' }],
+    }, text);
+    expect(root.lineNo).toBe(2);
+  });
+
+  it('最终 GPU crash 覆盖早期认证警告并保留设备丢失页面', () => {
+    const log = [
+      '[Render thread/ERROR]: InvalidCredentialsException: Status: 401',
+      '---- Minecraft Crash Report ----',
+      'Description: Rendering entity',
+      'com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to present image',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('gpu_device_loss');
+    expect(c.entities.warningOnly).toBe(false);
+    expect(c.rootCause.raw).toContain('Failed to present image');
+  });
+
+  it('最终注册项 NPE 覆盖早期已恢复的 Mixin 加载失败', () => {
+    const log = [
+      '[main/WARN]: Mixin apply failed old.mixins.json:old.FooMixin',
+      '---- Minecraft Crash Report ----',
+      'java.lang.NullPointerException: Registry Object not present: demo:item',
+      '\tat com.example.demo.SCDataComponents.has(SCDataComponents.java:10)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('registry_object_missing');
+    expect(c.rootCause.raw).toContain('Registry Object not present');
+  });
+
+  it('compute shader 编译失败不被配置异常或 suspected mod 掩盖', () => {
+    const log = [
+      'com.google.gson.JsonParseException: early warning',
+      '---- Minecraft Crash Report ----',
+      'java.lang.IllegalStateException: Shader "demo:core" failed to compile because of the following errors: Compute shader',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('shader');
+    expect(c.rootCause.raw).toContain('Compute shader');
+  });
+
+  it('明确安装损坏优先于级联缺前置', () => {
+    const log = [
+      'Your NeoForge installation is corrupted. Please try to reinstall NeoForge.',
+      'Missing or unsupported mandatory dependencies:',
+      "Mod ID: 'helper', Requested by: 'demo', Expected range: '[1.0,2.0)', Actual version: '[MISSING]'",
+    ].join('\n');
+    const e = analyzeLog(model, log, entries);
+    expect(e.entities.type).toBe('forge_patch_missing');
+    expect(ENTITY_LABEL[e.entities.type]).toBe('forge-install-corrupted');
+  });
+
+  it('无 crash report 的最终 Mixin apply 行可从未入选节点回选', () => {
+    const text = 'Mixin config radon.mixins.json does not specify "minVersion" property\n[main/FATAL]: Mixin apply failed memoryleakfix.mixins.json:client.FooMixin';
+    const root = alignRootCause({ nodes: [], rootCause: null, scene: {} }, { type: 'mixin' }, text);
+    expect(root.lineNo).toBe(2);
+    expect(root.raw).toContain('memoryleakfix');
+  });
+
+  it('旧版 Mixin 的 unknown 所属方可由配置名与模组表唯一印证', () => {
+    const e = extractEntities([
+      'a_belated_gift-1.1.0 | a_belated_gift | 1.1.0 | FORGE',
+      '[Render thread/FATAL]: Mixin apply for mod (unknown) failed a_belated_gift.mixins.json:client.MixinLayerMainBlade from mod (unknown)',
+    ].join('\n'));
+    expect(e.type).toBe('mixin');
+    expect(e.modId).toBe('a_belated_gift');
+    expect(e.mixinOwnerInferred).toBe(true);
+  });
+
+  it('GLFW 驱动错误使用窗口上下文与 OpenGL 页面，不归给业务模组', () => {
+    const e = extractEntities([
+      'Renderer: Zink',
+      'Caused by: com.mojang.blaze3d.platform.Window$WindowInitFailed: GLFW error 65542: WGL: The driver does not appear to support OpenGL',
+      '\tat com.mojang.blaze3d.platform.WindowProvider.createWindow(WindowProvider.java:40)',
+    ].join('\n'));
+    expect(e.type).toBe('window_context_failed');
+    expect(e.suspectPage).toBe('opengl-glfw');
+    expect(e.windowContextRenderer).toBe('Zink');
+    expect(e.modId).toBe('');
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('图形窗口上下文');
+    expect(s.steps.join(' ')).toContain('图形驱动');
+  });
+
+  it('API 提供方未知时不把占位文案当作模组名', () => {
+    const e = extractEntities([
+      '-- Mod loading issue for: demo --',
+      'Caused by 0: java.lang.NoClassDefFoundError: net/minecraftforge/fml/config/IConfigSpec',
+      'Exception message: java.lang.ClassNotFoundException: net.minecraftforge.fml.config.IConfigSpec',
+      'Failed to create mod instance. ModID: demo: java.lang.NoClassDefFoundError: net/minecraftforge/fml/config/IConfigSpec',
+      'Failed to wait for future Mod Construction',
+    ].join('\n'));
+    expect(e.type).toBe('api_mismatch');
+    expect(e.apiDepUnknown).toBe(true);
+    expect(buildSolution({}, e).fault).not.toContain('与 所属模组');
+  });
+
+  it('URL 下载失败走网络页面，不套用贴图 FileNotFoundException', () => {
+    const log = [
+      '[Render thread/INFO]: logged in with entity id 1',
+      'java.io.FileNotFoundException: https://example.invalid/raw/llibrary_patrons.json',
+    ].join('\n');
+    const e = analyzeLog(model, log, entries);
+    expect(e.entities.type).toBe('download_failed');
+    expect(e.entities.suspectPage).toBe('network-general');
+    expect(buildSolution({}, e.entities).fault).toContain('可选远程资源');
+  });
+
+  it('资源包和版本检查 JSON 不使用 Forge 配置损坏页面', () => {
+    const pack = extractEntities("Couldn't load mru pack metadata: com.google.gson.stream.MalformedJsonException: bad JSON");
+    expect(pack.suspectPage).toBe('resource-pack-metadata');
+    const checker = extractEntities('LunatriusCore Version Check/ERROR]\ncom.google.gson.JsonSyntaxException: java.lang.IllegalStateException: Expected BEGIN_OBJECT but was STRING at line 1 column 1 path $');
+    expect(checker.configKind).toBe('versioncheck');
+    expect(checker.suspectPage).toBe('data-parse-general');
+  });
+
+  it('本体或加载器缺失时不把首个依赖请求方当故障模组', () => {
+    const e = extractEntities([
+      'Missing or unsupported mandatory dependencies:',
+      "Mod ID: 'neoforge', Requested by: 'geckolib', Expected range: '[1.0,)', Actual version: '[MISSING]'",
+      "Mod ID: 'minecraft', Requested by: 'geckolib', Expected range: '[1.0,)', Actual version: '[MISSING]'",
+    ].join('\n'));
+    expect(e.type).toBe('missing_dep');
+    expect(e.modId).toBeUndefined();
+    expect(e.deps).toHaveLength(2);
+  });
+
+  it('多个直接损坏 jar 都进入故障说明', () => {
+    const e = extractEntities([
+      'File malilib-fabric-1.0.jar is not a jar file',
+      'java.util.zip.ZipException: zip file is empty',
+      'File tweakeroo-fabric-1.0.jar is not a jar file',
+      'java.util.zip.ZipException: zip file is empty',
+      'Failed to start FML: net.neoforged.fml.ModLoadingException: Loading errors encountered:',
+      '- File mods/tweakeroo-fabric-1.0.jar is not a jar file',
+    ].join('\n'));
+    const s = buildSolution({}, e);
+    const analyzed = analyzeLog(model, [
+      'File malilib-fabric-1.0.jar is not a jar file',
+      'java.util.zip.ZipException: zip file is empty',
+      'File tweakeroo-fabric-1.0.jar is not a jar file',
+      'java.util.zip.ZipException: zip file is empty',
+      'Failed to start FML: net.neoforged.fml.ModLoadingException: Loading errors encountered:',
+      '- File mods/tweakeroo-fabric-1.0.jar is not a jar file',
+    ].join('\n'), entries);
+    expect(analyzed.rootCause.raw).toContain('tweakeroo-fabric-1.0.jar');
+    expect(e.files).toEqual(['malilib-fabric-1.0.jar', 'tweakeroo-fabric-1.0.jar']);
+    expect(s.fault).toContain('malilib-fabric-1.0.jar');
+    expect(s.fault).toContain('tweakeroo-fabric-1.0.jar');
+  });
+
+  it('Mixin attach 区分 Iris 来源与 Sodium 缺失类', () => {
+    const e = extractEntities([
+      'Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinPreProcessorException: Attach error for mixins.iris.compat.sodium.json:MixinRenderSectionManager from mod iris',
+      'Caused by: java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.gui.SodiumGameOptions',
+    ].join('\n'));
+    const s = buildSolution({}, e);
+    expect(e.modId).toBe('iris');
+    expect(e.missingClassOwner).toBe('sodium');
+    expect(s.fault).toContain('iris');
+    expect(s.fault).toContain('sodium');
+  });
+
+  it('启动器和 JDK 包不能通过通用包名推断为模组', () => {
+    expect(modIdFromClass('com.sun.jna.Native')).toBe('');
+    expect(modIdFromClass('com.modrinth.theseus.MinecraftLaunch')).toBe('');
+    expect(modIdFromClass('net.caffeinemc.mods.sodium.client.gui.SodiumGameOptions')).toBe('sodium');
+  });
+
+  it('bundle 读取优先保留 crash/hs_err/latest，单个 debug.log 不耗尽预算', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fcldocs-audit-'));
+    tempDirs.push(root);
+    const dir = path.join(root, 'sample');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, '00_debug.log'), 'debug\n'.repeat(200000));
+    fs.writeFileSync(path.join(dir, '02_latest.log'), `HEAD\n${'tick\n'.repeat(100000)}LATEST_FINAL_MARKER`);
+    fs.writeFileSync(path.join(dir, 'crash-client.txt'), 'CRASH_FINAL_MARKER');
+    fs.writeFileSync(path.join(dir, 'hs_err_pid1.log'), 'HS_ERR_FINAL_MARKER');
+    const text = readBundle('sample', root, 1024 * 1024);
+    expect(text).toContain('CRASH_FINAL_MARKER');
+    expect(text).toContain('HS_ERR_FINAL_MARKER');
+    expect(text).toContain('LATEST_FINAL_MARKER');
+    expect(text.length).toBeLessThanOrEqual(1024 * 1024);
+  });
+});
+
+describe('日志审计第 6 批回归', () => {
+  it('最终启动内存要求覆盖早期 Mixin 并清理旧归属', () => {
+    const log = [
+      '[main/ERROR]: InvalidMixinException: Found a remappable @Shadow annotation on animator',
+      '[Worker-ResourceReload-0/FATAL]: The unmet requirement is: "NeedsMoreMemory".',
+      'messageBody: requires at least 4GB but you appear to be allocating 3.7GB',
+      'OpenJDK exited with code : 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('launch_requirement');
+    expect(c.entities.reqNeedGB).toBe(4);
+    expect(c.entities.reqHaveGB).toBe(3.7);
+    expect(c.entities.mixinConfig).toBeUndefined();
+    expect(c.rootCause.lineNo).toBe(2);
+    expect(buildSolution({}, c.entities).fault).toContain('分配内存低于整合包要求');
+  });
+
+  it('进入世界并保存三个维度后退出，不被早期 ASM 扫描异常覆盖', () => {
+    const log = [
+      '[main/ERROR]: Unable to read a class file correctly',
+      'Caused by: java.lang.NullPointerException: early probe',
+      '[Server thread/INFO]: local logged in with entity id 294',
+      '[Server thread/INFO]: Stopping server',
+      '[Server thread/INFO]: Saving and pausing game...',
+      "[Server thread/INFO]: Saving chunks for level 'demo'/Overworld",
+      "[Server thread/INFO]: Saving chunks for level 'demo'/Nether",
+      "[Server thread/INFO]: Saving chunks for level 'demo'/The End",
+      'OpenJDK exited with code : 6',
+    ].join('\n');
+    expect(detectOutcome(log)).toBe('launched');
+    expect(detectLaunchState(log)).toBe('normal');
+    expect(analyzeLog(model, log, entries).top).toBeNull();
+  });
+
+  it('最终 InjectionError 从 callback 配置提取所属模组', () => {
+    const log = [
+      'Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: LVT in net/minecraft/client/renderer/LevelRenderer',
+      'Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: callback mixins.epicfight.json:client.MixinLevelRenderer from mod epicfight',
+      '\tat com.modrinth.theseus.MinecraftLaunch.relaunch(MinecraftLaunch.java:1)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mixin');
+    expect(c.entities.modId).toBe('epicfight');
+    expect(c.entities.mixinConfig).toBe('mixins.epicfight.json');
+    expect(c.entities.finalAttributedMod).toBe('epicfight');
+    expect(c.entities.finalAttributedFrame).toBeUndefined();
+  });
+
+  it('明确依赖版本冲突优先于下游缺类并回选依赖行', () => {
+    const log = [
+      "Mod ID: 'compixel', Requested by: 'beyonddimensions', Expected range: '[0.1.12,0.2)', Actual version: '0.2.0'",
+      'Caused by: java.lang.NoClassDefFoundError: com.ccr4ft3r.lightspeed.startup.compat.ResourceLocationLookupSupport',
+    ].join('\n');
+    const extracted = extractEntities(log);
+    const chain = { nodes: [], rootCause: null, scene: {} };
+    const reconciled = applyFinalEvidence({ ...extracted, type: 'missing_class' }, chain, log, { outcome: 'unknown', launchState: 'unknown' });
+    expect(reconciled.type).toBe('version_mismatch');
+    expect(reconciled.modId).toBe('beyonddimensions');
+    expect(reconciled.depId).toBe('compixel');
+    expect(reconciled.missingClass).toBeUndefined();
+    expect(alignRootCause(chain, reconciled, log).lineNo).toBe(1);
+  });
+
+  it('最终 NPE 保留已确认的按键模组类型与方案', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.NullPointerException: Cannot invoke "net.minecraft.client.multiplayer.ClientPacketListener.m_104910_()" because the return value of "net.minecraft.client.Minecraft.m_91403_()" is null',
+      '\tat net.mcreator.rusticengineer.init.RusticEngineerModKeyMappings$4.keyPressed(RusticEngineerModKeyMappings.java:20)',
+      '\tat net.minecraft.client.KeyMapping.m_90837_(KeyMapping.java:10)',
+      '\t\tRustic Engineer 1.0 (rusticengineer)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('keymapping_npe');
+    expect(buildSolution({}, c.entities).fault).toContain('Rustic Engineer');
+  });
+
+  it('JAVA_11 兼容级别失败保留专用分类', () => {
+    const log = [
+      'MixinInitialisationError: Error initialising mixin config pixelmon_backport.mixins.json',
+      'Caused by: java.lang.IllegalArgumentException: The requested compatibility level JAVA_11 could not be set. Level is not supported by the active JRE or ASM version (Java 1.8, ASM 9.6 (ASM10_EXPERIMENTAL))',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mixin_compat_java');
+    expect(c.entities.suspectPage).toBe('mixin-compatibility-level');
+  });
+
+  it('启动要求胜出后不残留早期 JEI 缺类字段', () => {
+    const e = extractEntities([
+      'Caused by: java.lang.NoClassDefFoundError: mezz.jei.api.search.ISearchStorageFactory',
+      'The unmet requirement is: "NeedsMoreMemory".',
+      'messageBody: requires at least 4GB but you appear to be allocating 2.5GB',
+    ].join('\n'));
+    expect(e.type).toBe('launch_requirement');
+    expect(e.missingClass).toBeUndefined();
+    expect(e.missingCallerMod).toBeUndefined();
+  });
+
+  it('依赖类型即使没有结构化节点也回选直接证据行', () => {
+    const text = [
+      "Mod ID: 'tacz', Requested by: 'taczadditions', Expected range: '[1.2.0,)', Actual version: '1.1.8-hotfix'",
+      "Mod ID: 'searchables', Requested by: 'controlling', Expected range: '[1.0.1,)', Actual version: '[MISSING]'",
+    ].join('\n');
+    expect(alignRootCause({ nodes: [], rootCause: null, scene: {} }, {
+      type: 'version_mismatch', depIssues: [{ id: 'tacz', modId: 'taczadditions' }],
+    }, text).lineNo).toBe(1);
+    expect(alignRootCause({ nodes: [], rootCause: null, scene: {} }, {
+      type: 'missing_dep', dependencyIssues: [{ requester: 'controlling', target: 'searchables' }],
+    }, text).lineNo).toBe(2);
+  });
+
+  it('native 方案使用真实模组 ID 与显示名', () => {
+    const e = extractEntities([
+      'Caused by: java.lang.UnsatisfiedLinkError: Failed to dynamically load library: libc.so.6(error = undefined symbol: Java_org_lwjgl_system_linux_DynamicLinkLoader_ndlerror)',
+      '\tat knot//com.ishland.fabric.rsls.RSLSInjectorLWJGL.<clinit>(RSLSInjectorLWJGL.java:63)',
+      '\t\trsls: Raise Sound Limit Simplified 1.1.15',
+    ].join('\n'));
+    const s = buildSolution({}, { ...e, finalAttributedMod: 'rsls', nativeCallerName: 'Raise Sound Limit Simplified' });
+    expect(s.fault).toContain('rsls（Raise Sound Limit Simplified）');
+  });
+
+  it('同次启动的重复 launcher 日志不丢弃更早的 hs_err', () => {
+    const log = [
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# Time: 2026-01-01 20:15:02',
+      '# EXCEPTION_ACCESS_VIOLATION (0xc0000005)',
+      'j net.mehvahdjukaar.amendments.events.behaviors.DyeBehavior.appliesToItem(DyeBehavior.java:10) amendments@1.0',
+      '===== launcher_log.txt =====',
+      '[20:12:36] [main/INFO]: Setting user: demo',
+      '[20:13:07] [main/INFO]: Setting user: demo',
+    ].join('\n');
+    expect(detectOutcome(log)).toBe('crashed');
+    expect(detectLaunchState(log)).toBe('failed');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_crash');
+    expect(c.entities.finalAttributedMod).toBe('amendments');
+    expect(c.rootCause.raw).toContain('DyeBehavior');
+  });
+
+  it('Vulkan 设备内存耗尽使用 GPU OOM 方案和直接证据', () => {
+    const log = [
+      'Caused by: java.lang.IllegalStateException: VK_ERROR_OUT_OF_DEVICE_MEMORY: Failed to create image',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('gpu_oom');
+    expect(c.rootCause.raw).toContain('VK_ERROR_OUT_OF_DEVICE_MEMORY');
+    expect(buildSolution({}, c.entities).evidence).toContain('VK_ERROR_OUT_OF_DEVICE_MEMORY');
+  });
+
+  it('后台下载取消不覆盖已识别的 NoSuchMethodError 根因', () => {
+    const log = [
+      'Caused by: java.lang.NoSuchMethodError: ConfigNoise.smootherScaling()',
+      '[Server thread/INFO]: demo logged in with entity id 1',
+      '[Play Thread/INFO]: java.io.InterruptedIOException: Music download cancelled',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('launched');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.rootCause.raw).toContain('NoSuchMethodError');
+  });
+
+  it('数据解析 root 与方案采用同一条 configError', () => {
+    const log = [
+      'Failed to parse data from network for GUN_DATA nmw3:renetti_data',
+      'com.google.gson.JsonSyntaxException: Expected an int but was 931.5 at path $.burst_data.bpm',
+      'Failed to parse data from network for GUN_INDEX nmw3:renetti',
+      'com.google.gson.JsonParseException: there is no corresponding data file',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.rootCause.raw).toContain('there is no corresponding data file');
+    expect(buildSolution({}, c.entities).evidence).toContain(c.rootCause.raw);
+  });
+
+  it('最终 NPE 确认模组后方案不再声称归属未知', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.NullPointerException: Initializing game',
+      '\tat com.github.tartaricacid.touhoulittlemaid.client.download.InfoGetManager.onResourceReload(InfoGetManager.java:10)',
+      '\t- tartaricacid 1.0',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.finalAttributedMod).toBe('tartaricacid');
+    expect(c.entities.runtimeModConfirmed).toBe(true);
+    expect(buildSolution({}, c.entities).fault).toContain('tartaricacid');
+  });
+
+  it('BBS 外部打开程序失败不描述为启动器文件权限', () => {
+    const log = [
+      '[Render thread/ERROR]: java.io.IOException: Cannot run program "kde-open": (error=13), Permission denied',
+      '\tat mchorse.bbs_mod.ui.utils.UIUtils.runSysCommand(UIUtils.java:20)',
+      '[Server thread/INFO]: demo logged in with entity id 1',
+      '[Server thread/INFO]: Stopping!',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('launched');
+    expect(c.entities.externalCommandFailed).toBe(true);
+    const s = buildSolution({}, c.entities);
+    expect(s.fault).toContain('BBS');
+    expect(s.evidence).toContain('游戏已经进入世界');
+    expect(s.fault).not.toContain('启动器无法访问文件');
+  });
+
+  it('注册表 NPE 保留真实注册项、归属和 crash 终态', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.NullPointerException: Registry Object not present: xiaoxiang_cultivation:spell_book_void_transfer',
+      '\tat xiaoxiang_cultivation.SpellBook.onConstruct(SpellBook.java:20) [xiaoxiang_cultivation:1.0]',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('registry_object_missing');
+    expect(c.entities.regObject).toBe('xiaoxiang_cultivation:spell_book_void_transfer');
+    expect(c.entities.finalAttributedMod).toBe('xiaoxiang_cultivation');
+    expect(c.outcome).toBe('crashed');
+    expect(buildSolution({}, c.entities).fault).toContain('spell_book_void_transfer');
+  });
+
+  it('兼容层变换 Main 时，缺失自身 API 类不归因 Minecraft', () => {
+    const log = [
+      '\tUCHIJAAAAAAAAA\tcustomskinloader{14.21.1} [CustomSkinLoader] (customskinloader.jar)',
+      'Caused by: java.lang.NoClassDefFoundError: customskinloader/fake/itf/IFakeIResourceManager$V1',
+      '\tat TRANSFORMER/minecraft@1.21/net.minecraft.client.main.Main.main(Main.java:217)',
+      'Caused by: java.lang.ClassNotFoundException: customskinloader.fake.itf.IFakeIResourceManager$V1',
+      'Failed to wait for future Mod Construction',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.modId).toBe('customskinloader');
+    expect(c.solution.fault).toContain('customskinloader 的自身兼容类');
+    expect(c.solution.fault).not.toContain('minecraft 与 customskinloader');
+  });
+
+  it('缺失类包段含 Mod ID 时按完整类路径归属，不把 com 当模组', () => {
+    const log = [
+      'lightspeed-1.20.1-2.0.15.jar | lightspeed | 1.20.1-2.0.15 | FORGE',
+      'Caused by: java.lang.NoClassDefFoundError: com/ccr4ft3r/lightspeed/startup/compat/ResourceLocationLookupSupport',
+      '\tat TRANSFORMER/minecraft@1.20.1/net.minecraft.resources.ResourceLocation.m_135835_(ResourceLocation.java)',
+      'Caused by: java.lang.ClassNotFoundException: com.ccr4ft3r.lightspeed.startup.compat.ResourceLocationLookupSupport',
+      'Failed to wait for future Mod Construction',
+      'OpenJDK exited with code : 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.modId).toBe('lightspeed');
+    expect(c.solution.fault).toContain('lightspeed 的自身兼容类');
+    expect(c.solution.fault).not.toContain('com 的自身兼容类');
+  });
+
+  it("MCEF 的 Can't load library 路径使用 MCEF 专用方案", () => {
+    const log = [
+      "java.lang.UnsatisfiedLinkError: Can't load library: C:\\instance\\mods\\mcef-libraries\\windows_amd64\\d3dcompiler_47.dll",
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.mcef).toBe(true);
+    expect(c.solution.fault).toContain('MCEF');
+    expect(c.solution.evidence).toContain('d3dcompiler_47.dll');
+  });
+
+  it('hs_err 带模块名的 Java 方法帧优先于裸地址并保留模组', () => {
+    const log = [
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# EXCEPTION_ACCESS_VIOLATION (0xc0000005)',
+      '# Problematic frame:',
+      '# j  net.mehvahdjukaar.amendments.events.behaviors.DyeBehavior.appliesToItem(Lnet/minecraft/world/item/Item;)Z+8 amendments@{MINECRAFT_USERNAME}.20',
+      'C  0x0000019a05e437e8',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.rootCause.lineNo).toBe(4);
+    expect(c.entities.finalAttributedMod).toBe('amendments');
+    expect(c.solution.fault).toContain('amendments 的 Java 方法');
+    expect(c.solution.evidence).not.toContain('JVM 外的原生代码崩溃');
+  });
+
+  it('Problematic frame 只有其它线程帧时保留当前线程信号行', () => {
+    const log = [
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# SIGSEGV (0xb) at pc=0x71a50fd11c, pid=3267, tid=3716',
+      '# Problematic frame:',
+      'V[thread 4849 also had an error]',
+      'V  [libjvm.so+0xad211c]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.rootCause.lineNo).toBe(2);
+    expect(c.entities.nativeFrameMissing).toBe(true);
+    expect(c.solution.fault).toContain('当前线程崩溃帧缺失');
+    expect(c.solution.evidence).toContain('不能借用');
+  });
+
+  it('GUI 工厂缺类覆盖早期 ASM 警告，本地服务器登录不算客户端启动', () => {
+    const log = [
+      '[Client thread/ERROR]: Unable to read a class file correctly',
+      'java.lang.IllegalArgumentException',
+      '\tat org.objectweb.asm.ClassReader.<init>(ClassReader.java:1)',
+      '[Sound Library Loader/INFO]: Sound engine started',
+      '[Client thread/ERROR]: A critical error occurred instantiating the gui factory for mod ironbackpacks',
+      'java.lang.ClassNotFoundException: main.ironbackpacks.client.gui.ConfigGuiFactory',
+      '\tat net.minecraft.launchwrapper.LaunchClassLoader.findClass(LaunchClassLoader.java:191)',
+      'Caused by: java.lang.NullPointerException',
+      '\tat net.minecraft.launchwrapper.LaunchClassLoader.findClass(LaunchClassLoader.java:182)',
+      '[Server thread/INFO]: demo logged in with entity id 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('unknown');
+    expect(c.launchState).toBe('failed');
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.entities.modId).toBe('ironbackpacks');
+    expect(c.rootCause.raw).toContain('ConfigGuiFactory');
+    expect(c.solution.fault).toContain('GUI 工厂类缺失');
+  });
+
+  it('单一依赖冲突不虚构多模组互斥，同版本 Fix 不当升级指令', () => {
+    const single = buildSolution({}, {
+      type: 'dep_version_mismatch', dependencyIssues: [{ requester: 'jei', requesterName: 'jei', target: 'mezz_config', targetName: 'mezz_config', range: '>=0.6.10 <1.0.0', actual: '0.6.8', relation: 'requires' }],
+      fixReplace: [{ id: 'mezz_config', from: '0.6.8', want: '0.6.10' }],
+    });
+    expect(single.fault).toBe('mezz_config 版本不满足 jei 的要求');
+    expect(single.notes.join('')).toContain('不能据此虚构多个模组互斥');
+    const same = buildSolution({}, {
+      type: 'dep_version_mismatch', dependencyIssues: [{ requester: 'sodium', target: 'iris', range: '<=1.11.4', actual: '1.11.4', relation: 'breaks' }],
+      fixReplace: [{ id: 'sodium', name: 'Sodium', from: '0.9.4', want: '0.9.4' }],
+    });
+    expect(same.fault).toContain('同版本替换');
+    expect(same.steps.join('') + same.notes.join('')).toContain('不要按原样重装');
+  });
+
+  it('计算着色器方案引用真实 ERROR 行和着色器名称', () => {
+    const log = [
+      'java.lang.IllegalStateException: Shader "acceleratedrendering:core_block_quad_culling" failed to compile because of the following errors: Compute shader failed to compile with the following errors:',
+      'ERROR: 0:1: error(#132) Invalid shader version number',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.shaderMod).toBe('acceleratedrendering');
+    expect(c.solution.evidence).toContain('Invalid shader version number');
+    expect(c.solution.evidence).toContain('acceleratedrendering:core_block_quad_culling');
+  });
+
+  it('模型解析方案使用离异常最近的模型资源，不取更早无关模型', () => {
+    const log = [
+      '[Worker/ERROR]: Failed to load model minecraft:models/grudbone.json',
+      '[Worker/ERROR]: com.google.gson.JsonParseException: old unrelated parse failure',
+      '[Worker/ERROR]: Failed to load model mowziesmobs:models/block/diamond_grottol.json',
+      '[Worker/ERROR]: com.google.gson.JsonParseException: for LLibrary bug not putting particle into textures set is not valid resource location',
+      '\tat net.minecraft.client.renderer.block.model.BlockModel$Deserializer.deserialize(BlockModel.java:356)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.modelResource).toBe('mowziesmobs:models/block/diamond_grottol.json');
+    expect(c.solution.fault).toContain('mowziesmobs:models/block/diamond_grottol.json');
+    expect(c.solution.fault).not.toContain('grudbone');
+  });
+
+  it('依赖冲突后仍执行目标启动时只判启动阻塞，不补写崩溃终态', () => {
+    const log = [
+      "Mod ID: 'compixel', Requested by: 'beyonddimensions', Expected range: '[0.1.12,0.2)', Actual version: '0.2.0'",
+      '[main/INFO]: Launching target \'fmlclient\'',
+      '[main/INFO]: Transformed ModLauncher target net.minecraft.client.main.Main',
+    ].join('\n');
+    expect(detectOutcome(log)).toBe('unknown');
+    expect(detectLaunchState(log)).toBe('failed');
+  });
+});

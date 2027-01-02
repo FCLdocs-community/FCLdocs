@@ -1,5 +1,5 @@
 ---
-title: GpuDeviceLossException：VK_ERROR_DEVICE_LOST： Failed to wait for
+title: GpuDeviceLossException：Vulkan 设备丢失
 fingerprint: "com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to wait for semaphore"
 aliases:
   - "com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to present image"
@@ -16,7 +16,7 @@ confidence: low
 status: draft
 ---
 
-# GpuDeviceLossException：VK_ERROR_DEVICE_LOST: Failed to wait for
+# GpuDeviceLossException：Vulkan 设备丢失
 
 ## 现象
 
@@ -25,6 +25,7 @@ status: draft
 ## 日志关键词
 
 - `GpuDeviceLossException`
+- `VK_ERROR_DEVICE_LOST`（具体原因以 `Failed to present image`、`Failed to acquire image` 或 `Failed to wait for semaphore` 等原始行为准）
 
 ## 错误指纹
 

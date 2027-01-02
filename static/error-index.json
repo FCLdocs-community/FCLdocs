@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-02T00:22:42.613Z",
+  "generatedAt": "2027-01-02T03:22:25.508Z",
   "count": 169,
   "entries": [
     {
@@ -2640,9 +2640,13 @@
         "caused by: java.lang.illegalstateexception: failed to find system mod: minecraft",
         "caused by: java.lang.illegalstateexception: could not find .forge_patched_minecraft in classloader securemoduleclassloader[secure-bootstrap]@#",
         "caused by: java.lang.illegalstateexception: module named org.objectweb.asm was already on the jvms module path",
-        "Caused by: java.lang.IllegalStateException: Could not find .forge_patched_minecraft in classloader SecureModuleClassLoader[SECURE-BOOTSTRAP]"
+        "Caused by: java.lang.IllegalStateException: Could not find .forge_patched_minecraft in classloader SecureModuleClassLoader[SECURE-BOOTSTRAP]",
+        "Failed to find required file",
+        "Your NeoForge installation is corrupted"
       ],
       "aliases": [
+        "Your NeoForge installation is corrupted",
+        "Failed to find required file",
         "exception in thread \"main\" java.lang.illegalstateexception: failed to find system mod: minecraft",
         "caused by: java.lang.illegalstateexception: module named org.objectweb.asm.commons was already on the jvms module path",
         "Caused by: java.lang.IllegalStateException: Module named org.objectweb.asm was already on the JVM's module path loaded from ... but class-path contains it at ...",
@@ -3749,9 +3753,11 @@
         "[main/error]: warning : glfwinit took 1.# seconds to start.",
         "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15",
         "trying 3.2: glfw error: wgl: the driver does not appear to support opengl",
-        "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile"
+        "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile",
+        "WindowInitFailed: GLFW error 65542: WGL: The driver does not appear to support OpenGL"
       ],
       "aliases": [
+        "WindowInitFailed: GLFW error 65542: WGL: The driver does not appear to support OpenGL",
         "java.lang.illegalstateexception: failed to create a glfw window with any profile",
         "[main/error]: warning : glfwinit took 1.# seconds to start.",
         "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile",
@@ -4249,7 +4255,7 @@
     },
     {
       "id": "错误码/gpudevicelossexception",
-      "title": "GpuDeviceLossException：VK_ERROR_DEVICE_LOST： Failed to wait for",
+      "title": "GpuDeviceLossException：Vulkan 设备丢失",
       "category": "vulkan",
       "url": "/error/错误码/gpudevicelossexception",
       "fingerprints": [

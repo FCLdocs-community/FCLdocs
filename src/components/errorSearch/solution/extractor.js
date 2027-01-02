@@ -537,6 +537,19 @@ export function extractEntities(text) {  const t = String(text || "");
       e.suspectPage = "configfiletypehandler-configloadingexception";
     }
   }
+  // 数据包网络同步的 JSON 异常常省略行列号；保留最后一条直接异常，避免方案引用另一条数据事件。
+  if (!e.type && /Failed to parse data from network/i.test(t)) {
+    const rows = Array.from(t.matchAll(/^[^\r\n]*(?:JsonSyntaxException|JsonParseException):[^\r\n]*$/gim));
+    const skipped = (raw) => /^\s+at\s+|using (?:the )?defaults?|Failed to load model|Skipped language file/i.test(raw);
+    const direct = rows.filter((row) => !skipped(row[0])).pop();
+    if (direct) {
+      e.type = "config_parse";
+      e.resourceDataWarning = true;
+      e.configMod = (t.match(/Failed to parse data from network for\s+\w+\s+([\w.-]+):/i) || [])[1] || e.configMod;
+      e.configError = direct[0].trim();
+      e.suspectPage = "data-parse-general";
+    }
+  }
   // 2.4c) 反射库（BurningWave / ToolFactory）在服务层初始化失败（TIL 等模组用它改 JDK 内部结构）
   if (!e.type && /ObjectProvider\$BuildingException|Could not initialize class org\.burningwave\.|Could not initialize class io\.github\.toolfactory\./i.test(t)) {
     e.type = "burningwave_init";
@@ -968,6 +981,10 @@ export function extractEntities(text) {  const t = String(text || "");
       e.deps = dedupeDeps(all.filter((x) => x.missing).map((x) => ({ id: x.id, modId: x.modId, range: x.range })));
       e.modName = e.deps[0].modId;
       e.modId = e.deps[0].modId;
+      // 首个 Requested by 只是依赖请求方；本体/加载器缺失时不能冒充故障模组。
+      if (e.deps.every((d) => /^(?:minecraft|neoforge|forge|fabricloader|fabric_loader|javafml|lowcodefml)$/i.test(d.id))) {
+        delete e.modName; delete e.modId;
+      }
       e.depId = e.deps[0].id;
       e.depRange = e.deps[0].range;
       const broken2 = detectBrokenModClass(t);
@@ -1174,7 +1191,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (!e.type) {
     const fpnf = t.match(/(?:java\.io\.)?FileNotFoundException:\s*([^\r\n]+?)\s*\(Permission denied\)/i);
     const ad =
-      t.match(/(?:java\.io\.)?IOException:\s*Cannot run program\s+"([^"]+)":\s*(error=\d+),\s*([^\n]+)/i) ||
+      t.match(/(?:java\.io\.)?IOException:\s*Cannot run program\s+"([^"]+)":\s*\(?\s*(error=\d+)\)?,\s*([^\n]+)/i) ||
       t.match(/(?:java\.io\.)?IOException:\s*(error=\d+),\s*([^\n]+)/i) ||
       t.match(/(?:android\.system\.)?ErrnoException:\s*(\w+)\s*\(([^)]+)\)/i) ||
       t.match(/(?:java\.nio\.file\.)?AccessDeniedException:\s*([^\n]+)/i) ||
@@ -1185,7 +1202,14 @@ export function extractEntities(text) {  const t = String(text || "");
     // IOException / Permission denied；真正导致退出的是后面的 “requirement isn't met”，不能把这条噪声当主因
     const requirementBlocked = /Can'?t launch the game as a requirement isn'?t met|The unmet requirement is:/i.test(t);
     const zipClose = t.match(/(?:java\.io\.)?IOException:\s*close failed:\s*(EIO|EACCES|ENOSPC|EROFS)\s*\(([^)]+)\)/i);
-    if (zipClose) {
+    if (ad && /Cannot run program\s+"([^"]+)"/i.test(ad[0]) && /UIUtils\.runSysCommand|imblocker\.common\.LinuxIMFramework/.test(t)) {
+      e.type = "access_disk";
+      e.externalCommandFailed = true;
+      e.externalProgram = ad[1];
+      e.externalCommandMod = /UIUtils\.runSysCommand/.test(t) ? "bbs_mod" : "imblocker";
+      e.accessErr = ad[0].trim().slice(0, 240);
+      delete e.suspectPage;
+    } else if (zipClose) {
       e.type = "access_disk";
       e.accessZipClose = true;
       e.accessErr = `close failed: ${zipClose[1].toUpperCase()} (${zipClose[2]})`;
@@ -1216,10 +1240,13 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // 启动前要求检查拦截（itlt / “Is That The Launcher” 这类模组会检查整合包要求，不满足就拒绝启动）
   // 通用写法：Can't launch the game as a requirement isn't met. / The unmet requirement is: "XXX"
-  if (!e.type) {
+  {
     const req = t.match(/Can'?t launch the game as a requirement isn'?t met[\s\S]{0,400}?The unmet requirement is:\s*"([^"]+)"/i)
       || t.match(/The unmet requirement is:\s*"([^"]+)"/i);
     if (req) {
+      e.type = "launch_requirement";
+      for (const key of ["missingClass", "missingClassError", "missingCallerClass", "missingCallerMod", "deps", "depIssues", "dependencyIssues", "remappableShadow", "mixinException", "mixinConfig", "mixinName", "modId", "modName", "finalAttributedMod"]) delete e[key];
+      e.suspectPage = undefined;
       e.type = "launch_requirement";
       e.reqName = req[1];
       const tt = t.match(/messageTitle:\s*([^\n]+)/);
@@ -2431,6 +2458,8 @@ export function extractEntities(text) {  const t = String(text || "");
         e.type = "mixin";
         // 没有真实调用方时，早期“@Mixin target ... was not found”只是可选依赖探测，不能拿来命名 Mixin。
         if (!e.modId) {
+          delete e.modId;
+          delete e.modName;
           delete e.mixinName;
           delete e.mixinConfig;
         }
@@ -4330,9 +4359,11 @@ export function extractEntities(text) {  const t = String(text || "");
   // 5.3) 启动时通过 LibLoader / CoreMod 拉取依赖文件失败（Maven 仓库 404）
   if (!e.type) {
     const fm = t.match(/FileNotFoundException:\s*(https?:\/\/[^\s\n]+)/i);
-    if (fm && /CoreModManager|LibLoader|Unable to launch|ExitTrappedException/i.test(t)) {
+    const downloadScope = fm ? t.slice(Math.max(0, fm.index - 5000), fm.index + 5000) : "";
+    if (fm && /CoreModManager|LibLoader|Unable to launch|ExitTrappedException/i.test(downloadScope)) {
       e.type = "file_not_found";
       e.url = fm[1];
+      e.downloadKind = "dependency";
       e.fileName = decodeURIComponent((e.url.split("/").pop() || "").split("?")[0]);
     }
   }
@@ -4486,11 +4517,20 @@ export function extractEntities(text) {  const t = String(text || "");
     if (vm || /Device missing capabilities|vulkan_missing_extension/i.test(t)) {
       e.type = "vulkan_missing";
       if (vm) e.gpu = vm[1];
-      const miss = t.match(/missing:\s*\[([^\]]+)\]/i);
+      const miss = t.match(/(?:missing|missing capabilities):\s*\[([^\]]+)\]/i);
       if (miss) e.missing = miss[1].replace(/\s+/g, " ").trim();
       const bf = t.match(/Backend failure (?:message|reason):\s*([^\n]+)/i);
       if (bf) e.backend = bf[1].trim();
     }
+  }
+
+  // 后端创建失败若明确缺少 Vulkan 能力，应保留具体能力诊断，不能仅归为泛化 BackendCreation/GLFW。
+  if (["window_context_failed", "graphics_backend"].includes(e.type)
+      && /Device missing capabilities|vulkan_missing_extension/i.test(t)) {
+    e.type = "vulkan_missing";
+    const miss = t.match(/missing:\s*\[([^\]]+)\]/i);
+    if (miss) e.missing = miss[1].replace(/\s+/g, " ").trim();
+    delete e.suspectPage; delete e.priority;
   }
 
   // 5.9) Realms 请求头里的登录 cookie 含非法字符，JDK 直接拒绝
@@ -5926,7 +5966,7 @@ export function extractEntities(text) {  const t = String(text || "");
     }
     const sf = frames[0];
     if (sf) {
-      e.shaderClass = sf.cls.split(".").slice(-2, -1)[0] || sf.cls;
+      e.shaderClass = sf.cls.split(".").pop() || sf.cls;
       const tbl = modTable.find((mm) => sf.cls.split(".").includes(mm.mod));
       // 启动器/加载器自己的 jar 不能当成模组
       const launcherJar = /^(?:MioLaunchWrapper|launchwrapper|forge|fml|modlauncher|securejarhandler|fmlloader|knot|fabric-loader)/i;
@@ -7388,14 +7428,16 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
   const liveWindowContext = t.match(/(?:java\.lang\.)?IllegalArgumentException:\s*(No window pointer found[^\n]*)/i);
+  const glfwWindowFailure = t.match(/Window\$WindowInitFailed:\s*([^\n]*GLFW error[^\n]*)/i);
   const backendContext = t.match(/BackendCreationException:\s*([^\n]*eglChooseConfig[^\n]*)/i);
-  if (liveWindowContext || backendContext || (directReported && /(?:^|\.)IllegalArgumentException$/.test(directReported[1]) && /No window pointer found/i.test(directReported[2]))) {
+  if (liveWindowContext || glfwWindowFailure || backendContext || (directReported && /(?:^|\.)IllegalArgumentException$/.test(directReported[1]) && /No window pointer found/i.test(directReported[2]))) {
     e.type = "window_context_failed";
-    e.windowContextMessage = (liveWindowContext?.[1] || backendContext?.[1] || directReported?.[2] || "").trim().slice(0, 220);
+    e.windowContextMessage = (liveWindowContext?.[1] || glfwWindowFailure?.[1] || backendContext?.[1] || directReported?.[2] || "").trim().slice(0, 220);
     e.windowContextRenderer = (t.match(/^Renderer:\s*([^\r\n]+)/im) || [])[1] || "";
     e.windowContextFrame = (t.match(/\bat\s+([\w.$]+\.glfwGetFramebufferSize)\s*\(/) || [])[1] || "";
     e.modId = "";
     delete e.priority; delete e.suspectPage; delete e.suspect;
+    if (glfwWindowFailure) e.suspectPage = "opengl-glfw";
   }
   if (directReported && /(?:^|\.)IllegalStateException$/.test(directReported[1]) && /OpenGL error:?\s*\d+/i.test(directReported[2])) {
     const coreGlFrame = reportedFrames.find((f) => /^com\.mojang\.blaze3d\.opengl\.GlDevice$/.test(f[3]) && f[4] === "createBuffer");
@@ -7765,6 +7807,9 @@ export function extractEntities(text) {  const t = String(text || "");
     e.apiClass = e.apiClasses[0];
     const providerSeg = e.apiClass.split(".").find((seg) => parseModList(t).some((r) => String(r.id).toLowerCase() === seg.toLowerCase()));
     e.apiDep = providerSeg || "所属模组";
+    // 兼容层变换原版 Main 时，调用帧显示 minecraft；缺失类位于已安装兼容层自身，
+    // 不能把被变换的 vanilla Main 当成 API 请求方。
+    if (e.apiCaller === "minecraft" && providerSeg) e.apiCaller = providerSeg;
     e.apiDepUnknown = !providerSeg;
     e.suspectPage = "classnotfoundexception";
     delete e.priority;
@@ -7799,11 +7844,13 @@ export function extractEntities(text) {  const t = String(text || "");
     e.nativeCallerMod = "axiom";
   }
   // 进入世界后的 NVIDIA GL_OUT_OF_MEMORY 不能被已捕获的 JEI 类型转换警告覆盖。
-  const gpuOom = t.match(/GL_OUT_OF_MEMORY[^\n]*Failed to allocate memory for buffer data/i);
-  const finalGpuOom = finalCrash.match(/(?:com\.mojang\.blaze3d\.)?GpuOutOfMemoryException:\s*([^\n]+)/i);
+  const gpuOom = t.match(/GL_OUT_OF_MEMORY[^\n]*Failed to allocate memory for buffer data/i)
+    || t.match(/VK_ERROR_OUT_OF_DEVICE_MEMORY[^\n]*Failed to create image/i);
+  const finalGpuOom = finalCrash.match(/(?:com\.mojang\.blaze3d\.)?GpuOutOfMemoryException:\s*([^\n]+)/i)
+    || finalCrash.match(/VK_ERROR_OUT_OF_DEVICE_MEMORY[^\n]*Failed to create image[^\n]*/i);
   if (gpuOom || finalGpuOom) {
     e.type = "gpu_oom";
-    e.gpuAllocation = finalGpuOom ? finalGpuOom[1].trim().slice(0, 300) : gpuOom[0].trim();
+    e.gpuAllocation = finalGpuOom ? finalGpuOom[0].trim().slice(0, 300) : gpuOom[0].trim();
     const gpuScope = finalGpuOom ? finalCrash.slice(finalGpuOom.index, finalGpuOom.index + 5000) : "";
     const gpuFrame = gpuScope.match(/^\s*at\s+(?:knot\/\/)?(net\.caffeinemc\.mods\.[\w.$]+)\.([\w$<>]+)\(/m);
     if (gpuFrame) {
@@ -9149,6 +9196,7 @@ export function extractEntities(text) {  const t = String(text || "");
       e.mixinName = attachMissing[2];
       e.modId = attachMissing[3];
       e.missingClass = attachClass[1].replace(/\//g, ".");
+      e.missingClassOwner = e.missingClass.match(/\.mods\.([\w-]+)\./i)?.[1] || "";
       e.missingClassError = "ClassNotFoundException";
       e.suspectPage = "classnotfoundexception";
       for (const key of ["mixinDetail", "targetClass", "injectionFailed", "remappableShadow", "priority", "suspect", "finalAttributedMod"]) delete e[key];
@@ -9624,11 +9672,14 @@ export function extractEntities(text) {  const t = String(text || "");
     e.mixinTarget = (t.match(/Mixin transformation of ([\w.$]+) failed/i) || [])[1] || "";
     delete e.priority; delete e.suspectPage;
   }
-  const directBadJar = t.match(/(?:File\s+)([^\s"']+\.jar)\s+is not a jar file|error reading[^\n]*?([^\s"']+\.jar)/i)
-    || t.match(/Failed to read\s+([^\r\n]+?\.jar)\s+as a zip file:\s*invalid literal\/length code/i);
-  if (directBadJar) {
-    e.file = readableJarName(directBadJar[1] || directBadJar[2]);
-    e.files = Array.from(new Set([...(e.files || []), e.file]));
+  const directBadJars = [
+    ...Array.from(t.matchAll(/(?:File\s+)([^\s"']+\.jar)\s+is not a jar file|error reading[^\n]*?([^\s"']+\.jar)/gi)),
+    ...Array.from(t.matchAll(/Failed to read\s+([^\r\n]+?\.jar)\s+as a zip file:\s*invalid literal\/length code/gi)),
+  ];
+  if (directBadJars.length) {
+    const badFiles = directBadJars.map((m) => readableJarName(m[1] || m[2])).filter(Boolean);
+    e.file = badFiles[0];
+    e.files = Array.from(new Set([...(e.files || []), ...badFiles]));
     if (/ZipException:\s*(?:invalid literal\/length code|zip file is empty|zip END header not found|invalid LOC header)/i.test(t)) {
       e.type = "zip_corrupt";
       e.zipError = (t.match(/ZipException:\s*([^\r\n]+)/i) || [])[1]?.trim().slice(0, 180) || "ZIP 数据损坏";
@@ -10235,8 +10286,8 @@ export function extractEntities(text) {  const t = String(text || "");
     e.fabricApiComponentOnly = true;
   }
   // 兼容级别是最终启动失败的直接原因，不能被普通 Mixin 初始化包装分支覆盖。
-  const finalJavaCompat = t.match(/The requested compatibility level JAVA_(\d+) could not be set\.\s*Level is not .{0,50}? by the active JRE or ASM version \(Java ([\d.]+), ASM ([\d.]+)[^)]*\)/i);
-  if (finalJavaCompat && Number(finalJavaCompat[1]) >= 17 && /supported|\{MINECRAFT_USERNAME\}pported/i.test(t)) {
+  const finalJavaCompat = t.match(/The requested compatibility level JAVA_(\d+) could not be set\.\s*Level is not supported by the active JRE or ASM version \(Java ([\d.]+), ASM ([\d.]+)[^)]*\)/i);
+  if (finalJavaCompat) {
     e.type = "mixin_compat_java";
     e.compatLevel = finalJavaCompat[1];
     e.javaVersion = finalJavaCompat[2];
@@ -10631,6 +10682,11 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "class_circularity"; e.classCircularity = ((decisiveScope || t).match(/ClassCircularityError:\s*([^\r\n]+)/i) || [])[1]?.trim() || "";
     e.suspectPage = "mod-loading-failed"; delete e.priority;
   }
+  if (/VK_ERROR_OUT_OF_DEVICE_MEMORY[^\n]*Failed to create image/i.test(t)) {
+    e.type = "gpu_oom";
+    e.gpuAllocation = (t.match(/VK_ERROR_OUT_OF_DEVICE_MEMORY[^\n]*Failed to create image[^\n]*/i) || [])[0]?.trim().slice(0, 300) || "";
+    delete e.priority; delete e.suspectPage;
+  }
   if (e.type === "mixin_compat_java" && !e.modGameMismatch) e.suspectPage = "mixin-compatibility-level";
   const invalidMixinResource = t.match(/The specified resource\s+['"](mixins[\w.-]+\.json)['"]\s+was invalid or could not be read/i);
   if (invalidMixinResource && (!e.type || ["illegalargumentexception", "mixin"].includes(e.type))) {
@@ -10692,7 +10748,103 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.priority;
   }
   // 最终裁决可能替换过类型；CMN 始终需要 accessor 页面，不能被 priority 清理掉。
+  if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(t)) {
+    e.type = "launch_requirement";
+    for (const key of ["missingClass", "missingClassError", "missingCallerClass", "missingCallerMod", "deps", "depIssues", "dependencyIssues", "remappableShadow", "mixinException", "mixinConfig", "mixinName", "modId", "modName", "finalAttributedMod", "finalAttributedFrame"]) delete e[key];
+    delete e.suspectPage;
+  }
   if (e.type === "mixin" && e.missingMetaClass && !e.suspectPage) e.suspectPage = "mixin-accessor";
+  if (!e.type && /(?:MixinApplyError|InvalidInjectionException|InjectionError):/i.test(t)) e.type = "mixin";
+  if (e.type === "mixin" && !e.modId) {
+    const injections = Array.from(t.matchAll(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/gi));
+    const injection = injections[injections.length - 1];
+    if (injection) {
+      e.mixinConfig = e.mixinConfig || injection[1]; e.mixinName = e.mixinName || injection[2];
+      e.modId = injection[3]; e.modName = injection[3]; e.finalAttributedMod = injection[3]; delete e.finalAttributedFrame;
+    }
+  }
+  // 加载器明确判定安装损坏时，依赖缺失只是级联症状。
+  if (/Your (?:NeoForge|Forge) installation is corrupted/i.test(t)
+      && ["missing_dep", "dep_version_mismatch", "version_mismatch", "env_version_mismatch"].includes(e.type)) {
+    e.type = "forge_patch_missing";
+    const mf = t.match(/Failed to find required file\s+([^\n]+?\.jar)/i);
+    if (mf) e.patchMissingFile = mf[1].trim();
+    delete e.priority; e.suspectPage = "forge-install-corrupted";
+  }
+  const missingModule = Array.from(t.matchAll(/Module\s+([\w.-]+)\s+did not load due to issue:\s*Mod with modid:\s*([\w.-]+)\s+was not found/gi)).pop();
+  if (missingModule && ["asm_parse", "zip_corrupt", "suspected_mod"].includes(e.type)) {
+    e.type = "module_missing"; e.missingModule = missingModule[1]; e.missingModId = missingModule[2];
+    delete e.priority; e.suspectPage = "resolutionexception";
+  }
+  // 核心 jar 缺失后的依赖检查只是级联结果，不能把修复方向改成安装前置模组。
+  if (e.corePath && ["missing_dep", "dep_version_mismatch", "version_mismatch", "env_version_mismatch"].includes(e.type)) {
+    e.type = "core_jar_missing"; e.suspectPage = "launcher-game-not-found";
+    delete e.priority;
+  }
+  if (/GpuDeviceLossException:\s*VK_ERROR_DEVICE_LOST/i.test(finalCrash || t)
+      && !["native_crash", "native_oom"].includes(e.type)) {
+    e.type = "gpu_device_loss";
+    e.suspectPage = "gpudevicelossexception";
+    delete e.priority;
+  }
+  // 完整保存并正常 Stopping! 不是日志截断；错加载器警告可以保留为次要诊断。
+  if (["log_truncated", "bad_mod_file"].includes(e.type)
+      && /Stopping!/i.test(t) && /All chunks are saved|All dimensions are saved|Closing Server/i.test(t)
+      && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(t)) {
+    e.type = "process_exit"; e.logPhase = "stop"; e.cleanShutdown = true;
+    delete e.priority; delete e.suspectPage; delete e.suspect;
+  }
+  // 旧版 MixinBooter 会写成 from mod (unknown)；仅当配置名前缀与已加载模组表唯一吻合时补归属。
+  if (e.type === "mixin" && (!e.modId || /^\(?unknown(?:-owner)?\)?$/i.test(e.modId)) && e.mixinConfig) {
+    const stem = e.mixinConfig.replace(/\.json$/i, "").replace(/^mixins?\./i, "");
+    const prefix = stem.split(/[.-]/)[0];
+    const listedIds = [
+      ...parseModList(t).map((row) => row.id),
+      ...t.split(/\r?\n/).flatMap((line) => {
+        const cols = line.split("|").map((part) => part.trim());
+        return cols.length >= 3 && /^[\w.-]+$/.test(cols[1] || "") && cols[0].toLowerCase().startsWith(cols[1].toLowerCase()) ? [cols[1]] : [];
+      }),
+    ].filter(Boolean);
+    const owners = [...new Set(listedIds.filter((id) => id.toLowerCase() === prefix.toLowerCase()))];
+    if (owners.length === 1) { e.modId = owners[0]; e.mixinOwnerInferred = true; }
+  }
+  // 通用 FileNotFoundException 的异常类不能替代上下文：URL/依赖下载不是贴图或模型缺失。
+  const urlDownload = t.match(/FileNotFoundException:\s*(https?:\/\/[^\s\n]+)/i);
+  if (urlDownload && (!e.type || e.type === "file_not_found")) e.url = e.url || urlDownload[1];
+  const urlLine = e.url ? (t.split(/\r?\n/).find((line) => line.includes(e.url)) || "") : "";
+  const optionalUrlFailure = !e.type && e.url && !/\[[^\]\n]*\/INFO\][^\n]*FileNotFoundException/i.test(urlLine)
+    && !/update(?:\.json|[-_]check)/i.test((e.url.split("/").pop() || "").split("?")[0]);
+  if ((e.type === "file_not_found" || optionalUrlFailure) && e.url && /^https?:\/\//i.test(e.url)) {
+    e.type = "download_failed";
+    e.downloadKind = e.downloadKind || "optional-resource";
+    e.fileName = e.fileName || decodeURIComponent((e.url.split("/").pop() || "").split("?")[0]);
+    e.suspectPage = "network-general";
+    delete e.priority;
+  }
+  // JSON 异常页必须跟随实际解析来源，不能一律显示成 Forge 配置损坏。
+  if (e.type === "config_parse") {
+    if (e.configKind === "resourcepack") e.suspectPage = "resource-pack-metadata";
+    else if (/Failed to load model|Unable to load model|ModelResourceLocation|textures[\\/]|BlockModel\$Deserializer/i.test(t)) {
+      e.configKind = "model"; e.suspectPage = "data-parse-general";
+    } else if (/VersionChecker|version check|Starting AE2 VersionChecker/i.test(t)) {
+      e.configKind = "versioncheck"; e.suspectPage = "data-parse-general";
+    }
+  }
+  if (e.type === "concurrent_mod" && /Stopping!\s*(?:\r?\n|$)[\s\S]{0,6000}?Shutdown failure!/i.test(t)) e.concurrentShutdown = true;
+  if (e.type === "native_lib" && /mcef-libraries/i.test(e.lib || "")) e.mcef = true;
+  if (e.type === "native_lib" && /Can't load library:[^\n]*mcef-libraries/i.test(e.lib || "")) { e.mcef = true; e.libMod = e.libMod || "mcef"; }
+  if (e.type === "native_crash" && /thread \d+ also had an error/i.test(e.nativeModule || "")) {
+    delete e.nativeModule; delete e.nativeOffset; delete e.nativeFrame;
+  }
+  // 已进入游戏后，输入法/界面调用外部命令失败不是启动器文件权限问题。
+  if (e.externalProgram && /UIUtils\.runSysCommand|imblocker\.common\.LinuxIMFramework/.test(t)) {
+    e.externalCommandFailed = true;
+    e.externalCommandMod = /UIUtils\.runSysCommand/.test(t) ? "bbs_mod" : "imblocker";
+  }
+  if (e.castMixinExtras && !e.mixinCaller) {
+    delete e.mixinName; delete e.mixinConfig; delete e.modId; delete e.modName; delete e.modJar;
+    delete e.mixinOwner; delete e.finalAttributedMod;
+  }
   e.evidence = extractEvidence(t);
   return e;
 }

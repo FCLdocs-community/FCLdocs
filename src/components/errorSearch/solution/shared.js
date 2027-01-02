@@ -13,6 +13,7 @@ export const modIdFromClass = (cls) => {
     "com", "net", "org", "io", "dev", "me", "cn", "top", "xyz", "moe", "github", "gitlab", "mc", "libraries",
     "client", "common", "core", "api", "mods", "util", "impl", "internal", "mixin", "mod", "addon",
     "forge", "fabric", "neoforge", "neoforged", "loader", "launch", "transform", "event", "events", "minecraft",
+    "java", "javax", "jdk", "sun", "jna", "modrinth", "theseus",
     "world", "level", "entity", "block", "item", "gui", "screen", "network", "packet", "command", "data", "registry",
   ]);
   // “<前缀>.<作者>.mods.<模组>” 这类结构（net.caffeinemc.mods.sodium）：mods 之后才是模组名
@@ -22,7 +23,7 @@ export const modIdFromClass = (cls) => {
     if (after) return after;
   }
   const hit = parts.find((p2, i) => i > 0 && /^[a-z][a-z0-9_]*$/.test(p2) && !skip.has(p2));
-  return hit || parts[0] || "";
+  return hit || (!skip.has(parts[0]) ? parts[0] : "");
 };
 
 // 去掉 Fabric semver 末尾的构建分隔符（0.30.3- -> 0.30.3）和多余括号

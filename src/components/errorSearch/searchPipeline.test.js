@@ -684,7 +684,7 @@ describe('第四十九批：最终证据回选与可恢复终态', () => {
       '[main/ERROR]: OpenJDK exited with code: 1',
     ].join('\n'), []);
     expect(c.entities.type).toBe('native_crash');
-    expect(c.rootCause.lineNo).toBe(8);
+    expect(c.rootCause.lineNo).toBe(6);
     expect(c.evidenceChain.secondaryIssues.some((x) => x.exception === 'ConcurrentModificationException' && x.lineNo === 2)).toBe(true);
     expect(c.solution.evidence).toContain('因果尚未确定');
   });

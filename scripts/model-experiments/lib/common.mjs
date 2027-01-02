@@ -32,26 +32,44 @@ export function readJsonl(file) {
 }
 
 /**
- * 读取单个 bundle 的日志文本（上限 2MB，逐文件按名过滤 log/crash）。
- * 只 stat/读取已知路径，不做目录遍历。
+ * 读取单个 bundle 的日志文本（总上限 2MB，逐文件按名过滤 log/crash）。
+ * 只 stat/读取已知路径，不做目录遍历。debug.log 通常远大于其它文件，
+ * 因此限制单文件预算并优先保留 hs_err/crash/latest，避免最终报告被截掉。
  */
 export function readBundle(bundle, root = HDD_ROOT, maxTotal = 2 * 1024 * 1024) {
   const dir = path.join(root, bundle);
+  const rank = (name) => /hs_err/i.test(name) ? 0 : /crash/i.test(name) ? 1
+    : /latest/i.test(name) ? 2 : /(?:^|\W)(?:main|game)(?:\W|$)/i.test(name) ? 3
+      : /debug/i.test(name) ? 5 : 4;
+  const names = fs.readdirSync(dir).filter((fn) => /\.log$|crash/i.test(fn))
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const out = [];
   let total = 0;
-  for (const fn of fs.readdirSync(dir)) {
-    if (!/\.log$|crash/i.test(fn)) continue;
+  const perFileCap = 512 * 1024;
+  for (const fn of names) {
     const p = path.join(dir, fn);
     let st;
     try { st = fs.statSync(p); } catch { continue; }
     if (!st.isFile() || st.size > 4 * 1024 * 1024) continue;
-    const cap = Math.min(st.size, Math.max(0, maxTotal - total));
+    const cap = Math.min(st.size, perFileCap, Math.max(0, maxTotal - total));
     if (cap <= 0) break;
     const fd = fs.openSync(p, 'r');
-    const buf = Buffer.alloc(cap);
-    fs.readSync(fd, buf, 0, cap, 0);
+    let text;
+    if (st.size > cap) {
+      const headCap = Math.floor(cap / 2);
+      const tailCap = cap - headCap;
+      const head = Buffer.alloc(headCap);
+      const tail = Buffer.alloc(tailCap);
+      fs.readSync(fd, head, 0, headCap, 0);
+      fs.readSync(fd, tail, 0, tailCap, st.size - tailCap);
+      text = `${head.toString('utf8')}\n[... bundle audit middle omitted ...]\n${tail.toString('utf8')}`;
+    } else {
+      const buf = Buffer.alloc(cap);
+      fs.readSync(fd, buf, 0, cap, 0);
+      text = buf.toString('utf8');
+    }
     fs.closeSync(fd);
-    out.push(buf.toString('utf8'));
+    out.push(text);
     total += cap;
   }
   return out.join('\n');

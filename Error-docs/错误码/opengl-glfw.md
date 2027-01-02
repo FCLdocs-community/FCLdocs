@@ -5,7 +5,9 @@ fingerprint:
   - "j org.lwjgl.glfw.glfw.glfwgeterror(lorg/lwjgl/pointerbuffer;)i+15"
   - "trying 3.2: glfw error: wgl: the driver does not appear to support opengl"
   - "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile"
+  - "WindowInitFailed: GLFW error 65542: WGL: The driver does not appear to support OpenGL"
 aliases:
+  - "WindowInitFailed: GLFW error 65542: WGL: The driver does not appear to support OpenGL"
   - "java.lang.illegalstateexception: failed to create a glfw window with any profile"
   - "[main/error]: warning : glfwinit took 1.# seconds to start."
   - "caused by: java.lang.illegalstateexception: failed to create a glfw window with any profile"

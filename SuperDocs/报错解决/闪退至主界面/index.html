@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hans" dir="ltr" class="docs-wrapper plugin-docs plugin-id-super docs-version-current docs-doc-page docs-doc-id-报错解决/闪退至主界面" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">闪退至主界面 | FCL 社区文档</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://fcldocs.top/SuperDocs/报错解决/闪退至主界面"><meta data-rh="true" property="og:locale" content="zh_Hans"><meta data-rh="true" name="docusaurus_locale" content="zh-Hans"><meta data-rh="true" name="docsearch:language" content="zh-Hans"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-super-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-super-current"><meta data-rh="true" property="og:title" content="闪退至主界面 | FCL 社区文档"><meta data-rh="true" name="description" content="本文涉及到的专有名词：闪退、日志、崩溃、内存、后台、渲染器、驱动、模组、存档、版本隔离、文件夹、截图、报错"><meta data-rh="true" property="og:description" content="本文涉及到的专有名词：闪退、日志、崩溃、内存、后台、渲染器、驱动、模组、存档、版本隔离、文件夹、截图、报错"><link data-rh="true" rel="icon" href="/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://fcldocs.top/SuperDocs/报错解决/闪退至主界面"><link data-rh="true" rel="alternate" href="https://fcldocs.top/SuperDocs/报错解决/闪退至主界面" hreflang="zh-Hans"><link data-rh="true" rel="alternate" href="https://fcldocs.top/SuperDocs/报错解决/闪退至主界面" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"闪退至主界面","item":"https://fcldocs.top/SuperDocs/报错解决/闪退至主界面"}]}</script><link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="FCL 社区文档 RSS Feed">
+<link rel="alternate" type="application/atom+xml" href="/blog/atom.xml" title="FCL 社区文档 Atom Feed">
+
+
+
+
+
+
+
+
+
+
+<style>
+        #fcl-site-bg {
+          position: fixed; inset: 0; z-index: -1;
+          background:
+            linear-gradient(rgba(255,255,255,0.15), rgba(255,255,255,0.15)),
+            url('/img/bj/樱花-浅.png') center / cover no-repeat;
+        }
+
+        html[data-theme='dark'] #fcl-site-bg {
+          background:
+            linear-gradient(rgba(13,15,20,0.25), rgba(13,15,20,0.25)),
+            url('/img/bj/樱花-暗.png') center / cover no-repeat;
+        }
+
+        #fcl-loading-overlay {
+          position: fixed; inset: 0; z-index: 99999;
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          background: #0d0f14; color: #e8e8e8;
+          transition: opacity 0.35s ease;
+          will-change: opacity;
+        }
+
+        #fcl-loading-overlay[data-theme='light'] {
+          background: #ffffff; color: #1c1e21;
+        }
+
+        #fcl-loading-overlay.fcl-loading-hidden {
+          opacity: 0; pointer-events: none;
+        }
+
+        #fcl-loading-overlay .fcl-loading-spinner {
+          width: 42px; height: 42px; border-radius: 50%;
+          border: 3px solid rgba(128,128,128,0.3);
+          border-top-color: #25c2a0;
+          animation: fcl-loading-spin 0.8s linear infinite;
+        }
+
+        #fcl-loading-overlay .fcl-loading-text {
+          margin-top: 14px; font-size: 15px;
+          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+          letter-spacing: 2px; opacity: 0.8;
+        }
+
+        @keyframes fcl-loading-spin {
+          to { transform: rotate(360deg); }
+        }
+      </style>
+<script>!function(){var e="dark";try{e=localStorage.getItem("theme")||"dark"}catch(e){}document.documentElement.setAttribute("data-theme",e);var t=document.createElement("div");if(t.id="fcl-site-bg",document.documentElement.appendChild(t),"/"===location.pathname){var d=document.createElement("div");d.id="fcl-loading-overlay",d.setAttribute("data-theme","light"===e?"light":"dark"),d.innerHTML='<div class="fcl-loading-spinner"></div><div class="fcl-loading-text">FCL 社区文档</div>',(document.body||document.documentElement).appendChild(d)}}()</script><link rel="stylesheet" href="/assets/css/styles.f90e5a35.css">
+<script src="/assets/js/runtime~main.77dea2e2.js" defer="defer"></script>
+<script src="/assets/js/main.7ce8b465.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||"dark"),document.documentElement.setAttribute("data-theme-choice",t||"dark")}(),function(){try{const c=new URLSearchParams(window.location.search).entries();for(var[t,e]of c)if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id="__docusaurus"><div role="region" aria-label="跳到主要内容"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">跳到主要内容</a></div><nav aria-label="主导航" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="切换导航栏" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/"><div class="navbar__logo"><img src="/img/fcl-icon.png" alt="FCL 教程" class="themedComponent_mlkZ themedComponent--light_NVdE" height="32" width="32"><img src="/img/fcl-icon.png" alt="FCL 教程" class="themedComponent_mlkZ themedComponent--dark_xIcU" height="32" width="32"></div><b class="navbar__title text--truncate">FCL 社区教程</b></a><div class="navbar__item dropdown dropdown--hoverable"><a href="#" aria-haspopup="true" aria-expanded="false" role="button" class="navbar__link fcl-desktop-dropdown">FCL 教程</a><ul class="dropdown__menu"><li><a class="dropdown__link" href="/docs/">FCL 新手教程</a></li><li><a aria-current="page" class="dropdown__link dropdown__link--active" href="/SuperDocs/">FCL 进阶教程</a></li><li><a class="dropdown__link" href="/FAQ/">FAQ 常见问题</a></li><li><a class="dropdown__link" href="/error/">错误日志排查</a></li></ul></div><div class="navbar__item dropdown dropdown--hoverable"><a href="#" aria-haspopup="true" aria-expanded="false" role="button" class="navbar__link fcl-desktop-dropdown">相关外部链接</a><ul class="dropdown__menu"><li><a href="https://fcl.miawa.cn/" target="_blank" rel="noopener noreferrer" class="dropdown__link navbar-external-link">FCL 官方文档</a></li><li><a href="https://github.com/FCL-Team/FoldCraftLauncher" target="_blank" rel="noopener noreferrer" class="dropdown__link navbar-external-link">FCL 代码仓库</a></li><li><a href="https://foldcraftlauncher.cn" target="_blank" rel="noopener noreferrer" class="dropdown__link navbar-external-link">FCL 下载站(非官方)</a></li></ul></div><a class="navbar__item navbar__link fcl-mobile-only" href="/docs/">FCL 新手教程</a><a aria-current="page" class="navbar__item navbar__link fcl-mobile-only navbar__link--active" href="/SuperDocs/">FCL 进阶教程</a><a class="navbar__item navbar__link fcl-mobile-only" href="/FAQ/">FAQ 常见问题</a><a class="navbar__item navbar__link fcl-mobile-only" href="/error/">错误日志排查</a><a href="https://fcl.miawa.cn/" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-external-link fcl-mobile-only">FCL 官方文档</a><a href="https://github.com/FCL-Team/FoldCraftLauncher" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-external-link fcl-mobile-only">FCL 代码仓库</a><a href="https://foldcraftlauncher.cn" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-external-link fcl-mobile-only">FCL 下载站(非官方)</a><a class="navbar__item navbar__link" href="/about">关于本站</a><a class="navbar__item navbar__link" href="/blog">更新内容</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><div class="toggle_vylO colorModeToggle_DEke"><button class="clean-btn toggleButton_gllP toggleButtonDisabled_aARS" type="button" disabled="" title="system mode" aria-label="切换浅色/暗黑模式（当前为system mode）"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP lightToggleIcon_pyhR"><path fill="currentColor" d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP darkToggleIcon_wfgR"><path fill="currentColor" d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP systemToggleIcon_QzmC"><path fill="currentColor" d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"></path></svg></button></div><div class="navbarSearchContainer_Bca1"><div class="navbar__search searchBarContainer_NW3z" dir="ltr"><input placeholder="搜索" aria-label="Search" class="navbar__search-input searchInput_YFbd" value=""><div class="loadingRing_RJI3 searchBarLoadingRing_YnHq"><div></div><div></div><div></div><div></div></div></div></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="回到顶部" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="文档侧边栏" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/SuperDocs/"><span class="linkLabel_WmDU">FCL 进阶教程</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/SuperDocs/手机启动器原理/minecraft移植到手机"><span class="categoryLinkLabel_W154">手机启动器原理</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/SuperDocs/FCL 启动器选项/全局游戏设置"><span class="categoryLinkLabel_W154">FCL 启动器选项</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/SuperDocs/布局创建/"><span class="categoryLinkLabel_W154">布局创建</span></a><button aria-label="展开侧边栏分类 &#x27;布局创建&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" href="/SuperDocs/报错解决/游戏加载错误"><span class="categoryLinkLabel_W154">报错解决</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/游戏加载错误"><span class="linkLabel_WmDU">游戏加载错误</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" tabindex="0" href="/SuperDocs/报错解决/闪退至主界面"><span class="linkLabel_WmDU">闪退至主界面</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/Crash报错"><span class="linkLabel_WmDU">Crash报错</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/Java虚拟机报错"><span class="linkLabel_WmDU">Java虚拟机报错</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/Vulkan报错"><span class="linkLabel_WmDU">Vulkan报错</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/渲染器选择错误"><span class="linkLabel_WmDU">渲染器选择错误</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/模组不兼容 或 缺少前置模组"><span class="linkLabel_WmDU">模组不兼容/缺少前置模组</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/光影错误"><span class="linkLabel_WmDU">光影错误</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SuperDocs/报错解决/存档错误"><span class="linkLabel_WmDU">存档错误</span></a></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/SuperDocs/联机途径/局域网连接"><span class="categoryLinkLabel_W154">联机途径</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/SuperDocs/开一个属于自己的服务器/认识服务器核心"><span class="categoryLinkLabel_W154">开一个属于自己的服务器</span></a></div></li></ul></nav></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_VOVn"><div class="docItemContainer_Djhp"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="页面路径"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="主页面" class="breadcrumbs__link" href="/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">报错解决</span></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">闪退至主界面</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">本页总览</button></div><div class="theme-doc-markdown markdown"><div class="theme-admonition theme-admonition-tip admonition_xJq3 alert alert--success"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 12 16"><path fill-rule="evenodd" d="M6.5 0C3.48 0 1 2.19 1 5c0 .92.55 2.25 1 3 1.34 2.25 1.78 2.78 2 4v1h5v-1c.22-1.22.66-1.75 2-4 .45-.75 1-2.08 1-3 0-2.81-2.48-5-5.5-5zm3.64 7.48c-.25.44-.47.8-.67 1.11-.86 1.41-1.25 2.06-1.45 3.23-.02.05-.02.11-.02.17H5c0-.06 0-.13-.02-.17-.2-1.17-.59-1.83-1.45-3.23-.2-.31-.42-.67-.67-1.11C2.44 6.78 2 5.65 2 5c0-2.2 2.02-4 4.5-4 1.22 0 2.36.42 3.22 1.19C10.55 2.94 11 3.94 11 5c0 .66-.44 1.78-.86 2.48zM4 14h5c-.23 1.14-1.3 2-2.5 2s-2.27-.86-2.5-2z"></path></svg></span>专有名词</div><div class="admonitionContent_BuS1"><p>本文涉及到的专有名词：<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">闪退</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">日志</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">崩溃</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">内存</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">后台</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">渲染器</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">驱动</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">模组</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">存档</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">版本隔离</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">文件夹</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">截图</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">报错</span></p></div></div>
+<header><h1>闪退至主界面</h1></header>
+<p>这里说的「闪退至主界面」，是指游戏窗口突然消失、回到了 FCL 主界面（或者直接回到手机桌面），但<strong>没有弹出</strong>「游戏意外退出」那个满屏<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">日志</span>的<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">崩溃</span>页面。</p>
+<p>它和 <a class="" href="/SuperDocs/报错解决/Crash报错">Crash报错</a> 的区别主要在于「有没有看到崩溃页」：</p>
+<ul>
+<li class="">弹出了「游戏意外退出」页：说明 FCL 收到了非 0 的退出码，直接按 <a class="" href="/SuperDocs/报错解决/Crash报错">Crash报错</a> 排查。</li>
+<li class="">没有弹出崩溃页，只看到游戏窗口没了：并不代表没出事，只是 FCL 没有展示详情页，<strong>日志仍然要找</strong>。</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="为什么没有崩溃页">为什么没有崩溃页<a href="#为什么没有崩溃页" class="hash-link" aria-label="为什么没有崩溃页的直接链接" title="为什么没有崩溃页的直接链接" translate="no">​</a></h2>
+<p>FCL 只会在游戏进程以非 0 退出码结束时打开崩溃详情页；如果退出码是 0，启动器不会展示那个页面。另外，有时进程在写出完整异常之前就被系统结束了，也可能只看到游戏窗口消失。</p>
+<p>所以「没有崩溃页」不等于「没有问题」，常见情况有：</p>
+<ul>
+<li class="">游戏是被系统当成<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">后台</span>进程杀掉的。</li>
+<li class=""><span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">内存</span>分配过多，系统可用内存不够。</li>
+<li class=""><span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">渲染器</span>或<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">驱动</span>在原生层出了问题，还没来得及抛 Java 异常。</li>
+<li class=""><span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">模组</span>或<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">存档</span>导致游戏进程直接退出。</li>
+<li class="">你其实是正常点了退出游戏，或者手动划掉了 FCL——这不叫闪退。</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="先把日志找出来">先把日志找出来<a href="#先把日志找出来" class="hash-link" aria-label="先把日志找出来的直接链接" title="先把日志找出来的直接链接" translate="no">​</a></h2>
+<p>没有崩溃页时，日志就是最主要的线索。先别急着重装游戏，按下面顺序找：</p>
+<ol>
+<li class=""><strong>FCL 游戏日志</strong>：<code>FCL/log/latest_game.log</code>，记录最近一次游戏启动和运行的输出。</li>
+<li class=""><strong>游戏自己的日志</strong>：<!-- -->
+<ul>
+<li class="">开启<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">版本隔离</span>时：<code>.minecraft/versions/&lt;版本名&gt;/logs/latest.log</code></li>
+<li class="">同时看看同目录下的 <code>logs/debug.log</code>、<code>logs/fml-client-latest.log</code>（如果有）。</li>
+<li class="">关闭版本隔离时，这些文件在公共的 <code>.minecraft/logs/</code> 下。</li>
+</ul>
+</li>
+<li class=""><strong>崩溃报告</strong>：<code>.minecraft/versions/&lt;版本名&gt;/crash-reports/</code> 或 <code>.minecraft/crash-reports/</code>。有的话，里面往往写得更清楚。</li>
+<li class=""><strong>JVM 致命错误报告</strong>：文件名形如 <code>hs_err_pid数字.log</code>。出现它通常说明是<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">渲染器</span>、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">驱动</span>或原生库把 Java 虚拟机打崩了。</li>
+<li class=""><strong>启动器日志</strong>：在启动器设置里点「导出启动器日志」，能保留启动器这一侧发生了什么。</li>
+</ol>
+<div class="theme-admonition theme-admonition-tip admonition_xJq3 alert alert--success"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 12 16"><path fill-rule="evenodd" d="M6.5 0C3.48 0 1 2.19 1 5c0 .92.55 2.25 1 3 1.34 2.25 1.78 2.78 2 4v1h5v-1c.22-1.22.66-1.75 2-4 .45-.75 1-2.08 1-3 0-2.81-2.48-5-5.5-5zm3.64 7.48c-.25.44-.47.8-.67 1.11-.86 1.41-1.25 2.06-1.45 3.23-.02.05-.02.11-.02.17H5c0-.06 0-.13-.02-.17-.2-1.17-.59-1.83-1.45-3.23-.2-.31-.42-.67-.67-1.11C2.44 6.78 2 5.65 2 5c0-2.2 2.02-4 4.5-4 1.22 0 2.36.42 3.22 1.19C10.55 2.94 11 3.94 11 5c0 .66-.44 1.78-.86 2.48zM4 14h5c-.23 1.14-1.3 2-2.5 2s-2.27-.86-2.5-2z"></path></svg></span>怎么用 FCL 找日志</div><div class="admonitionContent_BuS1"><p>在 FCL 里打开「管理版本」，使用「浏览FCL日志文件夹」可以直接看 <code>FCL/log/</code>；也可以在「管理版本」里查看当前版本目录。找不到文件时，用手机自带的文件管理器搜索 <code>latest_game.log</code> 或 <code>latest.log</code>。</p></div></div>
+<p>打开日志后，先搜这些关键词：</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#bfc7d5;--prism-background-color:#292d3e"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#bfc7d5;background-color:#292d3e"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#bfc7d5"><span class="token plain">Exception</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">Caused by</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">Error</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">OutOfMemoryError</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">Killed</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">exit code</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">SIGSEGV</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">Fatal signal</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">hs_err_pid</span><br></div></code></pre></div></div>
+<p>先看<strong>最后一段报错</strong>，再顺着 <code>Caused by</code> 往下看，最底下那条通常才是根因。如果日志里只有退出码，没有 Java 异常栈，也把退出码记下来。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="按常见原因排查">按常见原因排查<a href="#按常见原因排查" class="hash-link" aria-label="按常见原因排查的直接链接" title="按常见原因排查的直接链接" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-内存不足或系统杀了后台">1. 内存不足或系统杀了后台<a href="#1-内存不足或系统杀了后台" class="hash-link" aria-label="1. 内存不足或系统杀了后台的直接链接" title="1. 内存不足或系统杀了后台的直接链接" translate="no">​</a></h3>
+<p><strong>表现：</strong> 玩着玩着突然回桌面；切出去回个消息再回来游戏就没了；大型<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">整合包</span>或开<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">光影</span>时更容易出现。日志末尾可能出现 <code>Killed</code>、<code>exit code 137</code>，或者干脆没有异常栈。</p>
+<p><strong>原因：</strong> 手机的内存要同时装系统和所有应用。给游戏分得太多，系统自己不够用，就会把游戏进程杀掉；分得太少，游戏自己又会 <code>OutOfMemoryError</code>。</p>
+<p><strong>解决：</strong></p>
+<ol>
+<li class="">在版本设置或<a class="" href="/SuperDocs/FCL 启动器选项/全局游戏设置">全局游戏设置</a>里降低「游戏内存」，一次降 256～512 MB 再试。</li>
+<li class="">不要直接把内存拉满，给系统留出空间；一般不要超过设备总内存的一半。</li>
+<li class="">启动前关掉不用的后台应用，尤其是相机、视频、大型游戏。</li>
+<li class="">降低<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">视距</span>、关闭光影、减少常驻模组。</li>
+<li class="">检查手机省电策略有没有限制 FCL 后台运行。不同品牌设置位置不一样，别把 FCL 加入「深度休眠」名单。</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-渲染器或驱动问题">2. 渲染器或驱动问题<a href="#2-渲染器或驱动问题" class="hash-link" aria-label="2. 渲染器或驱动问题的直接链接" title="2. 渲染器或驱动问题的直接链接" translate="no">​</a></h3>
+<p><strong>表现：</strong> 启动游戏后黑屏一下就回主界面；刚进世界、切维度、开光影就消失；日志里出现 <code>SIGSEGV</code>、<code>Fatal signal</code>、<code>hs_err_pid</code>，或开头写着 <code>Renderer: xxx</code>，问题帧指向 <code>libgl4es</code>、<code>libEGL</code>、<code>libvulkan</code> 等图形库。</p>
+<p><strong>原因：</strong> 你选的<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">渲染器</span>可能不适合当前游戏版本或手机 <span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">GPU</span>，也可能是 Vulkan 或 OpenGL <span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">驱动</span>在原生层<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">崩溃</span>。</p>
+<p><strong>解决：</strong></p>
+<ol>
+<li class="">回到 FCL 主页，<strong>长按「启动」</strong>，换一个渲染器再启动。</li>
+<li class="">默认的 Krypton Wrapper 不行时，可以试 MobileGlues；老版本可以试 Holy-GL4ES 或 VGPU；具体选择见 <a class="" href="/SuperDocs/报错解决/渲染器选择错误">渲染器选择错误</a>。</li>
+<li class="">先关闭光影，再测试游戏能不能进。只在开光影时闪退，去看 <a class="" href="/SuperDocs/报错解决/光影错误">光影错误</a>。</li>
+<li class="">日志里出现 Vulkan、<code>VK_ERROR_</code> 或 <code>BackendCreationException</code> 时，看 <a class="" href="/SuperDocs/报错解决/Vulkan报错">Vulkan报错</a>。</li>
+<li class="">日志里出现 <code>Problematic frame</code>、<code>SIGSEGV</code> 或 <code>hs_err_pid</code>，先按 <a class="" href="/SuperDocs/报错解决/Java虚拟机报错">Java虚拟机报错</a> 的原生崩溃部分处理。</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-模组不兼容或缺少前置">3. 模组不兼容或缺少前置<a href="#3-模组不兼容或缺少前置" class="hash-link" aria-label="3. 模组不兼容或缺少前置的直接链接" title="3. 模组不兼容或缺少前置的直接链接" translate="no">​</a></h3>
+<p><strong>表现：</strong> 进入世界时闪退，或者加载到一半窗口消失；日志里有 <code>NoSuchMethodError</code>、<code>NoClassDefFoundError</code>、<code>Mixin</code>、<code>Missing</code>、某个模组的名字。</p>
+<p><strong>原因：</strong> 模组之间冲突、缺少<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">前置模组</span>、模组版本和游戏版本对不上，或者模组文件被<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">解压</span>成了<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">文件夹</span>。</p>
+<p><strong>解决：</strong></p>
+<ol>
+<li class="">看日志里反复出现的模组名，先禁用最近新装的模组。</li>
+<li class="">确认模组是 <code>.jar</code> 文件，不是解压后的文件夹。</li>
+<li class="">确认前置模组齐全、版本匹配。</li>
+<li class="">用「禁用一半、再启用一半」的二分法，找出具体是哪个模组。</li>
+<li class="">更详细的对照方法看 <a class="" href="/SuperDocs/报错解决/模组不兼容 或 缺少前置模组">模组不兼容或缺少前置模组</a>。</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-存档或世界文件问题">4. 存档或世界文件问题<a href="#4-存档或世界文件问题" class="hash-link" aria-label="4. 存档或世界文件问题的直接链接" title="4. 存档或世界文件问题的直接链接" translate="no">​</a></h3>
+<p><strong>表现：</strong> 一进某个特定存档就闪退，新建世界却正常；日志里出现区块、区域文件、<code>level.dat</code> 等字样。</p>
+<p><strong>解决：</strong></p>
+<ol>
+<li class="">先备份整个存档文件夹。</li>
+<li class="">试试新建一个世界，确认是存档问题还是游戏环境问题。</li>
+<li class="">按 <a class="" href="/SuperDocs/报错解决/存档错误">存档错误</a> 检查版本是否降级、模组或<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">数据包</span>是否被删除。</li>
+<li class="">不要在游戏运行时用清理软件整理存档目录。</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-游戏文件损坏或-java-不匹配">5. 游戏文件损坏或 Java 不匹配<a href="#5-游戏文件损坏或-java-不匹配" class="hash-link" aria-label="5. 游戏文件损坏或 Java 不匹配的直接链接" title="5. 游戏文件损坏或 Java 不匹配的直接链接" translate="no">​</a></h3>
+<p><strong>表现：</strong> 以前能玩，某次换版本、换 Java 或清理文件后开始闪退；日志里有 <code>UnsatisfiedLinkError</code>、<code>UnsupportedClassVersionError</code>、<code>Class path entries reference missing files</code>。</p>
+<p><strong>解决：</strong></p>
+<ol>
+<li class="">Java 版本设置先改回「自动选择」。</li>
+<li class="">在版本管理里检查游戏文件完整性，必要时重新<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">下载</span>版本。</li>
+<li class="">不要把电脑上的 JRE 直接塞进手机，优先用启动器自带的 Java。</li>
+<li class="">启动阶段就失败的，按 <a class="" href="/SuperDocs/报错解决/游戏加载错误">游戏加载错误</a> 排查。</li>
+</ol>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="一次只改一项">一次只改一项<a href="#一次只改一项" class="hash-link" aria-label="一次只改一项的直接链接" title="一次只改一项的直接链接" translate="no">​</a></h2>
+<p>排查闪退最忌讳同时改一堆东西。推荐顺序：</p>
+<ol>
+<li class="">找到并保存日志，记下闪退前你正在做什么（启动游戏、进入世界、开光影、切维度、联机）。</li>
+<li class="">先关光影、减少模组，再换渲染器，再考虑改内存。</li>
+<li class="">每改一项就启动一次，确认问题有没有变化。</li>
+<li class="">能稳定复现时，再通过禁用模组或换设备对比缩小范围。</li>
+</ol>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="求助时该发什么">求助时该发什么<a href="#求助时该发什么" class="hash-link" aria-label="求助时该发什么的直接链接" title="求助时该发什么的直接链接" translate="no">​</a></h2>
+<p>不要只发一张「游戏没了」的<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">截图</span>。至少附上：</p>
+<ul>
+<li class="">完整的 <code>FCL/log/latest_game.log</code>，或者 <code>logs/latest.log</code>。</li>
+<li class=""><code>crash-reports/</code> 里的报告（如果有）。</li>
+<li class=""><code>hs_err_pid数字.log</code>（如果有）。</li>
+<li class="">游戏版本、<span class="termLink_DYJw" style="color:#var(--ifm-color-primary)" role="button" tabindex="0">模组加载器</span>、渲染器、Java 版本、手机型号。</li>
+<li class="">闪退前做了什么、能不能稳定复现。</li>
+</ul>
+<p>能直接发完整日志文件时，尽量用文件分享，不要截屏拼接。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="下一步">下一步<a href="#下一步" class="hash-link" aria-label="下一步的直接链接" title="下一步的直接链接" translate="no">​</a></h2>
+<p>如果闪退时出现了「游戏意外退出」页面，按 <a class="" href="/SuperDocs/报错解决/Crash报错">Crash报错</a> 操作；如果是启动阶段就失败，看 <a class="" href="/SuperDocs/报错解决/游戏加载错误">游戏加载错误</a>；怀疑渲染器，直接看 <a class="" href="/SuperDocs/报错解决/渲染器选择错误">渲染器选择错误</a>。</p></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/FCLdocs-community/FCLdocs/edit/main/SuperDocs/4.报错解决/2.闪退至主界面.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>编辑此页</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="文件选项卡"><a class="pagination-nav__link pagination-nav__link--prev" href="/SuperDocs/报错解决/游戏加载错误"><div class="pagination-nav__sublabel">上一页</div><div class="pagination-nav__label">游戏加载错误</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/SuperDocs/报错解决/Crash报错"><div class="pagination-nav__sublabel">下一页</div><div class="pagination-nav__label">Crash报错</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#为什么没有崩溃页" class="table-of-contents__link toc-highlight">为什么没有崩溃页</a></li><li><a href="#先把日志找出来" class="table-of-contents__link toc-highlight">先把日志找出来</a></li><li><a href="#按常见原因排查" class="table-of-contents__link toc-highlight">按常见原因排查</a><ul><li><a href="#1-内存不足或系统杀了后台" class="table-of-contents__link toc-highlight">1. 内存不足或系统杀了后台</a></li><li><a href="#2-渲染器或驱动问题" class="table-of-contents__link toc-highlight">2. 渲染器或驱动问题</a></li><li><a href="#3-模组不兼容或缺少前置" class="table-of-contents__link toc-highlight">3. 模组不兼容或缺少前置</a></li><li><a href="#4-存档或世界文件问题" class="table-of-contents__link toc-highlight">4. 存档或世界文件问题</a></li><li><a href="#5-游戏文件损坏或-java-不匹配" class="table-of-contents__link toc-highlight">5. 游戏文件损坏或 Java 不匹配</a></li></ul></li><li><a href="#一次只改一项" class="table-of-contents__link toc-highlight">一次只改一项</a></li><li><a href="#求助时该发什么" class="table-of-contents__link toc-highlight">求助时该发什么</a></li><li><a href="#下一步" class="table-of-contents__link toc-highlight">下一步</a></li></ul></div></div></div></div></main></div></div></div></div>
+</body>
+</html>

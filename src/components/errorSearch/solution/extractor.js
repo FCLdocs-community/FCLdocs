@@ -1875,7 +1875,8 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // 移动端 Krypton + JNA 加载 libc.so.6 失败：优先换 MG
-  if (!e.type && /loading jna/i.test(t) && /libc\.so\.6/i.test(t)) {
+  if (!e.type && (/loading jna/i.test(t) && /libc\.so\.6/i.test(t)
+      || /[\\/]jna[\\/][^\r\n]*\.tmp[^\r\n]*dlopen failed:\s*library\s+"libc\.so\.6"\s+not found/i.test(t))) {
     e.type = "mobile_libc_jna";
     e.suspectPage = "native-link-libc-so";
     const jl = t.match(/dlopen failed: library "([^"]+)" not found/i);
@@ -2689,7 +2690,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // 4.9h) 模组 jar 损坏（Missing fallback icons）
-  if (!e.type && /Missing fallback icons\. The mod is damaged/i.test(t)) {
+  if (/Missing fallback icons\. The mod is damaged/i.test(t)) {
     e.type = "damaged_mod_assets";
     const frameMod = t.match(/Missing fallback icons[^\n]*\n\s*at\s+TRANSFORMER\/([\w-]+)@/i);
     if (frameMod) {
@@ -3147,6 +3148,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if ((!e.type || e.type === "loader_too_old") && (/Unable to read a class file correctly/i.test(t)
     || (asmInvalidClass && /org\.objectweb\.asm\.ClassReader\.<init>/i.test(t)))) {
     e.type = "asm_parse";
+    e.asmRuntimeLibrary = /app_runtime[\\/]lwjgl[\\/]/i.test(t);
     if (asmInvalidClass) {
       e.asmInvalidClass = true;
       const ae = t.match(/(java\.lang\.IllegalArgumentException[^\n]*)/);
@@ -8278,7 +8280,8 @@ export function extractEntities(text) {  const t = String(text || "");
           ...fixRows.filter((x) => e.dependencyIssues.some((d) => d.target === x.id)).map((x) => `${x.id}${x.want ? ` ${x.want}` : ""}`),
           ...Array.from(t.matchAll(/Fix:\s*add\s*\[[^\n]*?add:([\w.-]+)\s+([\w.+/-]+)/gi)).map((m) => `${m[1]} ${m[2]}`),
         ];
-        if (additions.length) e.fixAdd = Array.from(new Set([...(e.fixAdd || []), ...additions]));
+        const knownFixTargets = new Set((e.fixAdd || []).map((item) => String(item).split(/\s+/)[0]));
+        if (additions.length) e.fixAdd = Array.from(new Set([...(e.fixAdd || []), ...additions.filter((item) => !knownFixTargets.has(String(item).split(/\s+/)[0]))]));
         delete e.conflicts; delete e.depWrong;
       }
       delete e.priority; delete e.suspectPage;
@@ -8418,8 +8421,9 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // Forge 早期显示提供器超时是窗口/图形初始化失败，后续 IllegalStateException 只是包装。
-  if (/Failed to initialize graphics window with current settings[\s\S]{0,500}?Timed out trying to setup the Game Window/i.test(t)
-      && /DisplayWindow\.initWindow|ImmediateWindowHandler/i.test(t)) {
+  if ((/Failed to initialize graphics window with current settings[\s\S]{0,500}?Timed out trying to setup the Game Window/i.test(t)
+      || /ERROR DISPLAY[\s\S]{0,1200}?Timed out trying to setup the Game Window/i.test(t))
+      && /DisplayWindow\.initWindow|ImmediateWindowHandler|ERROR DISPLAY/i.test(t)) {
     e.type = "window_init_timeout";
     e.windowTimeout = true;
     delete e.priority; delete e.suspectPage; delete e.suspect;

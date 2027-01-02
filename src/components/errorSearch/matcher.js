@@ -71,7 +71,7 @@ const REPORTED_EXCEPTION_RE = /\bReported exception thrown\b|\bReportedException
 // 所有图形后端均创建失败时，窗口初始化异常才是最终结果；退出码 0 不代表启动成功。
 const WINDOW_INIT_FAILED_RE = /\bWindow(?:\.|\$)WindowInitFailed\b/;
 // hs_err 是 JVM 已终止后写出的最终报告；文件拼接顺序和此前进世界/启动标记不能把它降级为正常。
-const FATAL_JVM_REPORT_RE = /#\s*A fatal error has been detected by the Java Runtime Environment|#\s*There is insufficient memory for the Java Runtime Environment|FATAL ERROR in native method/i;
+const FATAL_JVM_REPORT_RE = /#\s*A fatal error has been detected by the Java Runtime Environment|#\s*There is insufficient memory for the Java Runtime Environment|^\s*#?\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*[(：:]|FATAL ERROR in native method/im;
 // JVM 在进入游戏前明确终止：不能因为没有 Minecraft Crash Report 而标成 unknown。
 const JVM_CREATE_FAILURE_RE = /Could not create the Java Virtual Machine\.[\s\S]{0,300}?(?:A fatal exception has occurred|Program will exit)/i;
 const MODULE_RESOLUTION_FAILURE_RE = /(?:Error while resolving modules\.|Caused by:\s*java\.lang\.module\.ResolutionException)[\s\S]{0,1200}?(?:ModuleLayerHandler\.buildLayer|Launcher\.run|BootstrapLauncher\.run)/i;
@@ -211,6 +211,9 @@ function latestLogSession(text) {
   if (fatalAt >= 0 && fatalAt < last.index && hsTime && tailTimes.length && tailTimes.every((time) => time <= hsTime)) return text;
   if (fatalAt >= 0 && fatalAt < last.index && /Setting user:/i.test(tail)
       && !/logged in with entity id|加入了游戏|joined server|Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
+  const crashAt = text.search(/---- Minecraft Crash Report ----/i);
+  const crashTime = crashAt >= 0 ? text.slice(crashAt).match(/Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
+  if (crashAt >= 0 && crashAt < last.index && crashTime && tailTimes.length && tailTimes.every((time) => time <= crashTime)) return text;
   return tail;
 }
 
@@ -304,6 +307,18 @@ function hasRecoveredResourceLoadFailure(raw) {
   return !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|OutOfMemoryError|Exception in thread|ModLoadingException|Failed to start FML/i.test(afterLast);
 }
 
+// 光影编译器明确关闭光影后仍完成资源/进度加载，是已捕获的降级，不是进程崩溃。
+function hasRecoveredShaderCompileFailure(raw) {
+  const marker = /(?:Failed to create shader rendering pipeline,?\s*)?disabling shaders!?/i.exec(raw);
+  if (!marker) return false;
+  const before = raw.slice(Math.max(0, marker.index - 8000), marker.index);
+  const after = raw.slice(marker.index);
+  if (!/ShaderCompileException|Couldn't compile|Failed to compile[^\n]*shader|shader[^\n]*not supported/i.test(before)) return false;
+  if (!/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|joined server|Connected to a server/i.test(after)) return false;
+  return !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|OutOfMemoryError|Exception in thread|ThreadGroup:uncaughtException/i.test(after)
+    && !hasFailedWrapperExit(after) && !openjdkNonzeroExit(after);
+}
+
 // 资源重载器明确捕获 OOM、移除全部资源包并继续后续加载时，只证明这次重载
 // 已恢复；没有崩溃报告或失败退出码不能断言客户端进程崩溃，也不能假装已经启动完成。
 function hasRecoveredResourceReloadOom(raw) {
@@ -350,6 +365,11 @@ function hasPostWorldUncaughtException(raw) {
   const cleanStopAt = afterJoin.search(/Stopping!\s*(?:\r?\n|$)/i);
   if (cleanStopAt >= 0 && !hasFailedWrapperExit(afterJoin) && !openjdkNonzeroExit(afterJoin)
     && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|Encountered an unexpected exception|A fatal error has been detected|hs_err_pid|OutOfMemoryError|ExceptionInInitializerError|Window(?:\.|\$)WindowInitFailed|Exception in thread|ThreadGroup:uncaughtException/i.test(afterJoin)) return false;
+  // 光影编译器明确关闭光影后，后续编译栈是已捕获的降级；仍有渲染/保存活动时不是进程崩溃。
+  if (/Failed to create shader rendering pipeline, disabling shaders!/i.test(afterJoin)
+      && /cursor visibility:|Destroying pipeline|Creating pipeline for dimension|Saving and pausing game/i.test(afterJoin)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|OutOfMemoryError|Exception in thread|ThreadGroup:uncaughtException/i.test(afterJoin)
+      && !hasFailedWrapperExit(afterJoin) && !openjdkNonzeroExit(afterJoin)) return false;
   const lines = Array.from(raw.matchAll(/^.*$/gm));
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
@@ -533,7 +553,7 @@ export function detectOutcome(text) {
   if (hasPostWorldUncaughtException(raw)) return 'crashed';
   if (/Failed to instantiate constructor[\s\S]{0,1600}?IssueManager\.lambda\$initiateIssues/i.test(raw)
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status:\s*exit (?:status|code):\s*[1-9]|Sound engine started|TitleScreen opened|Time from main menu to in-game/i.test(raw)) return 'unknown';
-  if (hasRecoveredResourceLoadFailure(raw)) return 'launched';
+  if (hasRecoveredResourceLoadFailure(raw) || hasRecoveredShaderCompileFailure(raw)) return 'launched';
   if (hasNonFatalLifecycleFailure(raw)) return 'launched';
   // 早期独立警告仍由整段匹配保留；必需依赖会阻塞加载，但没有退出记录时不能推断进程已崩溃。
   // 必须先判断后续会话是否恢复：theseus 的早期线程异常可能发生在真正进世界之前。
@@ -1215,6 +1235,8 @@ export function matchError(rawText, entries, options = {}) {
 
   const results = [];
   for (const entry of entries) {
+    // 启动前环境要求（如 NeedsMoreMemory）不是模组加载失败，不能由泛化加载页占用首选。
+    if (cfg.structuredFacts?.type === 'launch_requirement' && entry.id.endsWith('mod-loading-failed')) continue;
     const fpNorm = (entry.fingerprints || []).map(normalizeLog).filter(Boolean);
     const aliasNorm = (entry.aliases || []).map(normalizeLog).filter(Boolean);
     const keywords = (entry.keywords || []).map((k) => normalizeLog(k)).filter(Boolean);

@@ -32,7 +32,8 @@ export function arbitrateResults({ ruleResults = [], modelResults = [], entities
   // 规则链掌握候选主权；模型 softmax 分数在真实日志上已证实会饱和，不能作为推翻规则的可靠性信号。
   // 双方候选页不一致时标记 needsConfirmation 并写明两条证据来源，保证结论可解释。
   const topRule = rules[0] || null;
-  const topModel = models[0] || null;
+  // 冲突判断必须使用模型原始首选；去重后的次选不能冒充模型首选。
+  const topModel = modelResults.find((r) => r && r.id) || null;
   const ruleScore = topRule ? Number(topRule.score || 0) : 0;
   const modelScore = topModel ? Number(topModel.max ?? topModel.score ?? 0) : 0;
   const rootCauseConflict = Boolean(topRule && topModel && suffix(topRule.id) !== suffix(topModel.id));

@@ -2819,6 +2819,7 @@ function buildSolutionRaw(fault, entities) {
           e.runtimeLive ? (e.runtimeAnchor || "Unreported exception thrown!") : (e.runtimeDesc ? `Description: ${e.runtimeDesc}` : "最终崩溃报告"),
           `NullPointerException: ${e.npe || "空指针"}`,
           e.mcef ? `早期 mcef 的 ${e.libName || "JCEF 本地库"}加载失败也有记录，但不能替代最终报告的直接异常` : "",
+          e.runtimeFrame || (e.finalAttributedMod && e.finalAttributedFrame) ? `；最终调用帧：${e.runtimeFrame || e.finalAttributedFrame}` : "",
           e.earlierClassCast ? `；早期另有 ClassCastException: ${e.earlierClassCast}，它是独立历史故障，不是最终 NPE 的根因` : "",
         ]).join("；"),
         steps: A([
@@ -2860,7 +2861,7 @@ function buildSolutionRaw(fault, entities) {
       evidence: A([
         e.runtimeLive ? (e.runtimeAnchor || "Unreported exception thrown!") : (e.runtimeDesc ? `Description: ${e.runtimeDesc}` : "最终崩溃报告"),
         `NullPointerException: ${e.npe || "空指针"}`,
-        e.runtimeFrame ? `崩溃调用帧：${e.runtimeFrame}` : "",
+        e.runtimeFrame || e.finalAttributedFrame ? `崩溃调用帧：${e.runtimeFrame || e.finalAttributedFrame}` : "",
         e.runtimeVersion ? `对应版本 ${e.runtimeVersion}` : "",
         e.runtimeTriggerMod ? `；触发路径另经过 ${e.runtimeTriggerMod} 的 ${e.runtimeTriggerFrame}` : "",
       ]).join("；"),
@@ -5111,7 +5112,9 @@ function buildSolutionRaw(fault, entities) {
       fault: `${fw} 安装不完整`,
       evidence: e.patchMissingFile
         ? `加载器报安装已损坏，并缺少必需的 ${e.patchMissingFile}：补丁后的游戏 jar 没有正确生成`
-        : `${fw} 找不到 .forge_patched_minecraft，说明补丁后的游戏 jar 没有正确生成`,
+        : e.finalEvidence?.raw
+          ? `${e.finalEvidence.raw}；Forge/NeoForge 在系统模组扫描阶段没有找到 minecraft，游戏 jar 未被加载器识别`
+          : `${fw} 找不到 .forge_patched_minecraft，说明补丁后的游戏 jar 没有正确生成`,
       steps: [
         `在启动器里删除这个版本，然后重新安装对应的 ${fw}`,
         "不要手动替换版本 jar 或单独补 libraries 里的文件",
@@ -6086,7 +6089,7 @@ function buildSolutionRaw(fault, entities) {
     if (e.warningOnly && e.libName) {
       return {
         fault: `${e.libName} 本地库不可用（运行中的功能警告）`,
-        evidence: `UnsatisfiedLinkError: no ${e.libName} in java.library.path；游戏随后仍继续运行`,
+        evidence: e.finalEvidence?.raw || `UnsatisfiedLinkError: no ${e.libName} in java.library.path；游戏随后仍继续运行`,
         steps: [
           `核对 ${e.libName} 由哪个功能组件提供，更新该组件到与当前设备架构匹配的构建`,
           "若不需要对应原生功能，可在备份实例后暂时禁用提供它的组件",
@@ -6105,7 +6108,9 @@ function buildSolutionRaw(fault, entities) {
           "；失败发生在 Android 原生依赖加载链，日志没有证明是 Java 类或前置模组缺失",
         ]).join(""),
         steps: [
-          `更新 ${owner} 到明确支持当前 Minecraft、加载器和 Android 平台的构建，或备份后临时移出它做对照`,
+          /JNA/i.test(owner)
+            ? "更新启动器及其 JNA 运行时到明确支持当前 Android 系统的构建；不要通过删除游戏模组修复启动器原生库缺失"
+            : `更新 ${owner} 到明确支持当前 Minecraft、加载器和 Android 平台的构建，或备份后临时移出它做对照`,
           `核对启动器提取的 JNA 与 ${owner} 原生组件是否完整、同架构；清理该组件的 natives 缓存后让启动器重新解压`,
           "不要从桌面 Linux 包复制 libm.so.6 或其它动态库到手机目录；若整合包依赖未适配 Android 的原生组件，应更换对应构建",
           "保留完整 UnsatisfiedLinkError、调用帧和启动器/组件版本反馈维护者",
@@ -6152,7 +6157,7 @@ function buildSolutionRaw(fault, entities) {
         fault: `MCEF 加载 ${e.libName || "Chromium 本地库"} 失败`,
         evidence: A([
           e.finalEvidence?.raw || `UnsatisfiedLinkError: ${e.lib}`,
-          e.libMod ? `；MCEF 由 ${e.libMod} 加载` : "",
+          e.libMod && !/^mcef$/i.test(e.libMod) ? `；MCEF 由 ${e.libMod} 加载` : "",
           "；失败文件位于 MCEF 自带 libraries 目录，应核对 MCEF 的平台包与依赖，而不是按 Java 缺类处理",
         ]).join(""),
         steps: [
@@ -6920,7 +6925,7 @@ function buildSolutionRaw(fault, entities) {
       return {
         fault: "Android 应用存储空间不足，DataStore 写入失败",
         evidence: A([
-          e.accessErr || "java.io.IOException: write failed: ENOSPC (No space left on device)",
+          e.finalEvidence?.raw || e.accessErr || "ENOSPC (No space left on device)",
           e.diskWriteContext ? `；${e.diskWriteContext}` : "",
           e.diskWriteFrames?.length ? `；相关栈帧 ${e.diskWriteFrames.slice(0, 4).join(" → ")}` : "",
           "，这次写入失败发生在启动器应用数据存储，不是游戏存档保存",
@@ -7766,6 +7771,20 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "jvm_agent_incompatible") {
+    return {
+      fault: "Java 代理（Cacio）与当前 JDK 内部 API 不兼容",
+      evidence: `${e.finalEvidence?.raw || `ClassNotFoundException: ${e.jvmAgentClass || "sun/java2d/SurfaceManagerFactory"}`}；调用方为 Cacio CTCJavaAgent，发生在 -javaagent 的 premain 阶段`,
+      steps: [
+        "更新启动器及其 Cacio/AWT 兼容组件到明确支持当前 Java 运行时的版本",
+        "备份启动参数后，移除日志中不兼容的 Cacio -javaagent 做对照；若启动器自动管理该参数，应关闭对应 Cacio 兼容功能而不是手动改游戏模组",
+        "核对启动器附带的 Java、Cacio agent 与共享库是否成套；不要从其它 JDK 单独复制内部类",
+        "保留 premain 完整异常栈和启动器版本反馈维护者",
+      ],
+      notes: ["缺失的是 JDK 内部类，不是游戏模组前置；不能靠补一个 jar 或删除业务模组修复"],
+    };
+  }
+
   if (e.type === "missing_class" || e.mixinAttachMissing) {
     if (e.guiFactoryMod) {
       return {
@@ -7777,6 +7796,18 @@ function buildSolutionRaw(fault, entities) {
           "后续 LaunchClassLoader 的 NPE 是同类加载失败包装；早期 ASM module-info 警告不能替代这个 GUI 工厂错误",
         ],
         notes: ["这是 GUI 工厂创建阻塞，不是已进世界后的运行时崩溃；日志后面的本地服务器登录不代表客户端已启动"],
+      };
+    }
+    if (/^org\.lwjgl\.sdl\.SDL(?:Platform)?$/i.test(e.missingClass || "")) {
+      return {
+        fault: "LWJGL 的 SDL 接口在当前运行时不完整",
+        evidence: e.finalEvidence?.raw || `ClassNotFoundException: ${e.missingClass}`,
+        steps: [
+          "更新启动器及其 LWJGL 运行时，确保 lwjgl-sdl 与当前 Minecraft、Java 和渲染后端配套",
+          "清理启动器中该版本的 LWJGL/natives 缓存后让启动器重新下载完整运行库",
+          "不要通过删除业务模组或单独补一个同名 jar 修复；这是窗口后端运行库缺类",
+        ],
+        notes: ["最终崩溃报告点名 SDL/SDLPlatform 缺类；早期 Cacio 代理缺类不是这次最终窗口初始化失败的原因"],
       };
     }
     if (/^(?:org\.objectweb\.asm|com\.google\.common|java\.|jdk\.)/i.test(e.missingCallerClass || "") && /^(?:NoClassDefFoundError|ClassNotFoundException)$/.test(e.finalEvidence?.exception || "")) {
@@ -8608,7 +8639,9 @@ function buildSolutionRaw(fault, entities) {
     const shown = e.file ? e.file.split(/[\\/]/).pop() : base;
     const asmMsg = e.asmErrorLine ? e.asmErrorLine.replace(/^java\.lang\.IllegalArgumentException\s*:?\s*/, "") : "";
     return {
-      fault: shown ? `模组 jar 里有无法解析的 class 文件（${shown}）` : "模组 jar 里有无法解析的 class 文件",
+      fault: e.asmRuntimeLibrary
+        ? `启动器运行时 LWJGL 库无法解析 class 文件${shown ? `（${shown}）` : ""}`
+        : shown ? `模组 jar 里有无法解析的 class 文件（${shown}）` : "模组 jar 里有无法解析的 class 文件",
       evidence: A([
         e.asmInvalidClass
           ? A([
@@ -8623,13 +8656,17 @@ function buildSolutionRaw(fault, entities) {
         "jar 可能损坏、被改过，或不是合法 class",
       ]).join("；"),
       steps: A([
-        shown ? `删除并重新下载 ${shown}` : e.asmInvalidClass ? "日志没点名具体 jar：先移出最近新增或替换过的模组 jar，再重新下载怀疑的文件" : "找出日志里正在读取的 jar，删掉重新下载",
+        e.asmRuntimeLibrary
+          ? `在启动器中修复或重新下载日志点名的 LWJGL 运行时组件${shown ? `（${shown}）` : ""}，不要把它当用户模组删除`
+          : shown ? `删除并重新下载 ${shown}` : e.asmInvalidClass ? "日志没点名具体 jar：先移出最近新增或替换过的模组 jar，再重新下载怀疑的文件" : "找出日志里正在读取的 jar，删掉重新下载",
         "确认没有用压缩软件改过 jar 内部文件",
         "整合包用户重新校验文件完整性",
       ]),
       notes: A([
         e.asmEntry && /^META-INF\/versions\//.test(e.asmEntry)
-          ? "报错条目在 META-INF/versions 下：说明这个 jar 是多版本 class 包，旧版 Forge 的 ASM 读不了它，直接换适配 1.12.2 的版本或删掉"
+          ? e.asmRuntimeLibrary
+            ? "报错条目在运行时 LWJGL 的 META-INF/versions 下；应核对启动器自带的 ASM/Java 运行时兼容性，而不是删除业务模组或固定降级到某个 Minecraft 版本"
+            : "报错条目在 META-INF/versions 下：说明这个 jar 是多版本 class 包，当前 ASM 运行时读不了它；应换用与加载器和 Java 匹配的构建"
           : "",
       ]),
     };
@@ -9775,6 +9812,21 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "shader") {
+    if (e.warningOnly) {
+      return {
+        fault: "着色器编译失败，但渲染器已回退并继续运行",
+        evidence: A([
+          e.finalEvidence?.raw || e.shaderCompile || e.shaderRaw || "着色器编译失败",
+          /using normal pipeline|disabling shaders/i.test(`${e.finalEvidence?.raw || ""} ${e.shaderRaw || ""}`) ? "；日志明确说明已回退到正常管线或关闭光影" : "",
+        ]).join(""),
+        steps: [
+          "本次无需以移除模组作为必要修复；先保留日志并观察是否重复出现",
+          "若再次影响游戏，再核对着色器提供方与渲染器/GPU 驱动版本，优先更新到兼容构建",
+          "问题持续时可在测试副本中关闭对应着色器功能做对照，不要直接删除存档",
+        ],
+        notes: ["这是已捕获并恢复的运行时警告，不是进程崩溃；早期认证或网络问题不能替代这条渲染证据"],
+      };
+    }
     if (e.shaderReload) {
       return {
         fault: `最终渲染阶段着色器重载失败${e.shaderMod ? `（Mixin 来源 ${e.shaderMod}）` : ""}`,
@@ -9965,7 +10017,7 @@ function buildSolutionRaw(fault, entities) {
       ]),
       notes: [
         e.totalMB && e.freeMB
-          ? "日志给出了系统和 JVM 内存信息，可先排除堆与原生内存分配过量"
+          ? "日志给出了系统和 JVM 内存信息，但原生 mmap 分配已经失败；不能据此排除原生内存分配过量或地址空间不足"
           : "日志没有给出物理内存总量或可用量，不能仅凭这次原生分配失败断定物理内存不足，也不能排除进程地址空间或特定库泄漏",
       ],
     };
@@ -11574,7 +11626,9 @@ function buildSolutionRaw(fault, entities) {
     const loader = e.loaderName || "模组加载器";
     return {
       fault: `${loader} 模组加载失败（依赖缺失或版本不匹配）`,
-      evidence: "日志没有给出更具体的模组名或异常；先看同篇日志里的 Failure message 或 Caused by",
+      evidence: e.finalEvidence?.raw
+        ? `${e.finalEvidence.raw}${e.modJar ? `；对应文件 ${e.modJar}` : ""}`
+        : e.modJar ? `模组加载失败，日志点名文件 ${e.modJar}` : "日志没有给出更具体的模组名或异常；先看同篇日志里的 Failure message 或 Caused by",
       steps: [
         "打开完整崩溃报告，搜 Failure message、Missing or unsupported、Caused by 三段",
         "按日志点名的模组先更新或移除；缺前置就补前置，别先删一大批",
@@ -11633,6 +11687,13 @@ export function buildSolution(fault, entities) {
   let sol = buildSolutionRaw(fault, entities);
   if (!sol) return sol;
   const e = entities || {};
+  if (e.dupMods?.length && e.type !== 'mismatched_mods') {
+    const ids = Array.from(new Set(e.dupMods.map((row) => row.id).filter(Boolean)));
+    sol = { ...sol,
+      evidence: A([sol.evidence, ids.length ? `另有重复模组记录：${ids.join("、")}，因果尚未确定` : "另有重复模组记录，因果尚未确定"]).join("；"),
+      notes: [...(sol.notes || []), "重复模组是独立问题，不能仅凭它认定最终崩溃由该模组引起；先核对并只保留匹配版本"],
+    };
+  }
   if (e.secondaryIssues?.length) {
     const secondaryText = e.secondaryIssues.map((issue) => `第 ${issue.lineNo} 行 ${issue.raw || issue.exception || "独立异常"}`).join("；");
     sol = { ...sol,

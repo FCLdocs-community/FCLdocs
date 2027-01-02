@@ -8,9 +8,10 @@ import { alignRootCause, analyzeLog, applyFinalEvidence } from './searchPipeline
 import { ENTITY_LABEL } from './entityLabels.js';
 import { extractEntities } from './solution/extractor.js';
 import { buildSolution } from './solution/templates.js';
-import { modIdFromClass } from './solution/shared.js';
+import { modIdFromClass, parseFixAdd } from './solution/shared.js';
 
 const entries = [
+  { id: '/error/mod-loading-failed', title: 'Forge / NeoForge 模组加载失败', url: '/forge', severity: 'blocking', fingerprints: ['ModLoadingException'], aliases: [], keywords: [], exceptionClasses: [] },
   { id: '/error/forge-install-corrupted', title: '安装损坏', url: '/forge', severity: 'blocking', fingerprints: ['Failed to find required file', 'installation is corrupted'], aliases: [], keywords: [], exceptionClasses: [] },
   { id: '/error/launcher-game-not-found', title: '找不到游戏', url: '/game', severity: 'blocking', fingerprints: ['Failed to find required file'], aliases: [], keywords: [], exceptionClasses: [] },
   { id: '/error/vulkan-missing-feature', title: 'Vulkan 缺特性', url: '/vulkan', severity: 'blocking', fingerprints: ['Device missing capabilities'], aliases: [], keywords: [], exceptionClasses: [] },
@@ -655,5 +656,217 @@ describe('日志审计第 6 批回归', () => {
     ].join('\n');
     expect(detectOutcome(log)).toBe('unknown');
     expect(detectLaunchState(log)).toBe('failed');
+  });
+});
+
+describe('日志审计第 7 批回归', () => {
+  it('裸 NPE 可作为最终根因，业务帧归属不依赖异常消息', () => {
+    const log = [
+      '==================== Mods ====================',
+      'transition-1.0.jar | transition | 1.0 | FABRIC',
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'java.util.concurrent.ExecutionException: java.lang.NullPointerException',
+      'Caused by: java.lang.NullPointerException',
+      '\tat dev.tr7zw.transition.mc.GeneralUtil.getResourceLocation(GeneralUtil.java:10)',
+      '\tat dev.tr7zw.transition.mc.GeneralUtil.getResourceLocation(GeneralUtil.java:11)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.rootCause.lineNo).toBe(6);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.entities.finalAttributedMod).toBe('transition');
+    expect(c.solution.evidence).toContain('GeneralUtil.getResourceLocation');
+  });
+
+  it('模块重复导出包不保留未点名 jar 的模组归属', () => {
+    const log = [
+      'curios-1.0.jar | Curios API | curios | 1.0 | NEOFORGED',
+      'java.lang.module.ResolutionException: Modules sodium_service and sodium export package net.caffeinemc.mods.sodium.client.platform.unix to module GraphLib3',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('module_split_package');
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.entities.finalAttributedMod).toBeUndefined();
+    expect(c.solution.evidence).toContain('sodium_service');
+  });
+
+  it('模块名冲突不能猜测最近加载的渲染模组', () => {
+    const log = [
+      'fabric_rendering_fluids_v1-1.0.jar | Rendering Fluids | fabric_rendering_fluids_v1 | 1.0 | NEOFORGED',
+      'java.lang.module.ResolutionException: Module mixinextras.neoforge reads more than one module named Essential._1.neoforge._1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('module_name_conflict');
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.solution.fault).toContain('Essential._1.neoforge._1');
+  });
+
+  it('ExceptionInInitializerError 中的 liblwjgl 失败归为原生库而非旧 SDL 缺类', () => {
+    const log = [
+      '[Render thread/ERROR]: java.lang.NoClassDefFoundError: org/lwjgl/sdl/SDLPlatform',
+      'Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.UnsatisfiedLinkError: Failed to locate library: liblwjgl.so [in thread "main"]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_lib');
+    expect(c.entities.libName).toBe('liblwjgl.so');
+    expect(c.rootCause.raw).toContain('liblwjgl.so');
+  });
+
+  it('JNA 临时库失败归启动器运行时，不冒充模组', () => {
+    const log = [
+      'FCL Version Code: 1350',
+      '[main/ERROR]: java.lang.UnsatisfiedLinkError: /cache/fclauncher/jna/jna123.tmp: dlopen failed: library "libc.so.6" not found: needed by /cache/fclauncher/jna/jna123.tmp',
+      '\tat net.neoforged.fml.startup.Client.main(Client.java:1)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_lib');
+    expect(c.entities.libMod).toBe('启动器 JNA 运行时');
+    expect(c.solution.fault).toContain('启动器 JNA 运行时');
+    expect(c.solution.fault).not.toContain('入口模组');
+  });
+
+  it('最终 SDL 缺类不被早期 Cacio premain 缺类覆盖', () => {
+    const log = [
+      'java.lang.ClassNotFoundException: sun/java2d/SurfaceManagerFactory',
+      '\tat com.github.caciocavallosilano.cacio.agent.CTCJavaAgent.initializeCTCEnvironment(CTCJavaAgent.java:1)',
+      '---- Minecraft Crash Report ----',
+      'Caused by: java.lang.ClassNotFoundException: org/lwjgl/sdl/SDL',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.entities.missingClass).toBe('org.lwjgl.sdl.SDL');
+    expect(c.entities.finalAttributedMod).toBeUndefined();
+    expect(c.rootCause.lineNo).toBe(4);
+    expect(c.solution.fault).toContain('LWJGL');
+    expect(c.solution.evidence).not.toContain('SurfaceManagerFactory');
+  });
+
+  it('最终 Cacio premain 缺类有独立代理不兼容方案', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.ClassNotFoundException: sun/java2d/SurfaceManagerFactory',
+      '\tat com.github.caciocavallosilano.cacio.agent.CTCJavaAgent.initializeCTCEnvironment(CTCJavaAgent.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('jvm_agent_incompatible');
+    expect(c.solution.fault).toContain('Cacio');
+  });
+
+  it('最终 Unreported exception 的 NPE 覆盖此前字体包装异常', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Caused by: java.lang.IllegalStateException: Default font failed to load',
+      '-- System Details --',
+      '[Render thread/ERROR]: Unreported exception thrown!',
+      'java.lang.NullPointerException: player is null',
+      '\tat net.minecraft.client.player.LocalPlayer.m_6117_(LocalPlayer.java:1)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.rootCause.lineNo).toBe(5);
+    expect(c.entities.finalAttributedMod).toBeUndefined();
+    expect(c.solution.evidence).not.toContain('第 4 行 at ');
+  });
+
+  it('解析 fixAdd 时不为缺失前置生成占位版本 1', () => {
+    const log = [
+      '[main/INFO]: Reason: [HARD_DEP elytraslot 6.4.4+1.20.1 {depends trinkets @ [*]}]',
+      '[main/INFO]: Fix: add [add:trinkets 1 ([(,)])], remove [], replace []',
+    ].join('\n');
+    expect(parseFixAdd(log)).toEqual(['trinkets 任意版本']);
+    const c = analyzeLog(model, log, entries);
+    expect(c.solution.evidence).not.toContain('trinkets 1');
+  });
+
+  it('ModLoadingException 正文优先于同名加载器栈帧', () => {
+    const log = [
+      '[Render thread/FATAL]: Error during pre-loading phase',
+      'net.minecraftforge.fml.ModLoadingException: Failed to create secure jar for "/mods/jei-1.21.1-fabric.jar" - Invalid module-info',
+      '\tat net.minecraftforge.fml.ModLoadingException.lambda$fromEarlyException$0(ModLoadingException.java:50) ~[fmlcore.jar:1]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.rootCause.lineNo).toBe(2);
+    expect(c.entities.modJar).toBe('jei-1.21.1-fabric.jar');
+    expect(c.solution.evidence).toContain('jei-1.21.1-fabric.jar');
+  });
+
+  it('最终原生崩溃清除早期模组残留，并读取无 # 的信号模块', () => {
+    const log = [
+      'voxelvitality-1.0.jar | Voxel Vitality | voxelvitality | 1.0 | FABRIC',
+      '   SIGSEGV: 0x1234 in libjvm.so+14029044, mask=0x0, flags=SA_RESTART',
+      '# Problematic frame:',
+      '# C  0x000001f776fbf9dc',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('crashed');
+    expect(c.entities.type).toBe('native_crash');
+    expect(c.entities.finalAttributedMod).toBeUndefined();
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.solution.fault).not.toContain('voxelvitality');
+  });
+
+  it('可恢复 shader 编译失败保留 warning 终态', () => {
+    const log = [
+      '[Render thread/ERROR]: Compute shader minecraft:core/gui is not supported',
+      '[Render thread/INFO]: disabling shaders',
+      'net.irisshaders.iris.gl.shader.ShaderCompileException: Link failed because of invalid fragment shader.',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.outcome).toBe('launched');
+    expect(c.entities.type).toBe('shader');
+    expect(c.solution.fault).toContain('回退');
+    expect(c.solution.evidence).toContain('ShaderCompileException');
+  });
+
+  it('窗口初始化超时保留图形窗口归属', () => {
+    const log = [
+      '[pool-2-thread-1/ERROR]: ERROR DISPLAY',
+      'Failed to initialize graphics window with current settings',
+      'Timed out trying to setup the Game Window',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('window_init_timeout');
+    expect(c.solution.fault).toContain('窗口初始化超时');
+  });
+
+  it('损坏模组资源优先于后续注册表连锁失败', () => {
+    const log = [
+      '==================== Mods ====================',
+      'armorchroma-1.0.jar | armorchroma | 1.0 | FABRIC',
+      'Caused by: java.lang.RuntimeException: Missing fallback icons. The mod is damaged',
+      '\tat dev.tr7zw.armorchroma.ReloadListener.onReload(ReloadListener.java:10)',
+      'Caused by: java.lang.IllegalStateException: Failed to load registries due to errors',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('damaged_mod_assets');
+    expect(c.entities.finalAttributedMod).toBe('armorchroma');
+    expect(c.solution.evidence).toContain('Missing fallback icons');
+  });
+
+  it('render pipeline 缺失回选真实编译诊断', () => {
+    const log = [
+      "Couldn't compile vertex shader for pipeline (minecraft:core/gui)",
+      'Invalid #version directive',
+      'java.lang.IllegalStateException: Failed to find or load pipeline minecraft:pipeline/gui_default',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('render_pipeline_missing');
+    expect(c.entities.pipelineId).toBe('minecraft:pipeline/gui_default');
+    expect(c.solution.evidence).toContain('Invalid #version');
+  });
+
+  it('资源包元数据回退是可恢复警告，不因退出码升级为崩溃', () => {
+    const log = [
+      'com.google.gson.JsonParseException: Pack declares support for version newer than 64, but is missing mandatory fields min_format and max_format',
+      'Error reading pack metadata, attempting fallback type',
+      'Process exited with status: exit code: 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('resource_pack_metadata');
+    expect(c.solution.evidence).toContain('可恢复');
   });
 });

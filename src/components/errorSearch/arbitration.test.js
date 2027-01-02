@@ -105,6 +105,20 @@ describe('规则与模型冲突仲裁', () => {
     expect(top.needsConfirmation).toBeUndefined();
   });
 
+  it('模型首选与规则相同时，去重后的次选不冒充模型首选制造冲突', () => {
+    const samePage = { ...entries[0], id: '/error/错误码/rule-page' };
+    const ruleResults = [{ entry: samePage, score: 123, confidence: 'high', severity: 'crash', reasons: ['原文命中'] }];
+    const modelResults = [
+      { id: '/error/错误码/rule-page', title: '规则页', max: 0.92, severity: 'crash' },
+      { id: 'model-page', title: '模型页', max: 0.6, severity: 'crash' },
+    ];
+    const { top, results, conflicts } = arbitrateResults({ ruleResults, modelResults, entries });
+    expect(top.id).toBe('rule-page');
+    expect(conflicts).toBeNull();
+    expect(top.needsConfirmation).toBeUndefined();
+    expect(results.map((r) => r.id)).toEqual(['rule-page', 'model-page']);
+  });
+
   it('模型分数不够强时不推翻中置信规则，仅保留冲突标记', () => {
     const ruleResults = [{ entry: entries[0], score: 440, confidence: 'medium', severity: 'crash', reasons: ['关键词组合：demo'] }];
     const modelResults = [{ id: 'model-page', title: '模型页', max: 0.6, severity: 'crash' }];

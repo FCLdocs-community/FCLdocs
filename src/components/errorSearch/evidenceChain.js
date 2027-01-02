@@ -190,7 +190,7 @@ export function extractScene(text) {
     return /-- System Details --|^(?:Caused by:\s*)?(?:[\w.$]+\.)*[\w$]*(?:Exception|Error)\b/m.test(body);
   });
   const crashHeader = completeCrashHeaders[completeCrashHeaders.length - 1] || crashHeaders[crashHeaders.length - 1];
-  const fatalMarker = raw.match(/#\s*A fatal error has been detected|#\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*\(0x|Problematic frame:/i);
+  const fatalMarker = raw.match(/#\s*A fatal error has been detected|^\s*#?\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*[(：:]|Problematic frame:/im);
   const crashHeaderLine = crashHeader ? splitLogLines(raw.slice(0, crashHeader.index)).length : 0;
   const crashTail = crashHeader ? raw.slice(crashHeader.index) : '';
   const systemDetails = crashTail.match(/-- System Details --/i);
@@ -215,7 +215,8 @@ export function extractScene(text) {
     exitCode,
     hasCrashReport: Boolean(crashHeader),
     hasHsErr: Boolean(fatalMarker),
-    isServer: /Dedicated Server|Server thread\/INFO|Starting minecraft server/i.test(raw),
+    isServer: !/Render thread|Created window using|Type:\s*Client\b|Setting user:/i.test(raw)
+      && /Dedicated Server|Server thread\/INFO|Starting minecraft server/i.test(raw),
     crashHeaderLine,
     crashEvidenceEndLine,
     fatalLine,
@@ -550,6 +551,7 @@ export function buildEvidenceChain(text, opts = {}) {
   if (rootNode && (scene.hasCrashReport || scene.hasHsErr)) {
     for (const node of ordered) {
       if (!['fatal', 'error'].includes(node.severity) || !node.exception || related.has(node.id)) continue;
+      if (node.kind !== 'exception' || /^\s*at\s+/.test(String(node.raw || ''))) continue;
       const inFinal = scene.hasHsErr ? node.lineNo >= scene.fatalLine : node.lineNo > scene.crashHeaderLine && node.lineNo < (scene.crashEvidenceEndLine || Infinity);
       if (inFinal) continue;
       if (!scene.hasHsErr) {

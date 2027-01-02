@@ -254,6 +254,7 @@ export const ENTITY_LABEL = {
   module_name_conflict: 'resolutionexception',
   launcher_ui_token: 'launcher-badtoken-window',
   launcher_ui_npe: 'launcher-badtoken-window',
+  launcher_ui_focus: 'launcher-badtoken-window',
   launcher_theme_appcompat: 'launcher-theme-appcompat',
   burningwave_init: 'til-burningwave-init',
   unsupported_look_feel: 'unsupported-look-and-feel',

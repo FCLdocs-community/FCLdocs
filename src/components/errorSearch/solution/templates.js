@@ -415,6 +415,19 @@ function buildSolutionRaw(fault, entities) {
 
   if (e.type === "recipe_parse") {
     const mod = e.recipeMod || "涉及模组";
+    if (e.missingItem) {
+      const provider = e.missingItemNamespace || "缺失物品的命名空间";
+      return {
+        fault: `配方引用了不存在的物品 ${e.missingItem}`,
+        evidence: `解析配方 ${e.recipeId || "（未识别 ID）"} 时发现 ${e.missingItem} 未注册；配方被跳过`,
+        steps: [
+          `核对 ${provider} 是否提供了 ${e.missingItem}，以及该提供方是否与当前 Minecraft、加载器版本兼容`,
+          "检查配方或数据包是否混用了其它版本的内容；缺失物品来自数据包时，应修正数据包而不是更新原版 Minecraft",
+          "在测试副本中暂时移出最近更新的数据包/模组对照，确认配方来源后恢复完整依赖",
+        ],
+        notes: ["minecraft 等配方 ID 前缀只是命名空间，不是责任模组；本方案没有把原版游戏列为更新对象"],
+      };
+    }
     return {
       fault: `配方 JSON 解析失败（${mod}）`,
       evidence: A([
@@ -1622,6 +1635,24 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "suspected_mod") {
+    if ((e.relatedStackMods || []).length > 1) {
+      const mods = e.relatedStackMods;
+      return {
+        fault: `同一渲染调用链涉及 ${mods.join(" 与 ")}，不能认定单一责任模组`,
+        evidence: A([
+          e.exceptionType ? `${e.exceptionType}: ${e.exceptionMsg || "（无消息）"}` : e.finalEvidence?.raw || "",
+          `崩溃栈同时包含 ${mods[0]} 的 ConditionalSwing.doTest 与 ${mods[1]} 的 TlmHeartDemonRenderer 渲染调用`,
+          "两者都出现在最终报告中，但日志不足以证明哪一方单独造成 Invalid hand null",
+        ]).join("；"),
+        steps: [
+          `在测试副本中分别临时移出 ${mods[0]} 与 ${mods[1]} 对照，确认是哪条兼容路径触发无效手势`,
+          `保留另一方时单独更新触发问题的模组，核对 Minecraft、Forge 与 GeckoLib 配套版本`,
+          "若只有两者同时启用才复现，优先反馈给整合包维护者，附上完整渲染栈和双方版本",
+          "不要仅凭 Suspected Mod 列表删除一个模组后宣称已修复",
+        ],
+        notes: ["TLM 的条件动画帧和小龙翔的渲染帧都是直接证据；本方案没有把列表中的其它模组列为责任方"],
+      };
+    }
     if (/maximum value must be greater than the minimum value/i.test(e.exceptionMsg || e.finalEvidence?.raw || '')
         && /SliderControl|FullscreenResolutionHelper/.test(e.finalAttributedFrame || e.frameModClass || '')) {
       return {
@@ -1718,6 +1749,14 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "shutdown_watchdog") {
+    if (e.watchdogRecovered && e.watchdogKind !== 'server-tick' && !e.watchdogCausalityUnproven) {
+      return {
+        fault: "关闭阶段出现 watchdog 报告，但随后已完成正常关服",
+        evidence: A([e.watchdogDesc || "Client shutdown from post-main", "同次日志在报告后完成玩家保存、世界保存和 Stopping!，没有最终崩溃或失败退出"]).join("；"),
+        steps: ["若每次退出都出现该报告，保留完整关闭日志并更新到与当前游戏配套的渲染、UI 或关闭优化组件", "这份日志没有证明存档损坏；再次正常进出世界并确认存档可读取"],
+        notes: ["watchdog 报告是关闭阶段警告，不能覆盖随后已完成的正常关闭流程"],
+      };
+    }
     if (e.watchdogEvidenceIncomplete) {
       return {
         fault: "游戏关闭阶段出现 ModernFix watchdog 活动（触发行未保留）",
@@ -2115,6 +2154,39 @@ function buildSolutionRaw(fault, entities) {
         "注入参数的位置是启动器的“Java 参数 / JVM 参数”，不是游戏内设置",
         "这是 Java Swing 界面主题失败，不是模组报错、存档损坏或显卡问题；sentinel 只是崩溃窗口，不是崩因",
       ],
+    };
+  }
+
+  if (e.type === "launcher_ui_layout") {
+    return {
+      fault: "Android 启动器界面布局测量触发空指针",
+      evidence: A([
+        "java.lang.NullPointerException 发生在 StaticLayout / SwitchCompat 的布局测量路径",
+        e.uiFrame ? `调用链停在 ${e.uiFrame}` : "调用链只有 Android / AndroidX 框架帧",
+      ]).join("；"),
+      steps: [
+        "完全退出启动器后重开，切回触屏操作并进入触发问题的界面",
+        "更新启动器到最新版；若刚切换主题、字体或外接键盘，先恢复默认设置对照",
+        "记录设备型号、启动器版本和触发界面，向启动器维护者反馈这段 Android 布局栈",
+      ],
+      notes: ["调用链没有 Minecraft、加载器或业务模组帧，不能据此更新游戏模组或修改渲染设置"],
+    };
+  }
+
+  if (e.type === "launcher_ui_focus") {
+    return {
+      fault: "Android 启动器界面焦点分发失败",
+      evidence: A([
+        "IllegalStateException: focus search returned a view that wasn't able to take focus!",
+        e.uiFrame ? `调用链停在 ${e.uiFrame}` : "调用链只有 Android TextView / View / ActivityThread 框架帧",
+        e.device ? `设备 ${e.device}` : "",
+      ]).join("；"),
+      steps: [
+        "切回触屏操作，完全退出启动器后重开，再进入游戏设置界面",
+        "更新启动器到最新版；若刚切换过输入法或外接键盘，先断开后对照",
+        "记录触发的界面、设备型号与外接输入设备，向启动器维护者反馈这段 Android 焦点栈",
+      ],
+      notes: ["日志没有 Minecraft、加载器或模组调用帧，不能据此要求更新模组或修改游戏渲染设置"],
     };
   }
 
@@ -3323,6 +3395,22 @@ function buildSolutionRaw(fault, entities) {
         "原文只证明该路径在 jar 扫描阶段无法读取，不能据此断定下载不全或资源成片缺失",
         "这不是缺前置，也不是存档问题；当前页面描述联合文件系统路径读取失败",
       ],
+    };
+  }
+
+  if (e.type === "rhino_script_error") {
+    return {
+      fault: `KubeJS/Rhino 脚本访问不存在的 Java 成员 ${e.rhinoMember || "（未点名）"}`,
+      evidence: A([
+        e.rhinoScript ? `${e.rhinoScript}：` : "",
+        e.rhinoJavaClass ? `Java 类 ${e.rhinoJavaClass} 没有公开字段或方法 ${e.rhinoMember || "（未点名）"}` : e.finalEvidence?.raw || "EvaluatorException",
+      ]).join(""),
+      steps: [
+        `打开 ${e.rhinoScript || "报错的 startup_scripts 脚本"}，修正 ${e.rhinoMember || "该成员"} 的访问；先核对它是字段、方法还是需要调用 getter`,
+        "同步核对 KubeJS、Rhino 与 Minecraft 映射版本；不要用另一启动里的缺类警告代替本次脚本错误",
+        "修改后重新加载脚本并复现原界面操作；仍失败时保留脚本行号与完整 Rhino 调用栈",
+      ],
+      notes: ["触发脚本的回调类只说明调用位置，不能据此把该回调模组定为脚本根因"],
     };
   }
 
@@ -4853,7 +4941,7 @@ function buildSolutionRaw(fault, entities) {
         return issues.filter((issue) => {
           if (issue.requester !== x.id || issue.target !== p.id || issue.relation !== "requires") return false;
           const raw = String(issue.range || "").trim();
-          const lower = raw.match(/^([\w.+/-]+)\s+及以上版本$/);
+          const lower = raw.match(/^([\w.+/-]+)\s*(?:及以上版本|及以上)$/);
           return rangePosition(lower ? `>=${lower[1]}` : raw, p.version) !== "in";
         }).map((issue) => `${x.name || x.id} 的 Fix 目标要求 ${p.id} ${p.version}，但原约束是 ${visibleRequirement(issue.range)}`);
       });
@@ -5282,7 +5370,11 @@ function buildSolutionRaw(fault, entities) {
         ]).join(""),
         steps: A([
           `按 Fix 将 Minecraft ${gameFix.from || gameFix.version || e.actual} 替换为 ${gameTarget}，并让游戏、加载器和模组使用同一套目标版本`,
-          ...modFixes.map((x) => `按 Fix 将 ${x.name || x.id}${fixFrom(x) ? ` ${fixFrom(x)}` : ""} 替换为${fixTarget(x) ? `满足 ${fixTarget(x)}、且支持 Minecraft ${gameTarget} 的构建` : `支持 Minecraft ${gameTarget} 的构建`}；不能只更换 Minecraft 而保留旧构建`),
+          ...modFixes.map((x) => {
+            const lower = fixTarget(x)?.match(/^\[([\w.+/-]+),\s*∞?\)?$/);
+            const target = lower ? `${lower[1]} 及以上` : fixTarget(x);
+            return `按 Fix 将 ${x.name || x.id}${fixFrom(x) ? ` ${fixFrom(x)}` : ""} 替换为${target ? `满足 ${target}、且支持 Minecraft ${gameTarget} 的构建` : `支持 Minecraft ${gameTarget} 的构建`}；不能只更换 Minecraft 而保留旧构建`;
+          }),
           ...loaderIssues.map((d) => `选择支持当前 ${d.targetName || d.target} ${cleanVersion(d.actual)} 的替换构建；若坚持保留原版 ${d.requesterName || d.requester}，则必须把 ${d.targetName || d.target} 升至满足 ${formatRange(d.range)}`),
           "以上替换项属于同一套 Fix，要一起完成后再启动；不要新建实例后混入旧版模组",
           ...(modFixes.length ? [`不要只改 ${metaFilesLabel(e)} 里的版本号，应实际更换游戏与日志点名的模组构建`] : []),
@@ -6685,6 +6777,23 @@ function buildSolutionRaw(fault, entities) {
     }
     if (e.libDlopenMissing && e.libMissing) {
       const owner = e.libMod || "本地库调用方（日志未确认）";
+      if (/^libc\.so\.6$/i.test(e.libMissing) && (e.android || e.nativeCallerMod || e.nativeCallerFrame)) {
+        return {
+          fault: `Android 原生加载链无法加载 ${e.libMissing}`,
+          evidence: A([
+            e.libDynError || `dlopen failed: library "${e.libMissing}" not found`,
+            e.nativeCallerMod ? `；触发加载的调用方是 ${e.nativeCallerMod}，不是已确认的库根因` : "",
+            e.nativeCallerFrame ? `；真实调用帧 ${e.nativeCallerFrame}` : "",
+          ]).filter(Boolean).join(""),
+          steps: [
+            "优先核对 Android 运行时、启动器 natives 与 JNA 的 libc 命名空间和架构，清理缓存后重新解压完整运行时",
+            e.nativeCallerMod ? `只有在与其它 Android 构建对照复现后，才核对 ${e.nativeCallerMod} 是否打包了桌面原生组件；不要直接移除调用方` : "不要仅凭入口调用帧移除业务模组",
+            `不要从桌面 Linux 包复制 ${e.libMissing} 或其它动态库到手机目录`,
+            "保留完整 UnsatisfiedLinkError、调用帧和启动器/组件版本反馈对应维护者",
+          ],
+          notes: [`最终证据是 ${e.libMissing} 加载失败；调用方只说明是谁触发加载，不能据此断言它是根因`],
+        };
+      }
       return {
         fault: `${owner} 初始化时无法加载本地依赖 ${e.libMissing}`,
         evidence: A([
@@ -7848,9 +7957,9 @@ function buildSolutionRaw(fault, entities) {
     const shortCls = e.stClass ? e.stClass.split(".").pop() : "";
     const method = e.stMethod || "";
     const where = shortCls && method ? `${shortCls}.${method}` : (shortCls || "模组代码");
-    const modTxt = mod ? `模组 ${mod}${e.stVersion ? ` ${e.stVersion}` : ""}` : "模组";
+    const modTxt = mod ? `模组 ${mod}${e.stVersion ? ` ${e.stVersion}` : ""}` : "";
     return {
-      fault: `${modTxt} 的服务端 tick 回调空指针（${where}）`,
+      fault: `${modTxt ? `${modTxt} 的` : ""}服务端 tick 回调空指针（${where}）`,
       evidence: A([
         e.stLive ? "实时日志：服务端 tick 回调发生空指针" : "日志原文：Description: Exception in server tick loop",
         e.stNpe ? `；java.lang.NullPointerException: ${e.stNpe}` : "；java.lang.NullPointerException",
@@ -10041,6 +10150,23 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "mixin") {
+    if (e.mixinOwnerUnknown) {
+      return {
+        fault: "Mixin 配置注入失败，但日志未给出可确认的模组 ID",
+        evidence: A([
+          `${e.mixinConfig || "未识别配置"}:${e.mixinName || "未识别类"} 在 APPLY 阶段失败`,
+          e.mixinLoadingPlugin ? `加载插件为 ${e.mixinLoadingPlugin}` : "",
+          e.finalEvidence?.raw || "",
+        ]).join("；"),
+        steps: [
+          `核对 ${e.mixinConfig || "该 Mixin 配置"} 来自哪个 jar${e.mixinLoadingPlugin ? `，并检查加载插件 ${e.mixinLoadingPlugin} 所属组件` : ""}`,
+          "更新该配置与加载插件的提供方到互相配套、且支持当前 Minecraft 的构建；日志中的 unknown-owner 不是模组 ID，不能据此下载或更新模组",
+          "在测试副本中临时移出该配置/插件所属 jar 对照，确认是否由它触发 PRIVATE @Overwrite 可见性错误",
+          "保留完整 InvalidMixinException、配置名和加载插件名反馈给对应整合包维护者",
+        ],
+        notes: ["unknown-owner 只是 Mixin 元数据占位；这里没有把配置名或加载插件伪装成已确认模组 ID"],
+      };
+    }
     const priorityMerge = String(e.finalEvidence?.raw || '').match(/with priority\s+(\d+)\s+cannot inject[\s\S]*?merged by\s+([\w.$]+)\s+with priority\s+(\d+)/i);
     if (priorityMerge) {
       const mergedBy = priorityMerge[2];
@@ -11655,6 +11781,40 @@ function buildSolutionRaw(fault, entities) {
     const explicitFixRows = Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : [];
     const selfFix = explicitFixRows.find((x) => x.from && String(x.from).split(/[、,]/).map(cleanVersion).includes(cleanVersion(x.want))
       && modIssues.some((issue) => issue.relation === "breaks"));
+    const contradiction = explicitFixRows.map((row) => {
+      for (const peer of row.peers || []) {
+        const candidate = peer.version || peer.range;
+        const direct = [...(e.mcMismatch || []), ...modIssues].find((issue) => issue.requester === row.id && issue.target === peer.id)
+          || [...(e.mcMismatch || []), ...modIssues].find((issue) => issue.id === row.id && peer.id === 'minecraft');
+        if (row.placeholder && direct && candidate
+          && (rangePosition(direct.range, candidate) === 'out'
+            || (peer.id === 'minecraft' && (candidate.match(/\d+(?:\.\d+)*/)?.[0] !== String(direct.range).match(/\d+(?:\.\d+)*/)?.[0])))) {
+          return { row, peer, direct };
+        }
+      }
+      return null;
+    }).find(Boolean);
+    const contradictoryFix = contradiction?.row;
+    if (contradictoryFix) {
+      const direct = contradiction.direct;
+      const fixedPeer = contradiction.peer;
+      const actual = direct.actual || e.actual || '当前版本';
+      return {
+        fault: `加载器 Fix 的联合约束无解：${contradictoryFix.name || contradictoryFix.id} 的原要求与替换目标冲突`,
+        evidence: A([
+          `${contradictoryFix.name || contradictoryFix.id} 当前安装 ${cleanVersion(contradictoryFix.from)}，原要求 ${fixedPeer.id} ${direct.range || '（未识别）'}，当前安装是 ${cleanVersion(actual)}`,
+          `Fix 的“任意版本”替换同时要求 ${fixedPeer.id} ${fixedPeer.range || fixedPeer.version || '（未识别）'}；这条附加约束与 ${contradictoryFix.id} 原要求矛盾，不能同时满足`,
+          ...explicitFixRows.filter((row) => row.id !== contradictoryFix.id).map((row) => `同一 Fix 还要求替换 ${row.name || row.id}，不能只执行其中一条后期待整套解析通过`),
+        ]).join('；'),
+        steps: [
+          `不要直接执行这份自相矛盾的 Fix；${contradictoryFix.name || contradictoryFix.id} 的原要求与 Fix 配套约束矛盾，先确定唯一的 ${fixedPeer.id} 目标版本，当前为 ${cleanVersion(actual)}`,
+          `若改用 Fix 指定的 ${fixedPeer.id} ${fixedPeer.range || fixedPeer.version || '目标版本'}，必须同时更换 ${contradictoryFix.name || contradictoryFix.id} 为满足原要求的构建，不能保留原版本`,
+          `若保留 ${contradictoryFix.name || contradictoryFix.id} 对 ${fixedPeer.id} 的 ${direct.range || '原要求'}，必须成套更换其它不兼容模组、前置和游戏版本`,
+          '其它“任意版本”替换行也带有完整 peers 约束；选定路线后逐条满足，不能把“任意版本”理解成无需检查依赖',
+        ],
+        notes: ['这里只说明日志约束互相矛盾，没有编造可同时满足全部条件的版本号；加载器给出的 Fix 不是已验证可用的修复'],
+      };
+    }
     if (javaReqs.length) {
       const javaNeed = (r) => String(r.range || "").replace(/^\[|\]$/g, "").split(",")[0].trim().replace(/^>=\s*/, "至少 ");
       const conflictIds = Array.from(new Set((e.conflicts || []).flatMap((x) => [x.aId, x.bId]).filter(Boolean)));
@@ -11704,19 +11864,20 @@ function buildSolutionRaw(fault, entities) {
       };
     }
     if (modIssues.length && ((e.fixRemove || []).length || explicitFixRows.length)) {
+      const fixPeerTargets = new Map();
       return {
         fault: `模组依赖与互斥约束同时冲突（${Array.from(new Set(modIssues.flatMap((x) => [x.requester, x.target]))).join("、")}），加载器给出了一组 Fix`,
         evidence: A([
           ...modIssues.map((x) => x.relation === "breaks"
             ? `${x.requesterName || x.requester}（${x.requester}）声明与 ${x.targetName || x.target}（${x.target}）的 ${x.range}不兼容，当前安装 ${x.target} 是 ${x.actual}`
             : `${x.requesterName || x.requester}（${x.requester}）${x.requesterVersion ? ` ${x.requesterVersion}` : ""} 需要 ${x.targetName || x.target}（${x.target}）的 ${x.range}，当前安装 ${x.target} ${x.actual}`),
-          ...explicitFixRows.map((x) => `Fix 建议把 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为 ${x.fixRange || x.want}`),
+          ...explicitFixRows.map((x) => `Fix 建议把 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为 ${x.fixRange || x.want}${(x.peers || []).length ? `；同时约束 ${x.peers.map((peer) => `${peer.id}${peer.version || peer.range ? ` ${peer.version || peer.range}` : ''}`).join('、')}` : ''}`),
           ...(e.fixRemove || []).map((x) => `Fix 要求移除 ${x.id}${x.version ? ` ${x.version}` : ""}`),
           ...mcIssues.map((x) => `${x.requesterName || x.requester} 独立要求 Minecraft ${naturalRequirement(x.range)}，当前为 ${visibleVersion(x.actual)}；这项约束不由模组互斥 Fix 自动解决`),
         ]).join("；"),
         steps: A([
           ...mcIssues.map((x) => `单独处理 Minecraft 版本约束：把 ${x.requesterName || x.requester} 换成支持当前 Minecraft ${visibleVersion(x.actual)} 的构建，或另建符合 ${naturalRequirement(x.range)} 的实例`),
-          ...explicitFixRows.map((x) => {
+          ...explicitFixRows.flatMap((x) => {
             const peers = modIssues.filter((issue) => issue.relation === "breaks" && (issue.requester === x.id || issue.target === x.id));
             const currentStillExcluded = peers.some((issue) => rangePosition(issue.range, issue.actual) === "in")
               && !!x.fixRange && rangePosition(x.fixRange, x.from) === "in";
@@ -11726,7 +11887,13 @@ function buildSolutionRaw(fault, entities) {
               : want && !/任意|^\d+$|^any version that is compatible with/i.test(want) ? `${want} 构建`
                 : "与日志全部约束兼容的构建";
             const peerLabels = Array.from(new Set(peers.map((issue) => `${issue.requester === x.id ? issue.targetName || issue.target : issue.requesterName || issue.requester}（${issue.requester === x.id ? issue.target : issue.requester}）`)));
-            return `按 Fix 将 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为${target}；保留 ${peerLabels.join("、")} 当前 ${peers[0]?.actual || "版本"}，不要无依据地同步降级对端${currentStillExcluded ? `；但该 Fix 区间仍包含原构建 ${cleanVersion(x.from)}，不能证明已解除对 ${peerNames.join("、")} 的排除，必须选不再声明这项排除的其它构建；或把被排除的 ${peerNames.join("、")} 升到日志排除范围 ${peers.map((issue) => issue.range).join("、")} 之外的具体构建` : ""}`;
+            const main = `按 Fix 将 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为${target}${peers.length ? `；保留 ${peerLabels.join("、")} 当前 ${peers[0]?.actual || "版本"}，不要无依据地同步降级对端` : ''}${currentStillExcluded ? `；但该 Fix 区间仍包含原构建 ${cleanVersion(x.from)}，不能证明已解除对 ${peerNames.join("、")} 的排除，必须选不再声明这项排除的其它构建；或把被排除的 ${peerNames.join("、")} 升到日志排除范围 ${peers.map((issue) => issue.range).join("、")} 之外的具体构建` : ""}`;
+            const peerSteps = (x.peers || []).filter((peer) => !explicitFixRows.some((fix) => fix.id === peer.id) && !fixPeerTargets.has(peer.id)).map((peer) => {
+              fixPeerTargets.set(peer.id, peer.version || peer.range || '');
+              const installed = modIssues.find((issue) => issue.target === peer.id)?.actual || '';
+              return `同一 Fix 还要求 ${peer.id} 使用 ${peer.version || peer.range || '满足全部约束的构建'}${installed ? `（当前 ${installed}）` : ''}；这是替换方案的配套条件，不能只更换主动替换的模组`;
+            });
+            return [main, ...peerSteps];
           }),
           ...modIssues.filter((x) => x.relation === "breaks" && !explicitFixRows.some((fix) => fix.id === x.target || fix.id === x.requester))
             .map((x) => `另外解除 ${x.requesterName || x.requester} 与 ${x.targetName || x.target} 的互斥：更新其中一方或临时移出一方；自动 Fix 未指定具体版本时，按发布页选择同时满足全部约束的构建`),

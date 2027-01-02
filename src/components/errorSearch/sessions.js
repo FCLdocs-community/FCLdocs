@@ -182,8 +182,16 @@ export function segmentSessions(text, _opts = {}) {
           attach = false;
         }
       } else if (current.hasHsErr || current.hasCrashReport || current.issueCount > 0) {
-        // 报告/故障内容之后出现启动标记：先按新会话处理，后续再用时间/pid 证据合并。
-        attach = false;
+        // 认证失败常写在 Setting user 之前，是同一次启动的前导；没有进程终止证据时
+        // 不能把它切成旧会话，否则真正的 401 会被后台 Realms 警告遮蔽。
+        const prelude = lines.slice(current.startLine - 1, i).join('\n');
+        const authAt = prelude.search(/InvalidCredentialsException|NotAuthorizedException|(?:HTTP|Status:?)\s*401\b/i);
+        const beforeAuth = authAt >= 0 ? prelude.slice(0, authAt) : prelude;
+        const authPrelude = launch.kind === 'setting-user' && !current.hasExit && authAt >= 0
+          && !/COM exception|Invalid Class Win32_/i.test(beforeAuth)
+          && !/---- Minecraft Crash Report ----|A fatal error has been detected|Problematic frame/i.test(prelude);
+        if (!authPrelude) attach = false;
+        // 报告/实质故障之后出现启动标记：先按新会话处理，后续再用时间/pid 证据合并。
       }
       if (!attach) {
         current.closedByExit = false;
@@ -335,6 +343,19 @@ export function segmentSessions(text, _opts = {}) {
     return sigs;
   };
   const sigsByRaw = new Map(rawSessions.map((s) => [s.id, significantSignatures(s.id)]));
+  const stackSignatures = (rawId) => {
+    const frames = new Set();
+    for (const line of linesOfRaw.get(rawId) || []) {
+      const normalized = String(line || '')
+        .replace(/^\s*(?:\[[^\]]*\]\s*)+:?\s*/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const frame = normalized.match(/^at\s+(.+?)(?:\s+~\[[^\]]+\])?$/i);
+      if (frame) frames.add(frame[1]);
+    }
+    return frames;
+  };
+  const stacksByRaw = new Map(rawSessions.map((s) => [s.id, stackSignatures(s.id)]));
 
   let changed = true;
   while (changed) {
@@ -373,6 +394,16 @@ export function segmentSessions(text, _opts = {}) {
           const isLog = log.launchKinds.size > 0;
           if (!isReport || !isLog) continue;
           const logText = (linesOfRaw.get(log.id) || []).join('\n');
+          const reportFrames = stacksByRaw.get(report.id) || new Set();
+          const logFrames = stacksByRaw.get(log.id) || new Set();
+          let sharedFrames = 0;
+          let sharedDistinctiveFrames = 0;
+          for (const frame of reportFrames) {
+            if (!logFrames.has(frame)) continue;
+            sharedFrames += 1;
+            if (!/^(?:java|javax|sun|jdk|net\.minecraft|net\.fabricmc|cpw|mio|org\.spongepowered|org\.objectweb|org\.lwjgl)\./i.test(frame)) sharedDistinctiveFrames += 1;
+          }
+          const stackProof = sharedFrames >= 2 && sharedDistinctiveFrames >= 1;
           const pids = report.hsErrPids;
           const pidInLog = Array.from(pids).some((pid) => new RegExp(`(?:pid=|hs_err_pid)${pid}\\b`, 'i').test(logText));
           const crashTimes = [...Array.from(report.hsErrTimes), ...Array.from(report.crashTimes)];
@@ -390,7 +421,7 @@ export function segmentSessions(text, _opts = {}) {
               const launchProof = Array.from(log.launchTimes).some((time) => toSeconds(time) <= limit);
               return logTimes.every((t) => toSeconds(t) <= limit) || launchProof;
             });
-          if (pidInLog || timeProof) { changed = union(report.id, log.id) || changed; }
+          if (pidInLog || timeProof || stackProof) { changed = union(report.id, log.id) || changed; }
         }
       }
     }

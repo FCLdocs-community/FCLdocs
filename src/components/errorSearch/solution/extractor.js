@@ -3748,6 +3748,17 @@ export function extractEntities(text) {  const t = String(text || "");
     e.suspectPage = "launcher-badtoken-window";
   }
 
+  // Android 启动器焦点分发失败没有游戏/模组语义，不能套用游戏运行时异常方案。
+  if (!e.type && /focus search returned a view that wasn't able to take focus/i.test(t)
+      && /^\s*at\s+android\.(?:widget|view)\./m.test(t)) {
+    e.type = "launcher_ui_focus";
+    const frame = t.match(/at\s+(android\.[\w.$]+)\(/);
+    if (frame) e.uiFrame = frame[1];
+    const device = t.match(/^Device:\s*([^\n]+)/m);
+    if (device) e.device = device[1].trim();
+    e.suspectPage = "launcher-badtoken-window";
+  }
+
   // 4.11a2e1) 联合文件系统里找不到模组资源路径（jar 里缺文件）
   if (!e.type) {
     const uf = t.match(/UnionFileSystem\$NoSuchFileException:\s*([^\s\n]+)/);
@@ -6823,7 +6834,10 @@ export function extractEntities(text) {  const t = String(text || "");
         e.keyModClass = modFrame[1];
         e.keyModMethod = modFrame[2];
         const parts = modFrame[1].split(".");
-        e.keyModId = pickModId(parts);
+        const transformedOwner = modFrame[0].match(/TRANSFORMER\/([\w.-]+)@/i)?.[1] || "";
+        const installedRows = parseModList(t);
+        e.keyModId = installedRows.find((row) => row.id.toLowerCase() === transformedOwner.toLowerCase())?.id
+          || pickModId(parts);
         e.keyModPkg = parts.slice(0, 2).join(".");
         const installedKeyMod = parseModList(t).find((row) => row.id.toLowerCase() === String(e.keyModId || "").toLowerCase());
         if (installedKeyMod) e.keyModName = installedKeyMod.name || installedKeyMod.id;
@@ -8333,7 +8347,15 @@ export function extractEntities(text) {  const t = String(text || "");
   // Fabric 解析器的本地化“更多信息”包含全部冲突；保留完整集合而非第一条前置。
   if (/HARD_DEP|NEG_HARD_DEP/.test(t) && /Immediate reason:/.test(t)) {
     const issues = [];
-    const fixRows = Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : parseFixReplace(t);
+    const structuredFixRows = Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : [];
+    const parsedFixRows = parseFixReplace(t, true);
+    // 中文 Fix 还保留每条真实 installed 版本和“任意版本”的 peers 约束；结构化摘要不能丢掉它们。
+    const fixRows = parsedFixRows.length ? parsedFixRows.map((row) => {
+      const structured = structuredFixRows.find((x) => x.id === row.id) || {};
+      return { ...row, ...structured };
+    }) : structuredFixRows;
+    if (fixRows.length === 1) e.fixReplace = Array.isArray(e.fixReplace) ? fixRows : fixRows[0];
+    else if (fixRows.length > 1) e.fixReplace = fixRows;
     for (const m of t.matchAll(/模组 '(.+?)' \(([\w.-]+)\)(?:\s+([\w.+-]+))?\s+需要\s+模组 '([^']+)' \(([\w.-]+)\)\s+的\s+([^\n，。]+?)(?:，?但已经安装了的版本\s+([\w.+/-]+)\s+不对|，?但没有安装它)/g)) {
       issues.push({ requester: m[2], requesterName: m[1], requesterVersion: m[3] || "", target: m[5], targetName: m[4], range: m[6].trim(), actual: m[7] || "[MISSING]", relation: "requires" });
     }
@@ -10144,16 +10166,20 @@ export function extractEntities(text) {  const t = String(text || "");
   // Fabric 的整套 Fix：保留“任意版本”替换项供目标环境说明，不能把它当成可执行版本号。
   const anyFixRows = parseFixReplace(t, true).filter((x) => !x.fixRange && /任意/.test(x.want || ""));
   if (anyFixRows.length) e.fixReplaceAny = anyFixRows;
-  if (["fabric_conflict", "fabric_version_mismatch", "version_mismatch"].includes(e.type)) {
+  if (["fabric_conflict", "fabric_version_mismatch", "dep_version_mismatch", "version_mismatch"].includes(e.type)) {
     const parsed = parseFixReplace(t, true).map((x) => !x.fixRange && x.want === "1"
       ? { ...x, want: "任意版本" }
       : x);
     const existing = Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : [];
+    const keepArray = Array.isArray(e.fixReplace);
     const merged = [...existing];
     for (const row of parsed) {
-      if (!merged.some((x) => x.id === row.id)) merged.push(row);
+      const index = merged.findIndex((x) => x.id === row.id);
+      if (index < 0) merged.push(row);
+      else merged[index] = { ...row, ...merged[index] };
     }
-    if (!e.fixReplace && merged.length) e.fixReplace = merged;
+    if (merged.length === 1) e.fixReplace = keepArray ? merged : merged[0];
+    else if (merged.length > 1) e.fixReplace = merged;
   }
 
   // 最终崩溃里的 GL 查询校验失败是实时渲染故障，优先于已经进入世界前的后台 401。
@@ -10680,7 +10706,7 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.suspectPage; delete e.priority;
   }
   // 类初始化包装里的最终 UnsatisfiedLinkError 是原生根因；不得把 “Could not initialize class” 拆成前置。
-  if (finalCrash && ["class_init", "missing_dep", "missing_class", "linkage", "fabric_entrypoint"].includes(e.type)) {
+  if (finalCrash && ["class_init", "missing_dep", "missing_class", "linkage", "fabric_entrypoint", "mobile_libc_jna"].includes(e.type)) {
     const nativeCauses = Array.from(finalCrash.matchAll(/(?:Caused by:\s*)?(?:java\.lang\.)?UnsatisfiedLinkError:\s*([^\r\n]+)/gi));
     const nativeCause = nativeCauses[nativeCauses.length - 1];
     if (nativeCause) {
@@ -10897,7 +10923,9 @@ export function extractEntities(text) {  const t = String(text || "");
     e.suspectPage = "zip-end-header"; delete e.priority;
   }
   const coremodRedirect = (decisiveScope || t).match(/IllegalStateException:\s*((?:Field\s+\w+\s+is not private and an instance field|Unable to find method\s+\(\)L[^\r\n]+))/i);
-  if (coremodRedirect && /ASMAPI\.redirectFieldToMethod|FieldToMethodTransformer\.redirectFieldToMethod/.test(decisiveScope || t)) {
+  if (coremodRedirect && !/\[[^\]\n]*FATAL[^\]\n]*\][^\n]*Mixin apply(?: for mod \S+)? failed/i.test(decisiveScope || t)
+      && !/MixinApplyError:[\s\S]{0,500}FAILED during/i.test(decisiveScope || t)
+      && /ASMAPI\.redirectFieldToMethod|FieldToMethodTransformer\.redirectFieldToMethod/.test(decisiveScope || t)) {
     e.type = "coremod_redirect"; e.coremodRedirectDetail = coremodRedirect[1].trim();
     e.suspectPage = "illegalstateexception"; delete e.priority;
   }

@@ -570,11 +570,17 @@ const hasUncaughtClassVersionFailure = (raw) => {
 
 export function detectOutcome(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
+  // 关闭看门狗报告后仍完成 Stopping! 且没有超时/卡死触发证据时，按正常关服处理。
+  const shutdownReportAt = raw.search(/Description:\s*Client shutdown from post-main/i);
+  const completedStopAt = shutdownReportAt >= 0 ? raw.slice(shutdownReportAt).search(/^(?:\[[^\]\r\n]+\]\s*(?::\s*)?){1,2}Stopping!\s*$/mi) : -1;
+  if (completedStopAt >= 0 && !/single server tick has taken|shutdown timeout|watchdog[^\n]*(?:timeout|timed out|too long|hung|failed)/i.test(raw.slice(shutdownReportAt))) return 'launched';
   if (FATAL_JVM_REPORT_RE.test(raw)) return 'crashed';
+  // 区块写入和最终保存同时因堆 OOM 失败，已证明这次运行无法正常完成。
+  if (/Failed to store chunk[\s\S]{0,12000}?Failed to save chunk[\s\S]{0,12000}?Caused by:\s*java\.lang\.OutOfMemoryError/i.test(raw)) return 'crashed';
   if ((/zip END header not found/i.test(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw)))
       || /Unable to launch[\s\S]{0,12000}?UnsatisfiedLinkError:[^\n]*missing compatible architecture/i.test(raw)) return 'crashed';
   if (/Synchronous work queue completed exceptionally[\s\S]{0,4000}?(?:NoClassDefFoundError|ClassNotFoundException)/i.test(raw)) return 'crashed';
-  if (hasFatalMixinApplyFailure(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw))) return 'crashed';
+  if (hasFatalMixinApplyFailure(raw)) return 'crashed';
   // 启动前内存/环境要求拦截不是 JVM 崩溃；FATAL 只是检查器的日志级别。
   if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(raw)
       && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(raw)) return 'unknown';
@@ -658,7 +664,16 @@ export function detectOutcome(text) {
 /** 判断日志是正常启动、启动失败，还是无法确定。 */
 export function detectLaunchState(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
+  const shutdownReportAt = raw.search(/Description:\s*Client shutdown from post-main/i);
+  const completedStopAt = shutdownReportAt >= 0 ? raw.slice(shutdownReportAt).search(/^(?:\[[^\]\r\n]+\]\s*(?::\s*)?){1,2}Stopping!\s*$/mi) : -1;
+  if (completedStopAt >= 0 && !/single server tick has taken|shutdown timeout|watchdog[^\n]*(?:timeout|timed out|too long|hung|failed)/i.test(raw.slice(shutdownReportAt))) return 'normal';
   if (FATAL_JVM_REPORT_RE.test(raw)) return 'failed';
+  if (/Failed to store chunk[\s\S]{0,12000}?Failed to save chunk[\s\S]{0,12000}?Caused by:\s*java\.lang\.OutOfMemoryError/i.test(raw)) return 'failed';
+  if (/---- Minecraft Crash Report ----[\s\S]{0,300}?Description:\s*Exception in server tick loop/i.test(raw)) return 'failed';
+  if (hasFatalMixinApplyFailure(raw)) return 'failed';
+  // 旧版 LaunchWrapper 在 JDK 9+ 的 AppClassLoader 上强转 URLClassLoader，启动已终止。
+  if (/mio\.Wrapper\.main[\s\S]{0,1200}?ClassCastException:[\s\S]{0,500}?AppClassLoader cannot be cast to[\s\S]{0,300}?URLClassLoader/i.test(raw)
+      && !/Sound engine started|TitleScreen opened|Time from main menu to in-game/i.test(raw)) return 'failed';
   if (/Synchronous work queue completed exceptionally[\s\S]{0,4000}?(?:NoClassDefFoundError|ClassNotFoundException)/i.test(raw)) return 'failed';
   if (hasFatalMixinApplyFailure(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw))) return 'failed';
   if (/Unable to launch[\s\S]{0,12000}?missing compatible architecture/i.test(raw)) return 'failed';

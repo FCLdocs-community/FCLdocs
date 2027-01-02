@@ -199,21 +199,38 @@ export function parseFixReplace(t, includeAny = false) {
       else if (/\uFFFD|^$/.test(upper)) fixRange = `${lower},)`;
       fixRange = fixRange ? `[${fixRange}${fixRange.endsWith(")") || fixRange.endsWith("]") ? "" : "]"}` : "";
     }
-    const from = Array.from(m[1].matchAll(/([\w.-]+)\s+([\w.+-]+)/g)).filter((x) => x[1] === m[2]).map((x) => x[2]).join("、");
-    put(m[2], from || m[1].trim(), m[3], "", fixRange);
+    const sourceIds = Array.from(m[1].matchAll(/([\w.-]+)\s+([\w.+-]+)/g)).filter((x) => x[1] === m[2]).map((x) => x[2]);
+    const from = sourceIds.join("、");
+    // 占位目标可能只给数字 1，实际要替换的是左侧原模组；不能生成不存在的“模组 1”。
+    const placeholder = !/^[\w.-]+$/.test(m[2]) && /^\d+$/.test(m[3]);
+    const targetId = m[2].replace(/^add:/i, '');
+    const want = placeholder ? "任意版本" : m[3];
+    put(targetId, from || m[1].trim(), want, "", fixRange);
+    const row = out.find((x) => x.id === targetId);
+    if (row && placeholder) {
+      row.placeholder = true;
+      row.anyVersion = !fixRange;
+      if (fixRange) row.want = "满足加载器版本区间的构建";
+    }
   }
   // 名称可含撇号（Vixter's / Xaero's）；只有后接 (id) 的单引号才是名称边界。
   for (const m of t.matchAll(/将\s*(?:模组\s*)?'((?:[^']|'(?!\s*\())+)'\s*\(([\w.-]+)\)\s*(\S+)\s*替换为\s*([^\n。！!]+)/g)) {
     const want = m[4].trim().replace(/[：:]\s*$/, "").replace(/\s*版本/g, "");
-    const next = t.indexOf("将 ", m.index + m[0].length);
-    const peers = Array.from(t.slice(m.index, next < 0 ? undefined : next).matchAll(/^\s*-\s*([\w.-]+)(?:\s*[，,]?\s*([\w.+~-]+)(?:\s*版本)?)?\s*$/gm)).map((x) => ({ id: x[1], version: x[2] || "" }));
+    const tail = t.slice(m.index + m[0].length);
+    const next = tail.search(/^\s*(?:[-*]\s*)?将\s/m);
+    const peers = Array.from(tail.slice(0, next < 0 ? undefined : next).matchAll(/^[ \t]*-[ \t]*([\w.-]+)(?:[ \t]*[，,]?[ \t]*(.+?))?[ \t]*$/gm)).map((x) => {
+      const detail = (x[2] || "").trim();
+      return /^[\w.+~-]+$/.test(detail) ? { id: x[1], version: detail } : { id: x[1], version: "", ...(detail ? { range: detail } : {}) };
+    });
     const hit = out.find((x) => x.id === m[2]);
     if (hit) {
       hit.name = m[1] || hit.name;
       hit.from = m[3] || hit.from;
       if (peers.length) hit.peers = peers;
       // 机器可读的 Fix 是加载器选定的精确目标；自然语言只描述原约束的下限，不能把目标软化。
-      if (!hit.want || hit.want === "1" || !hit.fixRange) hit.want = want;
+      if (!hit.want || hit.want === "1") hit.want = want;
+      else if (hit.placeholder && !hit.fixRange) hit.want = "与日志全部约束兼容的构建";
+      if (/与这一模组兼容的\s*任意(?:版本)?/.test(want)) { hit.placeholder = true; hit.anyVersion = !hit.fixRange; hit.want = "与这一模组兼容的任意版本"; }
     } else {
       const row = { id: m[2], name: m[1], from: m[3], want, ...(peers.length ? { peers } : {}) };
       out.push(row);
@@ -221,7 +238,10 @@ export function parseFixReplace(t, includeAny = false) {
   }
   // 英文 Fix：Replace mod 'Name' (id) from with any version that is compatible with:
   for (const m of t.matchAll(/Replace mod '((?:[^']|'(?!\s*\())+)' \(([\w.-]+)\)\s+(\S+)\s+with\s+([\s\S]*?)(?=\n\s*(?:-\s*)?Replace mod|\nUnmet dependency listing:|\n\s*at\s|$)/gi)) {
-    const peers = Array.from(m[4].matchAll(/^\s*-\s*([\w.-]+)(?:\s*[，,]?\s*([\w.+~-]+)(?:\s*版本)?)?\s*$/gm)).map((x) => ({ id: x[1], version: x[2] || "" }));
+    const peers = Array.from(m[4].matchAll(/^[ \t]*-[ \t]*([\w.-]+)(?:[ \t]*[，,]?[ \t]*(.+?))?[ \t]*$/gm)).map((x) => {
+      const detail = (x[2] || "").trim();
+      return /^[\w.+~-]+$/.test(detail) ? { id: x[1], version: detail } : { id: x[1], version: "", ...(detail ? { range: detail } : {}) };
+    });
     put(m[2], m[3], m[4].split("\n")[0].trim(), m[1]);
     const row = out.find((x) => x.id === m[2]);
     if (row) {
@@ -235,11 +255,23 @@ export function parseFixReplace(t, includeAny = false) {
     const rest = t.slice(fixStart);
     const end = rest.search(/\n\s*at\s|\nUnmet dependency listing:|\n更多信息/);
     const block = end >= 0 ? rest.slice(0, end) : rest;
-    const asciiPeers = Array.from(block.matchAll(/^\s*-\s*([\w.-]+)(?:\s*[，,]?\s*([\w.+~-]+)(?:\s*版本)?)?\s*$/gm)).map((x) => ({ id: x[1], version: x[2] || "" }));
-    for (const row of out) {
-      if (row.peers?.length) continue;
-      const peers = asciiPeers.filter((p) => p.id !== row.id && (p.id !== "minecraft" || p.version));
-      if (peers.length) row.peers = peers;
+    const asciiPeers = Array.from(block.matchAll(/^[ \t]*-[ \t]*([\w.-]+)(?:[ \t]*[，,]?[ \t]*([\w.+~-]+)(?:[ \t]*版本)?)?[ \t]*$/gm)).map((x) => ({ id: x[1], version: x[2] || "" }));
+    // 已能从自然语言 Fix 正确关联 peers 时，不再把后续所有子项套给每一条 Fix。
+    if (!out.some((row) => row.peers?.length)) {
+      for (const row of out) {
+        const peers = asciiPeers.filter((p) => p.id !== row.id && (p.id !== "minecraft" || p.version));
+        if (peers.length) row.peers = peers;
+      }
+    }
+  }
+  // 自然语言 Fix 未写范围时，只能用该模组 breaks 对端的明确下限补全；机器 Fix 的
+  // “任意版本”是整套 peers 约束，不能套用无关的历史冲突。
+  for (const row of out) {
+    if (!row.peers?.length || row.fixRange || !/任意/.test(row.want || "")) continue;
+    for (const peer of row.peers) {
+      const neg = Array.from(t.matchAll(new RegExp(`NEG_HARD_DEP\\s+${row.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+[^\\s{]+\\s*\\{breaks\\s+${peer.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+@\\s*\\[([^\\]]+)\\]`, "gi"))).pop();
+      const lower = neg?.[1].match(/^([\w.+-]+)/)?.[1];
+      if (lower && /\d/.test(lower)) { row.want = `${lower} 及以上`; row.minimum = lower; break; }
     }
   }
   return includeAny ? out : out.filter((x) => !(!x.fixRange && !x.peers?.length && (/^与这一模组兼容的\s*任意/.test(x.want) || x.want === "1")));

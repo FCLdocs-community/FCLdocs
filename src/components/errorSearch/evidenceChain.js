@@ -699,7 +699,8 @@ export function buildEvidenceChain(text, opts = {}) {
     })
     .slice(0, 12)
     .sort((a, b) => a.lineNo - b.lineNo);
-  const rootNode = primary ? nodes.find((n) => n.id === primary.id) || null : null;
+  const rootNode = !opts.diagnosticSession && (seg.ambiguities || []).length
+    ? null : primary ? nodes.find((n) => n.id === primary.id) || null : null;
   // 无法用明确因果边互相归因的多个候选都保留下来，不把单个最高分包装成唯一结论。
   const rootCandidatePool = (candidatesRoot.length ? candidatesRoot : pool).filter((n) => ['fatal', 'error'].includes(n.severity)
     && n.role !== 'result' && !suppressedSubtree.has(n.id));

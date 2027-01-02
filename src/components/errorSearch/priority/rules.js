@@ -392,6 +392,14 @@ export const SIGNALS = [
     onlyIfEmpty: true,
   },
   {
+    id: "launcher_ui_focus",
+    type: "launcher_ui_focus",
+    weight: 90,
+    test: /focus search returned a view that wasn't able to take focus/i,
+    soft: true,
+    onlyIfEmpty: true,
+  },
+  {
     id: "launcher_ui_token",
     type: "launcher_ui_token",
     weight: 91,

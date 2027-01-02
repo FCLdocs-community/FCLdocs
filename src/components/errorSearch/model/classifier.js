@@ -108,6 +108,9 @@ export function classifyLog(model, text, opts = {}) {
   const scene = extractScene(scopedText);
   const candidateNodes = collectCandidateNodes(rawText, limit, { sessions: seg, diagnosticSession: diag });
   const chain = buildEvidenceChain(rawText, { nodes: candidateNodes, sessions: seg, diagnosticSession: diag, limit });
+  // 未指定诊断入口时，报告与日志无法消歧就不能擅自把报告当成本轮根因；
+  // 页面/批量流水线显式选定入口后仍可按完整证据诊断。
+  if (!opts.diagnosticSession && chain.sessionAmbiguity?.unresolved) chain.rootCause = null;
   // 模型只对诊断会话内的节点打分，避免旧会话高分节点压过本轮结果。
   const diagnosticNodes = diagKey
     ? chain.nodes.filter((n) => !n.sessionKey || n.sessionKey === diagKey)
@@ -267,7 +270,8 @@ export function classifyLog(model, text, opts = {}) {
     }
   }
   const topLabel = results[0]?.id || '';
-  const rootNode = selectRootCause(chain, nodeScores, topLabel);
+  const rootNode = !opts.diagnosticSession && chain.sessionAmbiguity?.unresolved
+    ? null : selectRootCause(chain, nodeScores, topLabel);
   const keyIds = new Set(chain.keyNodes.map((n) => n.id));
   if (rootNode) keyIds.add(rootNode.id);
   const keyEdges = chain.edges.filter((e) => keyIds.has(e.from) && keyIds.has(e.to)).slice(0, 20);

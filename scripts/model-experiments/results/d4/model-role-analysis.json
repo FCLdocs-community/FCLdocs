@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2027-01-02",
+  "source": {
+    "predictions": "scripts/model-experiments/results/baseline-frozen/predictions.jsonl",
+    "eval": "scripts/model-experiments/results/baseline-frozen/eval.json",
+    "note": "复用 D1-D3 冻结测试产物，不重新执行模型评估"
+  },
+  "frozenSample": {
+    "sampled": 284,
+    "classified": 265
+  },
+  "callFrequency": {
+    "classifyLogCallsPerLog": 1,
+    "nodeScoreCalls": 5110,
+    "labelScoresEvaluatedTop5": 25550,
+    "askedMaxModelNodesPerLog": 24,
+    "meanScoredNodes": 19.28,
+    "medianScoredNodes": 24,
+    "maxScoredNodes": 24,
+    "meanChainCandidates": 55.55,
+    "scoredNodesAtCap24": 172
+  },
+  "scoreDistribution": {
+    "modelScoreBuckets": {
+      "0.95-1.00": 179,
+      "0.85-0.95": 43,
+      "0.70-0.85": 20,
+      "0.50-0.70": 12,
+      "<0.50": 11
+    },
+    "saturatedAtOrAbove095": 179,
+    "saturatedRate": 0.6755,
+    "uncalibrated": true
+  },
+  "contribution": {
+    "pipelineTopSource": {
+      "rule": 261,
+      "none": 4
+    },
+    "modelOnlyTop": 0,
+    "ruleModelConflict": 217,
+    "conflictRate": 0.8189,
+    "modelTopEqualsPipelineTop": 112
+  },
+  "conclusions": [
+    "模型每份日志遍历最多 24 个证据节点、每节点取 Top-5 标签分数，再做 max + hits 聚合。",
+    "冻结测试 265 条可分类样本中，261 条最终来自规则，模型直接作为最终来源 0 条。",
+    "217 条（81.9%）存在规则/模型候选冲突；模型分数 ≥0.95 的样本 179 条，分数高度饱和且未经校准。",
+    "因此 D4.5 需要：规则唯一根因时不参与覆盖；规则候选接近时才辅助排序；无规则时标记 provisional；冲突保留双方来源；重复节点只评分一次且去掉按次数累加分。"
+  ]
+}

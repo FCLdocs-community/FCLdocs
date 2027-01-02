@@ -8714,7 +8714,6 @@ describe('第四十七批：最终因果与通用抽取回归', () => {
     const s = buildSolution({}, {
       type: 'native_lib', android: true,
       nativeFrame: 'libvulkan_freedreno.so+0x5f5a1c',
-      logHasUnsatisfiedLinkError: false,
     });
     expect(s.evidence).toContain('libvulkan_freedreno.so');
     expect(s.evidence).not.toContain('UnsatisfiedLinkError');

@@ -1,10 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import { CONFIG, condenseLog, detectOutcome, matchError } from './matcher';
-import { loadClassifier } from './localModel';
-import { analyzeLog } from './searchPipeline';
+import { loadClassifierWithCache } from './model/cache';
+import { loadMatcher, loadPipeline } from './engineLoader';
 import { splitLogForDisplay } from './logChunks';
 import styles from './error-search.module.css';
+
+// 与 matcher.js 的 CONFIG.MAX_INPUT 保持一致；页面壳不静态引入 matcher chunk。
+const MAX_INPUT = 200000;
+const ENGINE_LOAD_TIMEOUT_MS = 15000;
+const ENGINE_RETRY_DELAYS = [3000, 10000, 30000, 60000];
+
+function waitForEngine(promise, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('analyzer load timeout')), timeoutMs);
+    promise.then(
+      (value) => { window.clearTimeout(timer); resolve(value); },
+      (error) => { window.clearTimeout(timer); reject(error); },
+    );
+  });
+}
 
 const CATEGORY_LABELS = {
   java: 'Java 环境',
@@ -67,11 +81,137 @@ export default function ErrorSearchPanel() {
   const [outcome, setOutcome] = useState('unknown');
   const [modelStatus, setModelStatus] = useState('idle'); // idle | loading | ready | error
   const [modelResult, setModelResult] = useState(null);
+  const [modelPending, setModelPending] = useState(false);
+  const [modelAnalysisError, setModelAnalysisError] = useState('');
+  const [engineStatus, setEngineStatus] = useState('idle'); // idle | loading | ready | error
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
   const fileReadVersion = useRef(0);
   const searchVersion = useRef(0);
-  const modelPromiseRef = useRef(null);
+  const modelRef = useRef(null);
+  const modelRetryTimerRef = useRef(null);
+  const modelRetryCountRef = useRef(0);
+  const modelLoadRef = useRef(null);
+  const matcherRef = useRef(null);
+  const pipelineRef = useRef(null);
+  const engineRetryTimerRef = useRef(null);
+  const engineRetryCountRef = useRef(0);
+
+  // 进入页面即后台静默准备模型：先读同版本缓存，缺失/版本变化再下载并校验；
+  // 下载失败记录状态并按退避间隔自动重试。
+  useEffect(() => {
+    let cancelled = false;
+    const retryDelays = [3000, 10000, 30000, 60000];
+    const scheduleRetry = () => {
+      const delay = retryDelays[Math.min(modelRetryCountRef.current, retryDelays.length - 1)];
+      modelRetryCountRef.current += 1;
+      modelRetryTimerRef.current = window.setTimeout(() => {
+        modelRetryTimerRef.current = null;
+        if (!cancelled) load();
+      }, delay);
+    };
+    const load = async () => {
+      if (cancelled) return;
+      if (modelRetryTimerRef.current) {
+        window.clearTimeout(modelRetryTimerRef.current);
+        modelRetryTimerRef.current = null;
+      }
+      setModelStatus('loading');
+      try {
+        const model = await loadClassifierWithCache(modelUrl);
+        if (cancelled) return;
+        modelRef.current = model;
+        modelRetryCountRef.current = 0;
+        setModelAnalysisError('');
+        setModelStatus('ready');
+      } catch (e) {
+        if (cancelled) return;
+        console.warn('local model unavailable', e);
+        modelRef.current = null;
+        setModelStatus('error');
+        scheduleRetry();
+      }
+    };
+    modelLoadRef.current = load;
+    load();
+    return () => {
+      cancelled = true;
+      searchVersion.current += 1;
+      modelLoadRef.current = null;
+      if (modelRetryTimerRef.current) {
+        window.clearTimeout(modelRetryTimerRef.current);
+        modelRetryTimerRef.current = null;
+      }
+    };
+  }, [modelUrl]);
+
+  // 规则匹配所需的小 matcher chunk 立即静默预取（不再等待空闲时段）。
+  useEffect(() => {
+    let cancelled = false;
+    const loadMatcherPart = async () => {
+      if (cancelled || matcherRef.current) return;
+      setEngineStatus('loading');
+      try {
+        const matcher = await loadMatcher();
+        if (cancelled) return;
+        matcherRef.current = matcher;
+        engineRetryCountRef.current = 0;
+        setEngineStatus('ready');
+      } catch (e) {
+        if (cancelled) return;
+        console.warn('diagnostic engine unavailable', e);
+        setEngineStatus('error');
+        const delay = ENGINE_RETRY_DELAYS[Math.min(engineRetryCountRef.current, ENGINE_RETRY_DELAYS.length - 1)];
+        engineRetryCountRef.current += 1;
+        engineRetryTimerRef.current = window.setTimeout(() => {
+          engineRetryTimerRef.current = null;
+          if (!cancelled) loadMatcherPart();
+        }, delay);
+      }
+    };
+    loadMatcherPart();
+    return () => {
+      cancelled = true;
+      if (engineRetryTimerRef.current) {
+        window.clearTimeout(engineRetryTimerRef.current);
+        engineRetryTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // 大 searchPipeline chunk 在模型就绪/失败后再预取，避免和 30% 限速的模型下载争抢带宽。
+  useEffect(() => {
+    if (modelStatus === 'idle' || modelStatus === 'loading') return undefined;
+    let cancelled = false;
+    let timer = null;
+    let attempt = 0;
+    const loadPipelinePart = async () => {
+      if (cancelled || pipelineRef.current) return;
+      try {
+        const pipeline = await loadPipeline();
+        if (cancelled) return;
+        pipelineRef.current = pipeline;
+        attempt = 0;
+      } catch (e) {
+        if (cancelled) return;
+        console.warn('diagnostic pipeline unavailable', e);
+        const delay = ENGINE_RETRY_DELAYS[Math.min(attempt, ENGINE_RETRY_DELAYS.length - 1)];
+        attempt += 1;
+        timer = window.setTimeout(() => {
+          timer = null;
+          if (!cancelled) loadPipelinePart();
+        }, delay);
+      }
+    };
+    loadPipelinePart();
+    return () => {
+      cancelled = true;
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+  }, [modelStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +237,7 @@ export default function ErrorSearchPanel() {
 
   const inputLength = useMemo(() => logChunks.reduce((sum, chunk) => sum + chunk.length, 0), [logChunks]);
   const hasInput = useMemo(() => logChunks.some((chunk) => chunk.trim().length > 0), [logChunks]);
-  const tooLong = inputLength > CONFIG.MAX_INPUT;
+  const tooLong = inputLength > MAX_INPUT;
 
   const resetResults = useCallback(() => {
     searchVersion.current += 1;
@@ -107,7 +247,9 @@ export default function ErrorSearchPanel() {
     setSearchError('');
     setOutcome('unknown');
     setModelResult(null);
-    setModelStatus('idle');
+    setModelPending(false);
+    setModelAnalysisError('');
+    if (modelRef.current) setModelStatus('ready');
   }, []);
 
   const updateChunk = useCallback((value) => {
@@ -143,21 +285,17 @@ export default function ErrorSearchPanel() {
     }
   }, [resetResults]);
 
-  // 本地模型：首次点击才加载，之后复用；失败不影响规则匹配
+  // 本地模型只消费后台静默准备好的实例；未就绪时不阻塞点击，由界面提示模型尚未就绪。
   const runModel = useCallback(
-    async (text, version) => {
-      setModelStatus('loading');
-      setModelResult(null);
+    (pipeline, text, version) => {
+      const model = modelRef.current;
+      if (!model) {
+        if (version === searchVersion.current) setModelResult(null);
+        return;
+      }
       try {
-        if (!modelPromiseRef.current) {
-          modelPromiseRef.current = loadClassifier(modelUrl).catch((e) => {
-            modelPromiseRef.current = null;
-            throw e;
-          });
-        }
-        const model = await modelPromiseRef.current;
+        const analysis = pipeline.analyzeLog(model, text, entries);
         if (version !== searchVersion.current) return;
-        const analysis = analyzeLog(model, text, entries);
         setModelResult({
           top: analysis.top,
           causes: analysis.causes,
@@ -168,16 +306,46 @@ export default function ErrorSearchPanel() {
           evidenceChain: analysis.evidenceChain,
           rootCause: analysis.rootCause,
         });
+        setModelAnalysisError('');
         setModelStatus('ready');
       } catch (e) {
         if (version !== searchVersion.current) return;
-        console.warn('local model unavailable', e);
-        setModelStatus('error');
+        console.warn('local model analysis failed', e);
+        // 模型推理异常不是下载失败，不能把 modelStatus 改成 error 误导为仍在重试下载。
         setModelResult(null);
+        setModelAnalysisError('本地模型分析失败，已保留上方规则匹配结果；可稍后再次点击“分析日志”。');
       }
     },
-    [modelUrl, entries]
+    [entries]
   );
+
+  // 规则结果先出；模型需要的大 pipeline chunk 尚未就绪时异步补齐，不阻塞规则结果。
+  const scheduleModelRun = useCallback((text, version) => {
+    const model = modelRef.current;
+    if (!model) {
+      if (version === searchVersion.current) setModelResult(null);
+      return;
+    }
+    if (pipelineRef.current) {
+      runModel(pipelineRef.current, text, version);
+      return;
+    }
+    setModelPending(true);
+    loadPipeline()
+      .then((pipeline) => {
+        if (version !== searchVersion.current) return;
+        pipelineRef.current = pipeline;
+        setModelPending(false);
+        if (modelRef.current) runModel(pipeline, text, version);
+      })
+      .catch((e) => {
+        if (version !== searchVersion.current) return;
+        setModelPending(false);
+        console.warn('local model pipeline unavailable', e);
+        setModelResult(null);
+        setModelAnalysisError('本地模型分析模块尚未就绪，请稍后重试；上方规则匹配结果仍然可用。');
+      });
+  }, [runModel]);
 
   const runSearch = useCallback(() => {
     if (indexState !== 'ready' || busy || fileReading) return;
@@ -189,16 +357,38 @@ export default function ErrorSearchPanel() {
     const version = ++searchVersion.current;
     setBusy(true);
     setModelResult(null);
+    setModelPending(false);
+    setModelAnalysisError('');
     // 让按钮/提示先渲染，再在下一帧执行匹配，避免长日志卡顿感
-    window.setTimeout(() => {
+    window.setTimeout(async () => {
       if (version !== searchVersion.current) return;
-      const prepared = condenseLog(input, CONFIG.MAX_INPUT);
+      let matcher = matcherRef.current;
+      if (!matcher) {
+        setEngineStatus('loading');
+        try {
+          matcher = await waitForEngine(loadMatcher(), ENGINE_LOAD_TIMEOUT_MS);
+          if (version !== searchVersion.current) return;
+          matcherRef.current = matcher;
+          engineRetryCountRef.current = 0;
+          setEngineStatus('ready');
+        } catch (e) {
+          if (version !== searchVersion.current) return;
+          console.warn('diagnostic engine unavailable', e);
+          setEngineStatus('error');
+          setResults([]);
+          setSearched(true);
+          setSearchError('分析引擎尚未就绪，请稍候重试');
+          setBusy(false);
+          return;
+        }
+      }
+      const prepared = matcher.condenseLog(input, matcher.CONFIG.MAX_INPUT);
       try {
-        const r = matchError(prepared, entries, { MAX_INPUT: CONFIG.MAX_INPUT });
+        const r = matcher.matchError(prepared, entries, { MAX_INPUT: matcher.CONFIG.MAX_INPUT });
         setResults(r);
         setSearched(true);
         setSearchError('');
-        setOutcome(detectOutcome(input));
+        setOutcome(matcher.detectOutcome(input));
       } catch (e) {
         console.error('error-search failed', e);
         setResults([]);
@@ -207,9 +397,14 @@ export default function ErrorSearchPanel() {
       } finally {
         setBusy(false);
       }
-      runModel(prepared, version);
+      // 模型此前失败过：点击分析时立即再试一次，而不是只等后台计时器。
+      if (!modelRef.current && modelStatus === 'error') {
+        modelRetryCountRef.current = 0;
+        modelLoadRef.current?.();
+      }
+      scheduleModelRun(prepared, version);
     }, 0);
-  }, [logChunks, hasInput, busy, fileReading, entries, indexState, runModel, resetResults]);
+  }, [logChunks, hasInput, busy, fileReading, entries, indexState, modelStatus, scheduleModelRun, resetResults]);
 
   const onKeyDown = useCallback(
     (e) => {
@@ -354,6 +549,9 @@ export default function ErrorSearchPanel() {
             {indexState === 'ready' && entries.length === 0 && (
               <p className={styles.muted}>索引里还没有可检索的错误条目。</p>
             )}
+            {busy && engineStatus !== 'ready' && (
+              <p className={styles.muted}>分析引擎正在后台加载，完成后会自动开始分析…</p>
+            )}
           </section>
 
           {searched && outcome === 'crashed' && (
@@ -378,13 +576,21 @@ export default function ErrorSearchPanel() {
             </section>
           )}
 
-          {searched && modelStatus === 'loading' && (
-            <p className={styles.modelMuted}>正在加载本地模型（约 3MB，仅首次需要下载）…</p>
+          {searched && modelPending && (
+            <p className={styles.modelMuted}>正在准备本地模型分析…</p>
+          )}
+          {searched && (modelStatus === 'loading' || modelStatus === 'idle') && (
+            <p className={styles.modelMuted}>
+              模型尚未就绪：本地模型正在后台静默下载，完成后再次点击“分析日志”即可使用；上方规则匹配结果仍然可用。
+            </p>
           )}
           {searched && modelStatus === 'error' && (
             <p className={styles.modelMuted}>
-              本地模型加载失败，已回退到规则匹配；下面按日志特征给出的结果仍然可用；再点一次“分析日志”会重试加载模型。
+              模型尚未就绪：本地模型仍在后台重试下载（失败后等待自动重试），完成后再次点击“分析日志”即可使用；上方规则匹配结果仍然可用。
             </p>
+          )}
+          {searched && modelAnalysisError && (
+            <p className={styles.modelMuted}>{modelAnalysisError}</p>
           )}
           {searched &&
             modelStatus === 'ready' &&

@@ -1,0 +1,672 @@
+{
+  "generatedAt": "2027-01-02",
+  "stats": {
+    "total": 25,
+    "synthetic": 17,
+    "real": 8,
+    "correctSegmentation": 23,
+    "wrongMerge": 0,
+    "wrongSplit": 0,
+    "ambiguousAttribution": 2,
+    "statusMismatch": 0,
+    "undeterminedLost": 0,
+    "realReadFailed": 0
+  },
+  "results": [
+    {
+      "id": "same-second-distinct-restarts",
+      "kind": "same_second_restart",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          1,
+          1
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "same-second-same-error-both-exit",
+      "kind": "same_second_restart",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          1,
+          1
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "missing-exit-with-progress",
+      "kind": "missing_exit_code",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "missing-exit-no-progress",
+      "kind": "missing_exit_code",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "multiple-hs-err-different-pid",
+      "kind": "multiple_hs_err",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "multiple-hs-err-same-pid-duplicate",
+      "kind": "multiple_hs_err",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "logs-rotation-no-restart",
+      "kind": "rotation_no_restart",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "sourceFiles": [
+          "latest.log",
+          "debug.log"
+        ]
+      }
+    },
+    {
+      "id": "incomplete-startup-launch-only",
+      "kind": "incomplete_startup",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "incomplete-startup-preamble-no-launch",
+      "kind": "incomplete_startup",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "unknown"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "unknown"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "hs-err-after-exit-same-pid-duplicate",
+      "kind": "multiple_hs_err",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ]
+      }
+    },
+    {
+      "id": "hs-err-after-exit-different-pid",
+      "kind": "multiple_hs_err",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ]
+      }
+    },
+    {
+      "id": "multi-process-normal-then-crash",
+      "kind": "multi_process_concat",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          0,
+          1
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "confirmed",
+          "confirmed"
+        ],
+        "exits": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ambiguous-hs-err-latest-unlinked",
+      "kind": "ambiguous_attribution",
+      "source": "synthetic",
+      "category": "ambiguousAttribution",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "ambiguous",
+          "ambiguous"
+        ],
+        "exits": [],
+        "ambiguous": true,
+        "ambiguities": 1
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "ambiguous",
+          "ambiguous"
+        ],
+        "exits": [],
+        "ambiguous": true
+      }
+    },
+    {
+      "id": "ambiguous-crash-report-latest-unlinked",
+      "kind": "ambiguous_attribution",
+      "source": "synthetic",
+      "category": "ambiguousAttribution",
+      "matched": true,
+      "actual": {
+        "sessionCount": 2,
+        "statuses": [
+          "ambiguous",
+          "ambiguous"
+        ],
+        "exits": [],
+        "ambiguous": true,
+        "ambiguities": 1
+      },
+      "expected": {
+        "sessions": 2,
+        "statuses": [
+          "ambiguous",
+          "ambiguous"
+        ],
+        "exits": [],
+        "ambiguous": true
+      }
+    },
+    {
+      "id": "duplicate-export-same-time-same-content",
+      "kind": "duplicate_export",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          1
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "launcher-cleanup-tail-after-exit",
+      "kind": "incomplete_startup",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          0,
+          0
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hs-err-latest-time-proven-same-run",
+      "kind": "same_run_report",
+      "source": "synthetic",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": []
+      }
+    },
+    {
+      "id": "01nVRB",
+      "kind": "real_duplicate_export",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          1
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          1
+        ],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "0HQEKy",
+      "kind": "real_hs_err_same_run",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "05NAEK",
+      "kind": "real_hs_err_duplicate",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "0GJUJS",
+      "kind": "real_hs_err_duplicate",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [
+          6
+        ],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "00tIv8",
+      "kind": "real_crash_report_same_run",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "0BMh24",
+      "kind": "real_single_run",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "PcdR83",
+      "kind": "real_single_run",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "8eFiY6",
+      "kind": "real_single_run",
+      "source": "real_bundle",
+      "category": "correctSegmentation",
+      "matched": true,
+      "actual": {
+        "sessionCount": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false,
+        "ambiguities": 0
+      },
+      "expected": {
+        "sessions": 1,
+        "statuses": [
+          "confirmed"
+        ],
+        "exits": [],
+        "ambiguous": false
+      }
+    }
+  ]
+}

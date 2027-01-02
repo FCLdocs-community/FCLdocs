@@ -1,4 +1,5 @@
 const suffix = (id) => String(id || '').split('/').pop();
+const MODEL_SCORE_KIND = 'uncalibrated-model-score';
 
 /**
  * 搜索结果仲裁：状态与候选评分属于规则链，实体只补充结构化事实。
@@ -8,6 +9,12 @@ const suffix = (id) => String(id || '').split('/').pop();
  * 2. 状态：调用方必须使用 matcher 的 outcome/launchState，本层不重判。
  * 3. 严重度：规则严重度优先；只有非失败状态且实体明确 warningOnly 时才降为 warning。
  * 4. 实体异常、归属、依赖、Fix 与约束原样交给方案层，不反向重排已有候选。
+ *
+ * D4.5 模型职责：
+ * - 规则已有唯一、明确的根因时，模型只记录冲突，不参与覆盖；
+ * - 规则有多个强度相近的候选时，模型可以辅助排序，但不伪装成概率结论；
+ * - 规则证据不足时，模型候选标记为 provisional，不当作确定结论；
+ * - 模型分数是未校准分数，冲突时保留双方来源。
  */
 export function arbitrateResults({ ruleResults = [], modelResults = [], entities = null, outcome, launchState } = {}) {
   const rules = ruleResults.map((r) => ({
@@ -24,16 +31,66 @@ export function arbitrateResults({ ruleResults = [], modelResults = [], entities
   const seen = new Set(rules.map((r) => suffix(r.id)));
   const models = modelResults
     .filter((r) => r && !seen.has(suffix(r.id)))
-    .map((r) => ({ ...r, source: 'model', fromRule: false }));
+    .map((r) => ({
+      ...r,
+      source: 'model',
+      fromRule: false,
+      calibrated: false,
+      scoreKind: MODEL_SCORE_KIND,
+    }));
 
   let results = [...rules, ...models];
   const fallbackUsed = false;
+  const topModel = modelResults.find((r) => r && r.id) || null;
+  const topRuleBeforeAssist = rules[0] || null;
+  const topRuleScore = topRuleBeforeAssist ? Number(topRuleBeforeAssist.score || 0) : 0;
+  const secondRule = rules[1] || null;
+  const secondScore = secondRule ? Number(secondRule.score || 0) : 0;
+  let modelAssist = null;
+
+  // 只有多个规则候选强度接近时才允许模型辅助排序；规则候选分数本身不改。
+  if (topRuleBeforeAssist && secondRule && topModel?.id) {
+    const tolerance = Math.max(20, Math.abs(topRuleScore) * 0.1);
+    const closeRules = rules.filter((r) => Math.abs(topRuleScore - Number(r.score || 0)) <= tolerance);
+    if (closeRules.length >= 2 && Math.abs(topRuleScore - secondScore) <= tolerance) {
+      const modelMatch = closeRules.find((r) => suffix(r.id) === suffix(topModel.id));
+      if (modelMatch && modelMatch !== topRuleBeforeAssist) {
+        modelMatch.modelAssisted = true;
+        modelMatch.reasons = [
+          ...(modelMatch.reasons || []),
+          `规则候选分数接近（${topRuleScore} / ${secondScore}），按模型首选辅助排序（模型分数未校准，仅供参考）`,
+        ];
+        results = [modelMatch, ...results.filter((r) => r !== modelMatch)];
+        modelAssist = {
+          applied: true,
+          promotedId: suffix(modelMatch.id),
+          previousTopId: suffix(topRuleBeforeAssist.id),
+          ruleScore: topRuleScore,
+          secondScore,
+          modelId: suffix(topModel.id),
+          note: '规则候选分数接近，模型仅辅助排序；模型分数未校准',
+        };
+      }
+    }
+  }
+
+  const topRule = results.find((r) => r.source === 'rule') || null;
+  const modelOnly = rules.length === 0 && models.length > 0;
+  if (modelOnly) {
+    results = results.map((r) => (r.source === 'model' ? {
+      ...r,
+      provisional: true,
+      needsConfirmation: true,
+      reasons: [
+        ...(r.reasons || []),
+        '规则证据不足，模型候选仅供参考（模型分数未校准）',
+      ],
+    } : r));
+  }
+
   // 规则与模型对同一条日志给出不同根因时只记录冲突，不改变候选顺序：
   // 规则链掌握候选主权；模型 softmax 分数在真实日志上已证实会饱和，不能作为推翻规则的可靠性信号。
   // 双方候选页不一致时标记 needsConfirmation 并写明两条证据来源，保证结论可解释。
-  const topRule = rules[0] || null;
-  // 冲突判断必须使用模型原始首选；去重后的次选不能冒充模型首选。
-  const topModel = modelResults.find((r) => r && r.id) || null;
   const ruleScore = topRule ? Number(topRule.score || 0) : 0;
   const modelScore = topModel ? Number(topModel.max ?? topModel.score ?? 0) : 0;
   const rootCauseConflict = Boolean(topRule && topModel && suffix(topRule.id) !== suffix(topModel.id));
@@ -49,6 +106,11 @@ export function arbitrateResults({ ruleResults = [], modelResults = [], entities
       modelId: suffix(topModel.id),
       ruleScore,
       modelScore,
+      ruleSource: 'rule',
+      modelSource: 'model',
+      modelScoreKind: MODEL_SCORE_KIND,
+      modelScoreCalibrated: false,
+      bothEvidencePreserved: true,
       resolvedBy: rules.some((r) => results[0] && suffix(r.id) === suffix(results[0].id)) ? 'rule' : 'model',
     };
     if (results[0]) {
@@ -59,5 +121,23 @@ export function arbitrateResults({ ruleResults = [], modelResults = [], entities
       ];
     }
   }
-  return { results, top: results[0] || null, fallbackUsed, conflicts };
+  const modelRole = modelOnly
+    ? 'provisional-candidate'
+    : rootCauseConflict
+      ? 'conflict-record'
+      : modelAssist?.applied
+        ? 'ranking-assist'
+        : rules.length
+          ? 'not-needed'
+          : 'none';
+  return {
+    results,
+    top: results[0] || null,
+    fallbackUsed,
+    conflicts,
+    modelAssist,
+    modelOnly,
+    modelRole,
+    modelScoreKind: MODEL_SCORE_KIND,
+  };
 }

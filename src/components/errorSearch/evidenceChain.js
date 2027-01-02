@@ -7,6 +7,20 @@
  */
 
 import { splitLogLines } from './logLines.js';
+import { extractEvidenceBlocks } from './evidenceBlocks.js';
+import {
+  addBlockCorrelations,
+  collectRootCandidates,
+  isSuppressedSubtree,
+  resolveCausalLeaf,
+  sanitizeRelations,
+} from './relations.js';
+import {
+  scopeTextToSession,
+  segmentSessions,
+  selectDiagnosticSession,
+  sessionMetaForLine,
+} from './sessions.js';
 
 // 这些是崩溃报告的包装/分区行，不是根因，容易把通用 NPE/渲染类顶上来
 const NOISE_RE = /^(?:net\.minecraft\.)?reportedexception\b|^error section:|^reported exception thrown|minecraft crash report|^description:|^-+$|^#@\?@#/i;
@@ -40,7 +54,7 @@ function candidateRank(l) {
 }
 
 /** 收集带行号的候选证据节点；返回顺序与旧版 extractCandidates 保持一致。 */
-export function collectCandidateNodes(text, limit = 100) {
+export function collectCandidateNodes(text, limit = 100, opts = {}) {
   const seen = new Map();
   const out = [];
   let benignJsonBlock = false;
@@ -48,8 +62,15 @@ export function collectCandidateNodes(text, limit = 100) {
   let caughtTaskBlock = false;
   let nativeFramesBlock = false;
   const lines = splitLogLines(text);
-  const scene = extractScene(lines.join('\n'));
-  const loaderReport = lines.findIndex((line) => /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line));
+  const rawText = lines.join('\n');
+  const seg = opts.sessions || segmentSessions(rawText);
+  const diag = opts.diagnosticSession || selectDiagnosticSession(seg);
+  const diagKey = diag?.id || '';
+  const multiSession = (seg.sessions || []).length > 1;
+  const scopedForScene = multiSession && diagKey ? scopeTextToSession(rawText, seg, diagKey) : rawText;
+  const scene = extractScene(scopedForScene);
+  const inDiag = (idx) => !diagKey || !seg.lineMeta[idx] || seg.lineMeta[idx].sessionKey === diagKey;
+  const loaderReport = lines.findIndex((line, idx) => inDiag(idx) && /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line));
   const finalSceneStart = scene.hasHsErr && scene.fatalLine
     ? scene.fatalLine
     : scene.crashHeaderLine || (loaderReport >= 0 ? loaderReport + 1 : 0);
@@ -96,12 +117,15 @@ export function collectCandidateNodes(text, limit = 100) {
     // 纯 INFO/DEBUG 行（如 Mixin 版本、mod 列表）不算错误证据
     if (/\/INFO\]|\/DEBUG\]|subsystem version|^\\-- /i.test(line) &&
         !/exception|error|caused by|failed/i.test(line) && !HANDLER_FRAME_RE.test(line)) continue;
-    const k = line.toLowerCase();
+    // 多会话日志里不同运行可能打印完全相同的异常；去重键带上 sessionKey，
+    // 避免后一次运行把前一次运行的证据行号覆盖掉。
+    const sessionKey = multiSession ? (seg.lineMeta[idx]?.sessionKey || '') : '';
+    const k = sessionKey ? `${sessionKey}|${line.toLowerCase()}` : line.toLowerCase();
     const existing = seen.get(k);
     if (existing) {
       // 同一异常常先打印到控制台、再写进最终 crash report/hs_err。
       // 去重时保留最终现场的行号，避免根因被定位到早期同文记录。
-      if (idx + 1 >= finalSceneStart) existing.lineNo = idx + 1;
+      if (idx + 1 >= finalSceneStart && inDiag(idx)) existing.lineNo = idx + 1;
       continue;
     }
     const node = { raw: line.replace(/\uFFFD/g, "（乱码）"), lineNo: idx + 1, rank: candidateRank(line), hsErrNativeFrame: nativeFramesBlock && HS_ERR_NATIVE_FRAME_RE.test(line) };
@@ -116,7 +140,7 @@ export function collectCandidateNodes(text, limit = 100) {
   const head = ranked.slice(0, limit - tailCount);
   const selected = new Map();
   for (const node of [...tail, ...head]) selected.set(node.lineNo, node);
-  return [...selected.values()].sort((a, b) => a.rank - b.rank || a.lineNo - b.lineNo);
+  return Array.from(selected.values()).sort((a, b) => a.rank - b.rank || a.lineNo - b.lineNo);
 }
 
 /** 兼容旧 API：返回候选错误行文本。 */
@@ -310,8 +334,16 @@ function isCrashSaveNpe(raw, lineNo, sourceLines) {
 export function buildEvidenceChain(text, opts = {}) {
   const raw = String(text == null ? '' : text);
   const sourceLines = splitLogLines(raw);
-  const scene = opts.scene || extractScene(raw);
-  const candidates = opts.nodes ? opts.nodes.slice() : collectCandidateNodes(raw, opts.limit || 100);
+  const seg = opts.sessions || segmentSessions(raw);
+  const diag = opts.diagnosticSession || selectDiagnosticSession(seg);
+  const diagnosticKey = diag?.id || '';
+  const multiSession = (seg.sessions || []).length > 1;
+  const scopedText = multiSession && diagnosticKey ? scopeTextToSession(raw, seg, diagnosticKey) : raw;
+  const scopedLines = splitLogLines(scopedText);
+  const scene = opts.scene || extractScene(scopedText);
+  const candidates = opts.nodes
+    ? opts.nodes.slice()
+    : collectCandidateNodes(raw, opts.limit || 100, { sessions: seg, diagnosticSession: diag });
   const nodes = candidates.map((c, i) => {
     const id = `e${i + 1}`;
     const kind = c.hsErrNativeFrame ? 'native-crash' : nodeKind(c.raw);
@@ -319,6 +351,7 @@ export function buildEvidenceChain(text, opts = {}) {
     const previous = sourceLines[(c.lineNo || 1) - 2] || '';
     const launcherSummary = /\[java\.lang\.Throwable:print(?:Enclosed)?StackTrace:\d+\]/i.test(c.raw)
       && /\broot cause:\s*java\.lang\./i.test(previous);
+    const meta = sessionMetaForLine(seg, c.lineNo || 1) || {};
     return {
       id,
       lineNo: c.lineNo || 0,
@@ -335,15 +368,32 @@ export function buildEvidenceChain(text, opts = {}) {
       isSuppressed: /^\s*Suppressed:/i.test(c.raw),
       causeDepth: 0,
       parentId: '',
+      sessionKey: meta.sessionKey || '',
+      sessionId: meta.sessionId ?? null,
+      sessionStatus: meta.sessionStatus || 'unknown',
+      sessionCandidates: meta.sessionCandidates || [],
+      sourceFile: meta.sourceFile || '',
       role: launcherSummary ? 'noise' : noiseRole(c.raw) || (isCrashSaveNpe(c.raw, c.lineNo, sourceLines)
         || (/NullPointerException/.test(c.raw)
           && /CrashReport\.addCategory|handler\$[\da-z]+\$bettercrashes\$|afterPopulateEnvironment/.test(splitLogLines(raw).slice((c.lineNo || 1) - 1, (c.lineNo || 1) + 100).join('\n')))) ? 'noise' : 'evidence',
     };
   });
-  const edges = [];
+  let edges = [];
   const ordered = nodes.slice().sort((a, b) => a.lineNo - b.lineNo);
+  const blocks = extractEvidenceBlocks(raw, { sessions: seg });
+  for (const block of blocks) {
+    const memberSet = new Set(block.members);
+    block.memberNodeIds = ordered
+      .filter((n) => memberSet.has(n.lineNo) && (!block.sessionKey || !n.sessionKey || n.sessionKey === block.sessionKey))
+      .map((n) => n.id);
+    for (const node of ordered) {
+      if (!block.memberNodeIds.includes(node.id)) continue;
+      if (!Array.isArray(node.blockIds)) node.blockIds = [];
+      if (!node.blockIds.includes(block.blockId)) node.blockIds.push(block.blockId);
+    }
+  }
   const crashLine = scene.crashHeaderLine || 0;
-  const loaderReportLine = splitLogLines(raw).findIndex((line) => /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line)) + 1;
+  const loaderReportLine = scopedLines.findIndex((line) => /^---- (?:Quilt|Fabric) Loader: Failed to load ----/i.test(line)) + 1;
   // 因果链：Caused by 串起外层异常 -> 内层根因。
   // 异常关联优先使用线程上下文：线程标识明确且不一致时禁止跨线程关联；
   // 线程标识缺失时只在「当前区段只有一条未闭合异常链」时才凭位置关联，
@@ -361,11 +411,13 @@ export function buildEvidenceChain(text, opts = {}) {
   let lastException = null;
   const lastByThread = new Map();
   let openHeaders = 0; // 自上次成功关联或场景边界以来未闭合的异常头数量；>=2 说明异常输出已交错
-  const sceneBounds = [crashLine, loaderReportLine, scene.hasHsErr ? scene.fatalLine : 0]
-    .filter((n) => n > 0).sort((a, b) => a - b);
+  const sessionStarts = (seg.sessions || []).slice(1).map((s) => s.startLine);
+  const sceneBounds = Array.from(new Set([crashLine, loaderReportLine, scene.hasHsErr ? scene.fatalLine : 0, ...sessionStarts]
+    .filter((n) => n > 0))).sort((a, b) => a - b);
   let sceneCrossed = 0;
   for (const node of ordered) {
-    // 最终报告是独立异常树，不能继承控制台里上一份同名异常的 Caused by 深度。
+    // 最终报告是独立异常树，不能继承控制台里上一份同名异常的 Caused by 深度；
+    // 跨 session 时同样清空异常链上下文。
     while (sceneCrossed < sceneBounds.length && node.lineNo > sceneBounds[sceneCrossed]) {
       sceneCrossed += 1;
       lastException = null;
@@ -383,10 +435,19 @@ export function buildEvidenceChain(text, opts = {}) {
         // 无线程标识：只有一条未闭合异常链时才凭位置关联
         parent = lastException;
       }
-      if (parent && Math.abs(node.lineNo - parent.lineNo) <= 800) {
+      if (parent && parent.sessionKey === node.sessionKey && Math.abs(node.lineNo - parent.lineNo) <= 800) {
         node.parentId = parent.id;
         node.causeDepth = (parent.causeDepth || 0) + 1;
-        edges.push({ from: parent.id, to: node.id, relation: 'caused_by' });
+        edges.push({
+          from: parent.id,
+          to: node.id,
+          relation: 'caused_by',
+          basis: 'java-caused-by',
+          sourceLines: [parent.lineNo, node.lineNo],
+          sessionKey: node.sessionKey,
+          sessionId: node.sessionId,
+          confidence: 0.95,
+        });
         if (!thread) openHeaders = 0;
       } else {
         // 归属无法确定：不建立因果边，保留未知状态
@@ -398,7 +459,27 @@ export function buildEvidenceChain(text, opts = {}) {
     if (thread) lastByThread.set(thread, node);
     lastException = node;
   }
+  // Suppressed 是主异常的附属记录：只按明确 Suppressed 行建立 suppressed_by 关系，
+  // 不把附属异常塞进 Caused by 深度链。
+  for (const node of ordered) {
+    if (!node.isSuppressed) continue;
+    const primary = ordered.filter((n) => n.lineNo < node.lineNo && n.sessionKey === node.sessionKey
+      && !n.isSuppressed && n.role !== 'noise' && n.kind === 'exception' && !/^\s*at\s+/.test(n.raw)).pop();
+    if (primary && Math.abs(node.lineNo - primary.lineNo) <= 400) {
+      edges.push({
+        from: node.id,
+        to: primary.id,
+        relation: 'suppressed_by',
+        basis: 'java-suppressed',
+        sourceLines: [node.lineNo, primary.lineNo],
+        sessionKey: node.sessionKey,
+        sessionId: node.sessionId,
+        confidence: 0.9,
+      });
+    }
+  }
   const byId = new Map(nodes.map((node) => [node.id, node]));
+  const suppressedSubtree = new Set(nodes.filter((node) => isSuppressedSubtree(node, byId)).map((node) => node.id));
   for (const node of ordered) {
     if (!isCrashSaveNpe(node.raw, node.lineNo, sourceLines)) continue;
     let parent = byId.get(node.parentId);
@@ -412,20 +493,53 @@ export function buildEvidenceChain(text, opts = {}) {
   const originalLines = sourceLines;
   if (crashLine || loaderReportLine) {
     const reportLine = crashLine || loaderReportLine;
-    const firstReport = ordered.find((n) => n.lineNo > reportLine && n.lineNo <= reportLine + 180 && n.role !== 'noise');
+    const reportKey = sessionMetaForLine(seg, reportLine)?.sessionKey || '';
+    const firstReport = ordered.find((n) => n.lineNo > reportLine && n.lineNo <= reportLine + 180
+      && n.role !== 'noise' && (!reportKey || !n.sessionKey || n.sessionKey === reportKey));
     if (firstReport) {
       firstReport.role = firstReport.role === 'evidence' ? 'primary' : firstReport.role;
-      edges.push({ from: `crash-report@${reportLine}`, to: firstReport.id, relation: 'reports' });
+      edges.push({
+        from: `crash-report@${reportLine}`,
+        to: firstReport.id,
+        relation: 'reports',
+        basis: 'crash-report-contains',
+        sourceLines: [reportLine, firstReport.lineNo],
+        sessionKey: firstReport.sessionKey,
+        sessionId: firstReport.sessionId,
+        confidence: 0.9,
+      });
     }
   }
   for (const node of ordered) {
     if (node.kind !== 'exit') continue;
-    const prev = ordered.filter((n) => n.lineNo < node.lineNo && n.role !== 'noise' && n.severity !== 'info').pop();
+    const prev = ordered.filter((n) => n.lineNo < node.lineNo && n.sessionKey === node.sessionKey
+      && n.role !== 'noise' && n.severity !== 'info').pop();
     if (prev) {
       node.role = 'result';
-      edges.push({ from: prev.id, to: node.id, relation: 'result_of' });
+      edges.push({
+        from: prev.id,
+        to: node.id,
+        relation: 'triggers',
+        basis: 'process-exit',
+        sourceLines: [prev.lineNo, node.lineNo],
+        sessionKey: node.sessionKey,
+        sessionId: node.sessionId,
+        confidence: 0.85,
+      });
+      edges.push({
+        from: node.id,
+        to: prev.id,
+        relation: 'consequent_of',
+        basis: 'process-exit',
+        sourceLines: [node.lineNo, prev.lineNo],
+        sessionKey: node.sessionKey,
+        sessionId: node.sessionId,
+        confidence: 0.85,
+      });
     }
   }
+  addBlockCorrelations(edges, nodes, blocks, byId);
+  edges = sanitizeRelations(edges, nodes, seg);
   // 选出证据链的候选主节点：优先最新崩溃报告内最深 Caused by / 致命节点
   const kindWeight = {
     'native-crash': 10, 'mixin': 9, 'dependency': 9, 'mod-loading': 9, 'shader': 8,
@@ -433,21 +547,31 @@ export function buildEvidenceChain(text, opts = {}) {
     'evidence': 2, 'stacktrace': 1, 'description': 1, 'exit': 0,
   };
   const sevWeight = { fatal: 6, error: 4, warn: 1, info: 0 };
-  let pool = ordered.filter((n) => n.role !== 'noise' && n.role !== 'result');
+  // 默认只比较诊断会话内的证据；其他会话节点仍保留在 chain.nodes 作为历史。
+  let pool = ordered.filter((n) => n.role !== 'noise' && n.role !== 'result'
+    && (!diagnosticKey || !n.sessionKey || n.sessionKey === diagnosticKey));
+  // Suppressed 子树即使嵌套更深，也不能覆盖同一现场里的直接异常。
+  const nonSuppressedPool = pool.filter((n) => !n.isSuppressed && !suppressedSubtree.has(n.id));
+  if (nonSuppressedPool.some((n) => ['fatal', 'error'].includes(n.severity))) pool = nonSuppressedPool;
   // 最终独立原生报告压过较早的 Java 崩溃报告；Recovery reason 等附录历史失败不参与最终裁决。
   if (scene.hasHsErr && scene.fatalLine) {
     const inFatal = pool.filter((n) => n.lineNo >= scene.fatalLine);
     if (inFatal.length) pool = inFatal;
   } else if (loaderReportLine) {
     const inReport = pool.filter((n) => n.lineNo > loaderReportLine && n.lineNo < loaderReportLine + 180);
-    if (inReport.length) pool = inReport;
+    const hasSubstantive = inReport.some((n) => ['fatal', 'error'].includes(n.severity)
+      && !['stacktrace', 'evidence'].includes(n.kind));
+    if (inReport.length && hasSubstantive) pool = inReport;
   } else if (crashLine) {
-    const reportStart = raw.indexOf('---- Minecraft Crash Report ----');
-    const recovery = raw.slice(reportStart).match(/Recovery reason/i);
+    const reportStart = scopedText.indexOf('---- Minecraft Crash Report ----');
+    const recovery = reportStart >= 0 ? scopedText.slice(reportStart).match(/Recovery reason/i) : null;
     const endLine = scene.crashEvidenceEndLine || Infinity;
     const inReport = pool.filter((n) => n.lineNo > crashLine && n.lineNo < endLine
-      && (!recovery || n.lineNo < crashLine + splitLogLines(raw.slice(reportStart, reportStart + recovery.index)).length - 1));
-    if (inReport.length) pool = inReport;
+      && (!recovery || n.lineNo < crashLine + splitLogLines(scopedText.slice(reportStart, reportStart + recovery.index)).length - 1));
+    const hasSubstantive = inReport.some((n) => ['fatal', 'error'].includes(n.severity)
+      && !['stacktrace', 'evidence'].includes(n.kind));
+    // 报告段里只剩重复栈帧时，不把整个现场缩成 stacktrace；让同会话后面的最终异常参与比较。
+    if (inReport.length && hasSubstantive) pool = inReport;
   } else {
     // 实时日志没有最终报告时，以最后一个实质错误块为主；早期背景错误和 INFO 提示不能靠类型权重压过它。
     const substantive = pool.filter((n) => ['fatal', 'error'].includes(n.severity)
@@ -467,29 +591,48 @@ export function buildEvidenceChain(text, opts = {}) {
     || (scene.hasHsErr && /Problematic frame:|^#\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i.test(n.raw)));
   const candidatesRoot = substantiveRoots.length ? substantiveRoots : deepestPool.filter((n) => ['error', 'fatal'].includes(n.severity));
   let primary = null;
-  const nativeSectionAt = raw.indexOf('Native frames:');
-  const nativeSectionLine = nativeSectionAt >= 0 ? splitLogLines(raw.slice(0, nativeSectionAt)).length : 0;
-  const handlersAt = nativeSectionAt >= 0 ? raw.indexOf('\nSignal Handlers:', nativeSectionAt) : -1;
-  const nativeEndLine = handlersAt >= 0 ? splitLogLines(raw.slice(0, handlersAt)).length : Infinity;
+  const nativeSectionAt = scopedText.indexOf('Native frames:');
+  const nativeSectionLine = nativeSectionAt >= 0 ? splitLogLines(scopedText.slice(0, nativeSectionAt)).length : 0;
+  const handlersAt = nativeSectionAt >= 0 ? scopedText.indexOf('\nSignal Handlers:', nativeSectionAt) : -1;
+  const nativeEndLine = handlersAt >= 0 ? splitLogLines(scopedText.slice(0, handlersAt)).length : Infinity;
   const firstNativeFrame = scene.hasHsErr && nativeSectionAt >= 0
     ? candidatesRoot.filter((n) => n.lineNo > nativeSectionLine && n.lineNo <= nativeEndLine && HS_ERR_NATIVE_FRAME_RE.test(n.raw))
       .sort((a, b) => a.lineNo - b.lineNo)[0]
     : null;
   for (const n of candidatesRoot) {
-    const nativeFrame = scene.hasHsErr && n.id === firstNativeFrame?.id ? 120
-      : scene.hasHsErr && /Problematic frame:|^#\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i.test(n.raw) ? 100
+    const nativeFrame = scene.hasHsErr && n.id === firstNativeFrame?.id ? 180
+      : scene.hasHsErr && /Problematic frame:|^#\s*[A-ZjJvV]\s+(?:\[|0x|\d+\s)/i.test(n.raw) ? 160
       : scene.hasHsErr && /^#\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*\(0x|A fatal error has been detected/i.test(n.raw) ? 40
       : scene.hasHsErr && /^siginfo:/i.test(n.raw) ? 10 : 0;
     // CrashReport.addCategory / bettercrashes 附录中的 NPE 是报告生成失败，
     // 不能因为它处在更深 Caused by 而覆盖同一报告里的原始异常。
-    const nearby = originalLines.slice(n.lineNo - 1, n.lineNo + 100).join('\n');
+    const nearby = scopedLines.slice(n.lineNo - 1, n.lineNo + 100).join('\n');
     const secondaryReportNpe = /NullPointerException/.test(n.raw || '')
       && /CrashReport\.addCategory|handler\$[\da-z]+\$bettercrashes\$|afterPopulateEnvironment/.test(nearby);
-    const score = (kindWeight[n.kind] || 0) * 10 + (sevWeight[n.severity] || 0) + nativeFrame - (secondaryReportNpe || n.isSuppressed ? 1000 : 0);
+    const score = (kindWeight[n.kind] || 0) * 10 + (sevWeight[n.severity] || 0) + nativeFrame
+      - (secondaryReportNpe || n.isSuppressed || suppressedSubtree.has(n.id) ? 1000 : 0);
     // 同一最终现场的并列错误保持稳定；相同分数时采用更晚的实质证据，
     // 避免 Mixin 的 FAILED/InvalidAccessor 详情被外层包装异常遮住。
     // Suppressed 是主异常的附属记录，不能仅因位置更晚而取代主异常。
-    if (!primary || score > primary._score || (score === primary._score && !nativeFrame && !n.isSuppressed && n.lineNo > primary.lineNo)) primary = { ...n, _score: score };
+    if (!primary || score > primary._score || (score === primary._score && !nativeFrame && !n.isSuppressed && !suppressedSubtree.has(n.id) && n.lineNo > primary.lineNo)) primary = { ...n, _score: score };
+  }
+  // 明确因果关系优先于类型/严重度权重：沿 caused_by 追到真正底层原因，
+  // consequent_of 指向的结果节点不能自动当根因。
+  if (primary) {
+    const realPrimary = byId.get(primary.id) || primary;
+    // 跟随因果只能落在当前最终现场 pool 内，不能让 Recovery reason 等附录历史节点复活。
+    const allowedRoots = new Set(pool.map((n) => n.id));
+    const causalLeaf = resolveCausalLeaf(realPrimary, edges, byId, allowedRoots);
+    if (causalLeaf && causalLeaf.id !== primary.id && !causalLeaf.isSuppressed && !suppressedSubtree.has(causalLeaf.id)) {
+      primary = { ...causalLeaf, _score: primary._score };
+    }
+    const consequence = edges.find((edge) => edge.from === primary.id && edge.relation === 'consequent_of');
+    if (consequence) {
+      const target = byId.get(consequence.to);
+      if (target && !target.isSuppressed && !suppressedSubtree.has(target.id) && target.role !== 'noise') {
+        primary = { ...target, _score: primary._score };
+      }
+    }
   }
   // 无消息 NPE 若只是具体加载/缺类异常的最外层包装，回选有类名的祖先；
   // 独立出现的无消息 NPE 仍保留为最终现场，不做全局降权。
@@ -506,8 +649,9 @@ export function buildEvidenceChain(text, opts = {}) {
   // 加载器错误界面自身渲染失败时，界面 NPE 是次生崩溃；保留此前已点名的
   // 语言提供器/加载阻塞作为主因，而不是把 LoadingErrorScreen 当成新根因。
   if (primary?.exception === 'NullPointerException'
-    && /LoadingErrorScreen/.test(sourceLines.slice(primary.lineNo - 1, primary.lineNo + 100).join('\n'))) {
+    && /LoadingErrorScreen/.test(scopedLines.slice(primary.lineNo - 1, primary.lineNo + 100).join('\n'))) {
     const loadFailure = ordered.filter((n) => n.lineNo < primary.lineNo && n.lineNo >= primary.lineNo - 250
+      && n.sessionKey === primary.sessionKey
       && /needs language provider|Missing language\s+\S+\s+version/i.test(n.raw || '')).pop();
     if (loadFailure) primary = { ...loadFailure, severity: 'error', role: 'primary', _score: primary._score };
   }
@@ -515,6 +659,7 @@ export function buildEvidenceChain(text, opts = {}) {
   // 仅在这种明确原生因果措辞下回选，避免用任意早期 native 覆盖最终异常。
   if (primary && crashLine && !scene.hasHsErr && /(?:native|shared|JNI|\w+) libraries are not loaded/i.test(primary.raw || '')) {
     const nativeCause = ordered.filter((n) => !n.isSuppressed && n.role !== 'noise'
+      && n.sessionKey === primary.sessionKey
       && ['native', 'exception'].includes(n.kind) && /UnsatisfiedLinkError|dlopen failed|Failed to load library/i.test(n.raw || '')
       && n.lineNo < primary.lineNo && n.lineNo >= primary.lineNo - 250).pop();
     if (nativeCause) primary = { ...nativeCause, _score: primary._score };
@@ -529,9 +674,9 @@ export function buildEvidenceChain(text, opts = {}) {
       if (source != null) real.raw = source.replace(/\uFFFD/g, '（乱码）');
     }
   }
-  // 输出给前端的摘要链：只保留关键节点，避免把 100 条候选全部塞进状态
+  // 输出给前端的摘要链：只保留诊断会话内的关键节点，避免把 100 条候选全部塞进状态
   const keyNodes = ordered
-    .filter((n) => n.role !== 'noise')
+    .filter((n) => n.role !== 'noise' && (!diagnosticKey || !n.sessionKey || n.sessionKey === diagnosticKey))
     .sort((a, b) => {
       const wa = (kindWeight[a.kind] || 0) * 10 + (sevWeight[a.severity] || 0) + (a.causeDepth || 0) * 6;
       const wb = (kindWeight[b.kind] || 0) * 10 + (sevWeight[b.severity] || 0) + (b.causeDepth || 0) * 6;
@@ -540,6 +685,15 @@ export function buildEvidenceChain(text, opts = {}) {
     .slice(0, 12)
     .sort((a, b) => a.lineNo - b.lineNo);
   const rootNode = primary ? nodes.find((n) => n.id === primary.id) || null : null;
+  // 无法用明确因果边互相归因的多个候选都保留下来，不把单个最高分包装成唯一结论。
+  const rootCandidatePool = (candidatesRoot.length ? candidatesRoot : pool).filter((n) => ['fatal', 'error'].includes(n.severity)
+    && n.role !== 'result' && !suppressedSubtree.has(n.id));
+  const rootCandidates = collectRootCandidates(rootCandidatePool, edges, byId);
+  if (rootNode && !rootNode.isSuppressed && !suppressedSubtree.has(rootNode.id)
+      && !rootCandidates.some((n) => n.id === rootNode.id)) {
+    rootCandidates.unshift(rootNode);
+  }
+  const rootCauseAmbiguous = rootCandidates.length > 1;
   // 最终报告与 hs_err 之外的独立异常树并列保留，不把历史现场强行并入最终因果。
   const related = new Set(rootNode ? [rootNode.id] : []);
   let rootParent = byId.get(rootNode?.parentId);
@@ -563,8 +717,8 @@ export function buildEvidenceChain(text, opts = {}) {
       if (!previous || node.causeDepth > previous.causeDepth || (node.causeDepth === previous.causeDepth && node.lineNo > previous.lineNo)) secondaryGroups.set(key, node);
     }
   }
-  const secondaryIssues = [...secondaryGroups.values()]
-    .sort((a, b) => b.causeDepth - a.causeDepth || b.lineNo - a.lineNo).slice(0, 3)
+  const secondaryIssues = Array.from(secondaryGroups.values())
+    .sort((a, b) => b.causeDepth - a.causeDepth || b.lineNo - a.lineNo).slice(0, 8)
     .map((node) => ({ ...node, relation: 'cause_unknown' }));
   return {
     version: 'evidence-chain-v1',
@@ -572,8 +726,23 @@ export function buildEvidenceChain(text, opts = {}) {
     nodes,
     edges,
     rootCause: rootNode,
+    rootCandidates,
+    rootCauseAmbiguous,
     keyNodes,
     secondaryIssues,
+    blocks,
+    sessions: seg.sessions || [],
+    sessionSegmentation: {
+      version: seg.version,
+      sessionCount: (seg.sessions || []).length,
+      multiSession,
+      diagnosticSessionId: diagnosticKey,
+      diagnosticStatus: diag?.status || 'unknown',
+      ambiguities: seg.ambiguities || [],
+    },
+    sessionAmbiguity: (seg.ambiguities || []).length
+      ? { unresolved: true, ambiguities: seg.ambiguities, diagnosticSessionId: diagnosticKey }
+      : null,
   };
 }
 
@@ -583,7 +752,10 @@ export function selectRootCause(chain, nodeScores, topLabel) {
   // 最终现场与因果深度是规则主权；模型主题只能辅助 warnings，不能把早期背景错误顶成根因。
   if (chain.rootCause && (['fatal', 'error'].includes(chain.rootCause.severity)
     || (chain.scene?.hasHsErr && chain.rootCause.role === 'primary'))) return chain.rootCause;
+  // 只能在同一诊断会话内比较；旧会话节点即使还在 chain.nodes 里也不能参与回退选择。
+  const diagnosticKey = chain.sessionSegmentation?.diagnosticSessionId || '';
   const active = nodes.filter((n) => n.role !== 'noise' && n.role !== 'result'
+    && (!diagnosticKey || !n.sessionKey || n.sessionKey === diagnosticKey)
     && (['error', 'fatal'].includes(n.severity) || (chain.scene?.hasHsErr && n.role === 'primary')));
   if (!active.length) return chain.rootCause || null;
   const scored = active.map((n) => {

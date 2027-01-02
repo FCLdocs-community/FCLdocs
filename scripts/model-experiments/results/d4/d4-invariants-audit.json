@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2027-01-02",
+  "scope": {
+    "checkedBundles": 20,
+    "ids": [
+      "01nVRB",
+      "0HQEKy",
+      "05NAEK",
+      "0GJUJS",
+      "00tIv8",
+      "0BMh24",
+      "PcdR83",
+      "8eFiY6",
+      "4hCQOF",
+      "pJosIQ",
+      "qlgucS",
+      "Hv2CTG",
+      "883B37",
+      "o3BRST",
+      "ulh5RG",
+      "a59RXr",
+      "J8pHj1",
+      "MSMqzM",
+      "ZgMBls",
+      "wzcd4b"
+    ],
+    "note": "只使用已知非 holdout bundle id；不遍历 HDD、不对 holdout 做调参。"
+  },
+  "templates": {
+    "remainingFlatKeys": [],
+    "remainingFlatKeysCount": 0,
+    "extractorFlatWrites": [],
+    "extractorFlatWritesCount": 0,
+    "sessionLockBranchMigrated": true
+  },
+  "invariants": {
+    "bundles": 20,
+    "unreadable": 0,
+    "blocks": 119,
+    "blocksByKind": {
+      "missing_dependencies": 6,
+      "jvm_crash": 7,
+      "java_exception": 101,
+      "mixin_failure": 5
+    },
+    "factsChecked": 745,
+    "factSourceLineViolations": 0,
+    "blockRangeViolations": 0,
+    "blockSessionViolations": 0,
+    "blockMemberViolations": 0,
+    "duplicateBlockMemberIds": 0,
+    "nodesWithBlockIds": 243,
+    "relations": 47,
+    "legacyReportsRelations": 8,
+    "relationBasisMissing": 0,
+    "relationSourceMissing": 0,
+    "relationCrossSession": 0,
+    "relationUnknownType": 0,
+    "rootCandidates": 131,
+    "rootAmbiguousSamples": 4,
+    "rootCandidateRootMismatch": 0,
+    "rootTraceViolations": 0,
+    "rootCauseAmbiguousFlagMismatch": 0,
+    "factInterfaceSamples": 20,
+    "factInterfaceMismatches": 0,
+    "factInterfaceSourceLineViolations": 0,
+    "legacyFlatFieldsSampled": 64,
+    "legacyFlatFieldsRemaining": 0
+  },
+  "failures": []
+}

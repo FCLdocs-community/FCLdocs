@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2027-01-02",
+  "version": "holdout-v1",
+  "declaredCounts": {
+    "total": 151,
+    "explicitRoot": 0,
+    "multiCandidate": 0,
+    "multiSessionAmbiguous": 9,
+    "unjudgeable": 11,
+    "pendingLabelAudit": 151
+  },
+  "actual": {
+    "ids": 151,
+    "uniqueIds": 151,
+    "groups": 85,
+    "declaredGroups": 85,
+    "manifestMissing": 0,
+    "splitDistribution": [
+      "test"
+    ],
+    "declaredLabelStatus": "pending_audit",
+    "pendingLabelRows": 151,
+    "structureCounts": {
+      "single_session": 125,
+      "multi_session": 17,
+      "multi_session_ambiguous": 9
+    }
+  },
+  "isolation": {
+    "partialGroups": 0,
+    "nonTestSamples": 0,
+    "frozenIdOverlap": 0,
+    "frozenGroupOverlap": 0,
+    "auditPlanIdOverlap": 0,
+    "manualAuditIdOverlap": 0,
+    "manualAuditGroupOverlap": 0,
+    "repoReferenceIds": 0,
+    "repoReferenceSample": {}
+  },
+  "duplicateCheck": {
+    "bundleMetaMissing": 0,
+    "bundleServerTrue": 0,
+    "bundleDuplicateFlaggedTrue": 0,
+    "duplicateExampleGroupsWithinHoldout": 28,
+    "duplicateExampleSamplesWithinHoldout": 84,
+    "duplicateExamplesSpanningDifferentGroups": 0,
+    "note": "同组内多份样本共享代表性 example 行是近重复分量整组留出的预期现象；实际 harness 以 group 为隔离单位。",
+    "exampleOverlapWithTrainVal": 2,
+    "exampleOverlapDetails": [
+      {
+        "id": "98x7hZ",
+        "group": "comp:sf5N3Y",
+        "example": "Suspicious classes: [android.util.ArrayMap, MapCollections, EmptyArray, ...], [c",
+        "trainValIds": [
+          "YqPjf8"
+        ]
+      },
+      {
+        "id": "sf5N3Y",
+        "group": "comp:sf5N3Y",
+        "example": "Suspicious classes: [android.util.ArrayMap, MapCollections, EmptyArray, ...], [c",
+        "trainValIds": [
+          "YqPjf8"
+        ]
+      }
+    ],
+    "overlapExampleNote": "同一代表性单行可能只是通用日志行；已抽查重叠样本的 bundle 原文，行级 Jaccard 约 0.26-0.31，非整份重复日志；manifest group 隔离仍为 0 交叉。"
+  }
+}

@@ -4,6 +4,7 @@
  */
 
 import { summarizeEvidence } from "../evidence.js";
+import { getFact } from "../factInterface.js";
 import {
   modIdFromClass,
   rangeText,
@@ -54,8 +55,8 @@ function summarizeConstraints(ranges) {
 // 模板里点到配置文件文件时，只点名日志里真正出现过的那个；都没出现就用通用说法
 function metaFilesLabel(e) {
   const parts = A([
-    e.logHasModsToml ? "mods.toml" : "",
-    e.logHasFabricModJson ? "fabric.mod.json" : "",
+    getFact(e, "logHasModsToml", false) ? "mods.toml" : "",
+    getFact(e, "logHasFabricModJson", false) ? "fabric.mod.json" : "",
   ]);
   return parts.length ? parts.join(" / ") : "配置文件";
 }
@@ -73,9 +74,9 @@ function launcherLabel(e) {
 function loadersLabel(e) {
   if (e.loaderName) return e.loaderName;
   const parts = A([
-    e.logHasNeoForge ? "NeoForge" : "",
-    e.logHasForgeWord && !e.logHasNeoForge ? "Forge" : "",
-    e.logHasFabricLoader ? "Fabric" : "",
+    getFact(e, "logHasNeoForge", false) ? "NeoForge" : "",
+    getFact(e, "logHasForgeWord", false) && !getFact(e, "logHasNeoForge", false) ? "Forge" : "",
+    getFact(e, "logHasFabricLoader", false) ? "Fabric" : "",
   ]);
   return parts.length ? parts.join(" / ") : "当前加载器";
 }
@@ -264,7 +265,7 @@ function buildSolutionRaw(fault, entities) {
           conflictRoutes ? `渲染组件二选一，不要依次执行：路线一保留 ${conflictRoutes.others.join("、")}，移除 ${conflictRoutes.center}；路线二保留 ${conflictRoutes.center}，移除 ${conflictRoutes.others.join("、")}` : "",
           conflictRoutes ? "路线确定后，把该路线所需的库和其余模组一次性配套到当前 Minecraft 与加载器，再重新启动" : "",
         ]),
-        notes: [e.logHasModsToml ? "仅修改 mods.toml 或配置文件中的版本号无法解决问题。模组代码仍按旧版本编译，加载后仍会崩溃" : "仅修改配置文件里的版本号无法解决问题。模组代码仍按旧版本编译，加载后仍会崩溃"],
+        notes: [getFact(e, "logHasModsToml", false) ? "仅修改 mods.toml 或配置文件中的版本号无法解决问题。模组代码仍按旧版本编译，加载后仍会崩溃" : "仅修改配置文件里的版本号无法解决问题。模组代码仍按旧版本编译，加载后仍会崩溃"],
       };
     }
     const uniqMissing = missing.filter((r, i, arr) => (
@@ -406,14 +407,16 @@ function buildSolutionRaw(fault, entities) {
         "；JSON 语法或引用的注册项不完整，配方加载被跳过",
       ]).join(""),
       steps: A([
-        /Unknown registry key|No key (?:id|amount)|Failed to parse either/i.test(e.recipeError || "")
+        /Unknown (?:item|registry key)|No key (?:id|amount)|Failed to parse either/i.test(`${e.recipeError || ''} ${e.finalEvidence?.raw || ''}`)
           ? `先核对配方 ${e.recipeId || mod} 引用的物品、流体或标签由哪个模组/数据包提供，并确认它与 ${mod} 版本配套`
           : e.recipeFile ? `先备份并检查 ${e.recipeFile} 对应的配方文件，修正 JSON 语法或更新提供它的模组` : `检查 ${mod} 的配方 JSON 文件，修正语法错误`,
         `把 ${mod} 和缺失引用项的提供方更新到与当前 Minecraft 版本匹配的构建，或暂时移出它对比启动`,
         "如果同时有多个模组报配方解析错误，先逐个移出最近更新的模组定位来源",
         "确认数据包和模组版本一致，别混用不同游戏版本的文件",
       ]),
-      notes: ["这类报错只是部分配方被跳过；如果游戏还能启动，先按报错里的模组更新即可"],
+      notes: [e.finalEvidence?.severity === 'error' && /Unknown item/i.test(e.finalEvidence?.raw || '')
+        ? "这是配方引用物品缺失，不是普通 JSON 语法错误；被跳过不等同于游戏已经正常启动"
+        : "这类报错只是部分配方被跳过；如果游戏还能启动，先按报错里的模组更新即可"],
     };
   }
 
@@ -446,7 +449,7 @@ function buildSolutionRaw(fault, entities) {
       steps: A([
         e.imguiCaller ? `更新或回退调用 ${e.imguiCaller} 的模组，再用副本实例验证` : "更新或回退最近新增的界面 / 字体模组，再用副本实例验证",
         "暂时关闭自定义字体、字体资源包或相关界面扩展，确认是否由字体图集构建触发",
-        e.logHasLatestLog
+        getFact(e, "logHasLatestLog", false)
           ? "若仍复现，提交完整断言位置、调用栈、模组版本和 latest.log 给对应模组作者"
           : "若仍复现，提交完整断言位置、调用栈、模组版本和完整启动日志给对应模组作者",
       ]),
@@ -575,6 +578,17 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "config_io") {
+    if (/系统找不到指定的文件|No such file or directory/i.test(e.finalEvidence?.raw || "")) {
+      return {
+        fault: "模组配置文件缺失，读取失败",
+        evidence: e.finalEvidence?.raw,
+        steps: [
+          "关闭游戏后核对该配置文件是否被移动、删除或从未生成；只备份并处理日志点名的文件",
+          "让模组在可用实例中重新生成默认配置；原文没有证明文件存在或写入权限不足，不要优先修改磁盘权限",
+        ],
+        notes: ["这条证据只能确认配置 I/O 失败，不能断言写入失败或磁盘已满"],
+      };
+    }
     return {
       fault: "模组配置读取或写入失败（I/O error）",
       evidence: e.finalEvidence?.raw || "java.io.IOException: I/O error",
@@ -724,13 +738,20 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "session_lock") {
-    if (e.sessionLockInvalid) {
+    // D4.6：session_lock 模板改为通过稳定事实接口读取；旧字段仍由 getFact 兼容。
+    const sessionLockInvalid = getFact(e, "sessionLockInvalid", false);
+    const sessionLockCall = getFact(e, "sessionLockCall", "");
+    const sessionLockBackup = getFact(e, "sessionLockBackup", false);
+    const sessionLockServer = getFact(e, "sessionLockServer", false);
+    const sessionLockName = getFact(e, "sessionLock", "");
+    const logHasSessionLock = getFact(e, "logHasSessionLock", false);
+    if (sessionLockInvalid) {
       return {
         fault: "存档会话已关闭（Lock is no longer valid）",
         evidence: A([
           "IllegalStateException: Lock is no longer valid",
-          e.sessionLockCall ? `；栈里 ${e.sessionLockCall}` : "",
-          e.sessionLockBackup ? "，说明这个存档会话已经被关闭，界面还在拿它做备份" : e.sessionLockServer ? "，说明这个存档会话已经被关闭，游戏又拿它开集成服务器" : "，说明这个存档会话已经被关闭，游戏还在继续使用它",
+          sessionLockCall ? `；栈里 ${sessionLockCall}` : "",
+          sessionLockBackup ? "，说明这个存档会话已经被关闭，界面还在拿它做备份" : sessionLockServer ? "，说明这个存档会话已经被关闭，游戏又拿它开集成服务器" : "，说明这个存档会话已经被关闭，游戏还在继续使用它",
         ]).join(""),
         steps: [
           "完全退出游戏（清掉后台进程）后重新启动，再进这个存档",
@@ -741,22 +762,22 @@ function buildSolutionRaw(fault, entities) {
         notes: ["这是存档会话锁失效，不是模组冲突，移除模组通常无效"],
       };
     }
-    const lockName = e.sessionLock || "锁文件";
+    const lockName = sessionLockName || "锁文件";
     return {
-      fault: e.logHasSessionLock ? `存档被 ${lockName} 占用（另一个游戏进程未退出）` : "存档被另一个游戏进程占用（会话锁校验失败）",
-      evidence: `日志出现 Failed to check session lock, aborting；存档目录被另一个进程占用，或没有写权限${e.sessionLock ? `（涉及 ${e.sessionLock}）` : ""}`,
-      steps: e.logHasSessionLock
+      fault: logHasSessionLock ? `存档被 ${lockName} 占用（另一个游戏进程未退出）` : "存档被另一个游戏进程占用（会话锁校验失败）",
+      evidence: `日志出现 Failed to check session lock, aborting；存档目录被另一个进程占用，或没有写权限${sessionLockName ? `（涉及 ${sessionLockName}）` : ""}`,
+      steps: logHasSessionLock
         ? [
             "先关闭所有正在运行的游戏 / 启动器实例，包括后台进程",
-            `确认没有游戏在跑后，删除存档目录里的${e.sessionLock ? ` ${e.sessionLock}` : "锁文件"}，再启动`,
-            `如果${e.sessionLock ? ` ${e.sessionLock}` : "锁文件"}反复出现，检查存储权限 / 空间，或把存档复制到新目录`,
-            `不要删除整个存档，仅删除${e.sessionLock ? ` ${e.sessionLock}` : "这个锁文件"}`,
+            `确认没有游戏在跑后，删除存档目录里的${sessionLockName ? ` ${sessionLockName}` : "锁文件"}，再启动`,
+            `如果${sessionLockName ? ` ${sessionLockName}` : "锁文件"}反复出现，检查存储权限 / 空间，或把存档复制到新目录`,
+            `不要删除整个存档，仅删除${sessionLockName ? ` ${sessionLockName}` : "这个锁文件"}`,
           ]
         : [
             "先关闭所有正在运行的游戏 / 启动器实例，包括后台进程",
-            `确认没有游戏在跑后，删除存档目录里的${e.sessionLock ? ` ${e.sessionLock}` : "锁文件（session lock 文件）"}再启动`,
+            `确认没有游戏在跑后，删除存档目录里的${sessionLockName ? ` ${sessionLockName}` : "锁文件（session lock 文件）"}再启动`,
             "如果反复出现，检查存储权限 / 空间，或把存档复制到新目录",
-            `不要删除整个存档，仅删除${e.sessionLock ? ` ${e.sessionLock}` : "锁文件"}`,
+            `不要删除整个存档，仅删除${sessionLockName ? ` ${sessionLockName}` : "锁文件"}`,
           ],
     };
   }
@@ -799,7 +820,7 @@ function buildSolutionRaw(fault, entities) {
         "换一个完整的、大版本不低于日志要求的 Java 运行时（重新安装或换发行版）",
         "更新 FCL / 启动器；旧版系统信息库对新 Android 内核可能不兼容",
         "如果只是系统信息页报错、游戏能启动，可以暂时忽略",
-        e.logHasLibcSo ? "不要按 JNA / libc.so.6 处理，这个错误在 OSHI 的 FFM 实现" : "不要按 JNA / 系统 libc 处理，这个错误在 OSHI 的 FFM 实现",
+        getFact(e, "logHasLibcSo", false) ? "不要按 JNA / libc.so.6 处理，这个错误在 OSHI 的 FFM 实现" : "不要按 JNA / 系统 libc 处理，这个错误在 OSHI 的 FFM 实现",
       ],
     };
   }
@@ -809,7 +830,7 @@ function buildSolutionRaw(fault, entities) {
     const adapter = e.adapterName || "kotlin";
     const isKotlin = /^kotlin$/i.test(adapter);
     const provider = isKotlin
-      ? (e.logHasFabricLanguageKotlin ? "Fabric Language Kotlin（fabric-language-kotlin）" : "Fabric Kotlin 语言适配器（Fabric Language Kotlin）")
+      ? (getFact(e, "logHasFabricLanguageKotlin", false) ? "Fabric Language Kotlin（fabric-language-kotlin）" : "Fabric Kotlin 语言适配器（Fabric Language Kotlin）")
       : `Fabric 的 ${adapter} 语言适配器`;
     return {
       fault: A([
@@ -856,7 +877,7 @@ function buildSolutionRaw(fault, entities) {
           : `安装与当前加载器 / 游戏版本匹配的 ${e.provider || "Kotlin for Forge"}`,
         "Forge 用 Kotlin for Forge，Fabric 用 Fabric Language Kotlin，请选择与当前加载器匹配的版本",
         e.kotlinInstalled ? `若重装后仍没有 ${e.provider || "所需"} 提供器，临时移出${requestingFiles.length ? `请求模组 ${requestingFiles.join("、")}` : "请求模组"}做单项对照，并保留加载器扫描结果反馈维护者` : "",
-        e.logHasModsToml ? "安装完成后重新启动游戏；不要只改 mods.toml 里的依赖声明" : "安装完成后重新启动游戏；不要只改配置文件里的依赖声明",
+        getFact(e, "logHasModsToml", false) ? "安装完成后重新启动游戏；不要只改 mods.toml 里的依赖声明" : "安装完成后重新启动游戏；不要只改配置文件里的依赖声明",
       ],
     };
   }
@@ -953,7 +974,7 @@ function buildSolutionRaw(fault, entities) {
         deps.length
           ? `确认上面这些模组换好后，再看日志里的 ${deps.map((d) => d.id).join("、")} 是否还需要单独安装；坏 jar 修好后通常就不用另装了`
           : "修好后重新启动游戏，看日志里是否还有别的前置缺失",
-        e.logHasModsToml ? "别手动改 jar 里的 mods.toml 或只改版本号，文件不完整只能重新下载" : "别手动改 jar 里的元数据文件或只改版本号，文件不完整只能重新下载",
+        getFact(e, "logHasModsToml", false) ? "别手动改 jar 里的 mods.toml 或只改版本号，文件不完整只能重新下载" : "别手动改 jar 里的元数据文件或只改版本号，文件不完整只能重新下载",
       ]),
       notes: deps.length
         ? ["日志里的“缺少前置模组”可能只是连带结果；先修复坏 jar，再按依赖结果核对是否仍需安装"]
@@ -967,7 +988,7 @@ function buildSolutionRaw(fault, entities) {
       fault: "加载器判定已安装的依赖缺失或不受支持",
       evidence: `Missing or unsupported mandatory dependencies：${rows.map((x) => `${x.modId} 请求 ${x.id}，Expected range 为空${x.actual ? `，Actual version: '${x.actual}'` : ""}`).join("；")}`,
       steps: [
-        `核对 ${[...new Set(rows.map((x) => x.modId))].join("、")} 的发布要求，处理 ${[...new Set(rows.map((x) => x.id))].join("、")} 这两类依赖，而不是只更新其中一个`,
+        `核对 ${Array.from(new Set(rows.map((x) => x.modId))).join("、")} 的发布要求，处理 ${Array.from(new Set(rows.map((x) => x.id))).join("、")} 这两类依赖，而不是只更新其中一个`,
         "日志的 Expected range 为空，不能判断已安装版本过高或过低；选择加载器能识别、且与当前 Minecraft 和模组版本配套的构建",
         "若使用了 Connector 或跨加载器兼容层，核对它与当前加载器及被桥接模组版本的配套关系",
         "替换后重新启动，确认加载器不再把已有 Actual version 的依赖判为缺失或不受支持",
@@ -1031,7 +1052,7 @@ function buildSolutionRaw(fault, entities) {
           `删掉 mods 里所有 ${bm.modName} 的 jar，重新下载与当前 Minecraft 版本对应的正式版（缺类多半是版本下错、下载不全或同时放了多个 jar）`,
           `另外核对并补齐日志列出的前置：${depTxt}；这是独立背景，不要把它当成本次最终异常`,
           "先修复最终缺类，再单独验证前置检查是否仍失败",
-          e.logHasModsToml ? "不要只改 jar 里的版本号或 mods.toml，类不存在改配置也没用" : "不要只改 jar 里的版本号或元数据文件，类不存在改配置也没用",
+          getFact(e, "logHasModsToml", false) ? "不要只改 jar 里的版本号或 mods.toml，类不存在改配置也没用" : "不要只改 jar 里的版本号或元数据文件，类不存在改配置也没用",
         ]),
         notes: [`${bm.modName} 缺类是最终实时异常；前置缺失记录仍需核对，但不能据此断言两者都是本次致命原因`],
       };
@@ -1242,7 +1263,7 @@ function buildSolutionRaw(fault, entities) {
       for (const id of bundledApiIds) fixMap.delete(id);
       // 完整 Fabric API 必须同时满足所有组成模块的下限，不能采用 Fix 中过低的示例版本。
       const rawFixTxt = Array.from(fixMap.values()).join("、");
-      const explicitFixIds = [...fixMap.keys()].filter((id) => ids.includes(id));
+      const explicitFixIds = Array.from(fixMap.keys()).filter((id) => ids.includes(id));
       // 有直接 fabric-api 下限时只采用它；仅缺子模块时才沿用组成模块下限示例。
       // 子模块与 fabric-api 版本号体系不同，不能把 transfer-api 的 5.1.0 当 fabric-api 版本。
       const directApi = e.deps.filter((d) => d.id === "fabric-api");
@@ -1288,7 +1309,7 @@ function buildSolutionRaw(fault, entities) {
         : "";
       const fixRemoveText = (e.fixRemove || []).map((r) => `移除 ${r.name || r.id}${r.version ? ` ${r.version}` : ""}`);
       const wrongPackages = new Set(depWrongRows.map((r) => r.depId).filter(Boolean));
-      const totalPackages = new Set([...allDepIds, ...wrongPackages]).size;
+      const totalPackages = new Set([...allDepIds, ...Array.from(wrongPackages)]).size;
       return {
         fault: depWrongRows.length
           ? `缺少${ids.length > 1 ? "多个" : ""}前置模组，且有依赖版本不对`
@@ -1371,7 +1392,7 @@ function buildSolutionRaw(fault, entities) {
       || (e.dependencyIssues || []).find((x) => x.target === e.depId && x.missing)?.range
       || (/^\[\s*>=/.test(e.depRange || "") ? e.depRange : "");
     const depTitle = e.depId === "fabric-api"
-      ? (e.logHasFabricApi ? "fabric-api" : "Fabric API")
+      ? (getFact(e, "logHasFabricApi", false) ? "fabric-api" : "Fabric API")
       : e.depId;
     const normalizedRange = String(structuredRange || e.depRange || "").replace(/(\d)-\s*(及以上版本|或更高)/, "$1$2");
     // “0.9.3- 及以上版本”和 Maven “[>=0.9.3-]”里的尾部连字符表示下限写法，
@@ -1493,6 +1514,19 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "suspected_mod") {
+    if (/maximum value must be greater than the minimum value/i.test(e.exceptionMsg || e.finalEvidence?.raw || '')
+        && /SliderControl|FullscreenResolutionHelper/.test(e.finalAttributedFrame || e.frameModClass || '')) {
+      return {
+        fault: "Embeddium 创建全屏分辨率滑杆时给出非法的最小/最大值范围",
+        evidence: e.finalEvidence?.raw,
+        steps: [
+          "先更新 Embeddium 到与当前 Minecraft、加载器及渲染组件配套的构建；异常发生在它自己的 SliderControl 范围校验",
+          "同时核对 FancyMenu 与 Embeddium 的兼容版本；FancyMenu 是后续 GUI 分发参与者，不能仅凭 Suspected Mod 列表认定它调用 Embeddium",
+          "若更新后仍复现，在备份实例中临时移出 FancyMenu 对照，再单独验证 Embeddium 默认设置",
+        ],
+        notes: ["最终直接失败帧是 Embeddium 的 SliderControl/FullscreenResolutionHelper，不是 FancyMenu 的下游调用"],
+      };
+    }
     // 崩溃报告里有时列了多个 Suspected Mod（被调用方 + 调用方）：
     // 栈中最外层的那个模组才是真正发起这次调用的调用方，
     // 例如 chapter-of-yuusha-3-core 的 MaidHaloGeckoLayer 调用 touhoulittlemaid 的 RenderUtils
@@ -1606,7 +1640,7 @@ function buildSolutionRaw(fault, entities) {
         ? `JVM 运行时符号 ${e.javaNativeMethod || ""}`
         : `${e.javaNativeClass || "Java 内部类"}.${e.javaNativeMethod || "native 方法"}`;
       return {
-        fault: `Java 运行时文件与本地实现不匹配${e.logHasUnsatisfiedLinkError ? "（UnsatisfiedLinkError）" : ""}`,
+        fault: `Java 运行时文件与本地实现不匹配${getFact(e, "logHasUnsatisfiedLinkError", false) ? "（UnsatisfiedLinkError）" : ""}`,
         evidence: A([
           `JVM 初始化时找不到 ${what} 对应的本地实现${lib}`,
           e.javaNativeSymbol ? `；${e.javaNativeSymbol}` : "",
@@ -2588,6 +2622,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "render_opengl_error") {
+    if (/Can't map buffer, opengl error/i.test(e.openglError || e.glError || "")) {
+      return {
+        fault: "OpenGL 上下文或缓冲区映射失败，GUI 渲染无法继续",
+        evidence: e.finalEvidence?.raw || e.openglError,
+        steps: [
+          "先更新图形驱动与启动器渲染后端（MobileGlues/GL4ES 等），再用默认渲染设置复测",
+          "核对 LWJGL 与设备 CPU 架构、OpenGL ES 版本是否匹配，并由启动器重新下载 natives",
+          "在备份实例中暂时停用最近更新的渲染优化或界面模组，做单项对照；日志中的原版 GpuBufferManager 帧不是责任模组",
+        ],
+        notes: ["异常前的 No context is current 与最终 map buffer 失败同属渲染上下文问题；没有证据把责任归给业务模组或 Minecraft 本体"],
+      };
+    }
     const owner = e.modId || "渲染组件";
     return {
       fault: `${owner} 在渲染时触发 OpenGL 错误（${e.openglError || "OpenGL error"}）`,
@@ -2742,6 +2788,21 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "illegalargumentexception" && /No delegate exists for value null/i.test(e.finalEvidence?.raw || "")
+      && (e.modId || /WillowFoliageColorsMixin/.test(e.finalAttributedFrame || ''))) {
+    const owner = e.modId || "崩溃报告点名的模组";
+    return {
+      fault: `${owner} 的 Mixin 在方块颜色回调中收到空值，触发非法参数异常`,
+      evidence: e.finalEvidence?.raw,
+      steps: [
+        `先更新或临时移出 ${owner}，用同一世界和资源包复测方块颜色/树叶渲染`,
+        "核对它注入 BlockColors 的 Mixin 与当前 Minecraft、渲染优化模组是否配套；不要把早期独立 Mixin 失败当作这一条的根因",
+        "仍复现时保留最终崩溃报告中的 Suspected Mod 与 WillowFoliageColorsMixin 调用帧反馈维护者",
+      ],
+      notes: ["最终 Suspected Mod 已明确指向该模组；早期 xiaoxiang_staff 是独立问题，不能覆盖这次最终归属"],
+    };
+  }
+
   if (e.type === "runtime_npe" && /Config ['"][^'"]+['"] has not been registered/i.test(e.finalEvidence?.raw || "")) {
     const config = (e.finalEvidence.raw.match(/Config ['"]([^'"]+)['"]/) || [])[1] || "配置类";
     const owner = (config.match(/(?:class\s+)?([\w.]+)\.config\./i) || [])[1] || "";
@@ -2771,6 +2832,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "runtime_npe") {
+    if (/\bbpx\$a\.playing\b|\.playing\(SourceFile:460\)/.test(e.finalAttributedFrame || e.runtimeFrame || e.finalEvidence?.raw || '')) {
+      return {
+        fault: "游戏内部音频播放上下文发生空指针，具体责任模组未确认",
+        evidence: e.finalEvidence?.raw,
+        steps: [
+          "保留完整 playing 调用栈，核对崩溃前是否正在播放声音、切换音效资源或进入/退出世界",
+          "在备份实例中只回退最近更新的声音、资源包或音频相关改动，做单项对照",
+          "若最小组合仍复现，反馈 Minecraft、加载器及音频运行环境维护者；日志没有渲染器或光影责任证据",
+        ],
+        notes: ["早期 OpenAL 初始化失败后已有 Sound engine started，不能继续把它当最终根因；最终 NPE 位于游戏内部 playing 调用链"],
+      };
+    }
     if (/cofh\.asm\.LoadingPlugin\.versionCheck/.test(e.finalAttributedFrame || "") || /CoFHCore-\[[^\]]+\][\w.+-]+\.jar/.test(e.finalEvidence?.raw || "")) {
       return {
         fault: "CoFHCore 在类初始化期间执行版本检查时触发空指针",
@@ -2908,7 +2981,7 @@ function buildSolutionRaw(fault, entities) {
         `把 ${owner} 更新到与当前 Minecraft 和加载器匹配的构建；若崩溃由快捷键或界面操作触发，进游戏后先避免对应操作`,
         e.runtimeTriggerMod ? `触发路径涉及 ${e.runtimeTriggerMod} 的 ${e.runtimeTriggerFrame}；先复现并核对它与 ${e.runtimeMod || owner} 的交互，不要把它误报成直接根因` : "",
         "更新无效时，用崩溃报告中的完整类名、方法和缺失对象名向作者反馈",
-        "早期 JEI、事件总线或后台组件的链接错误不是这次最终崩溃，不要只移除那些组件",
+        e.failureMessage ? `早期另有 ${e.failureMessage}；它不能替代最终 NPE，应分别核对而不是只移除早期组件` : "早期独立警告不能替代最终 NPE；按最终调用帧和复现条件排查",
       ]),
       notes: A([
         e.failureMessage ? `早期模组加载失败另有记录：${e.failureMessage}；它不能替代最终报告里的直接 NPE，应分别处理` : "",
@@ -3198,7 +3271,7 @@ function buildSolutionRaw(fault, entities) {
           nonLoader.length ? `同时更新：${othersTxt(nonLoader)}` : "",
           mcRows.length ? `Loader 与 Minecraft 约束必须同时解决：${mcRows.map((r) => `把 ${r.name || r.id} 换成支持当前 Minecraft ${r.actual} 的构建，或移除它；也可另建它要求的 Minecraft ${r.range} 实例`).join("；")}` : "",
           `或者移除要求更高版本的模组：${rmMods.join("、")}`,
-          e.logHasFabricModJson ? "不要只改 fabric.mod.json 里的版本号，Loader 仍会拒绝启动" : "不要只改配置文件里的版本号，Loader 仍会拒绝启动",
+          getFact(e, "logHasFabricModJson", false) ? "不要只改 fabric.mod.json 里的版本号，Loader 仍会拒绝启动" : "不要只改配置文件里的版本号，Loader 仍会拒绝启动",
           "通过启动器安装所选 Loader 版本，确认实例使用的是新版本后重新启动游戏",
         ]),
       };
@@ -3496,10 +3569,10 @@ function buildSolutionRaw(fault, entities) {
           `把该模组换成与 ${mcNow} 匹配的构建（同一条发布线里选对应 MC 版本的文件）`,
           `如果它是别的模组的前置库，也要同步更新，避免主模组和前置版本错位`,
           `暂时没有适配版本就移除 ${e.modId}，先让游戏能进`,
-          e.logHasFabricModJson ? "不要只改 fabric.mod.json 里的版本号或依赖声明，方法签名仍然对不上" : "不要只改配置文件里的版本号或依赖声明，方法签名仍然对不上",
+          getFact(e, "logHasFabricModJson", false) ? "不要只改 fabric.mod.json 里的版本号或依赖声明，方法签名仍然对不上" : "不要只改配置文件里的版本号或依赖声明，方法签名仍然对不上",
         ]),
         notes: [
-          e.logHasFabricApi ? "这不是缺前置，补 fabric-api 也无效；真正原因是模组为另一个 MC 版本编译，原版方法签名变了" : "这不是缺前置，补前置也无效；真正原因是模组为另一个 MC 版本编译，原版方法签名变了",
+          getFact(e, "logHasFabricApi", false) ? "这不是缺前置，补 fabric-api 也无效；真正原因是模组为另一个 MC 版本编译，原版方法签名变了" : "这不是缺前置，补前置也无效；真正原因是模组为另一个 MC 版本编译，原版方法签名变了",
           e.entryFrameClass ? "报错栈落在模组自己的类初始化里，属于该模组与游戏版本不匹配" : "报错方法名里的混淆名（如 method_xxxxx）属于当前游戏版本",
         ],
       };
@@ -3560,7 +3633,7 @@ function buildSolutionRaw(fault, entities) {
           ? "当前使用 Java 8。请核对当前 Minecraft 和加载器要求的 Java 版本"
           : "确认实例要求的 Java 版本，在 FCL 里切换到对应 Java",
         "若日志指向 Holy-GL4ES 初始化失败，可切换至支持当前游戏版本的其它渲染器测试",
-        e.logHasLatestLog
+        getFact(e, "logHasLatestLog", false)
           ? "仍然只有这一段日志，就补完整的 latest.log（带 Caused by）再查"
           : "仍然只有这一段日志，就补完整的启动日志（带 Caused by）再查",
       ],
@@ -3616,12 +3689,12 @@ function buildSolutionRaw(fault, entities) {
         ]).join(""),
         steps: A([
           /gl4es|holy/i.test(rendererName) || !e.renderer
-            ? (e.logHasMobileGlues
+            ? (getFact(e, "logHasMobileGlues", false)
               ? `在 FCL 里把渲染器从 ${rendererName} 换成 MobileGlues（MG），重启后再试`
               : `在 FCL 里把渲染器从 ${rendererName} 换成另一个渲染器（Zink 或 Krypton Wrapper），重启后再试`)
-            : `渲染器是 ${rendererName}，改用 ${e.logHasMobileGlues ? "MobileGlues（MG）" : "另一个渲染器"} 或清掉实例里的 Holy-GL4ES 配置后重启`,
+            : `渲染器是 ${rendererName}，改用 ${getFact(e, "logHasMobileGlues", false) ? "MobileGlues（MG）" : "另一个渲染器"} 或清掉实例里的 Holy-GL4ES 配置后重启`,
           "FCL 对 Holy-GL4ES 的 Minecraft 版本支持有上限。更高版本请切换至支持该版本的渲染器",
-          `若换用${e.logHasMobileGlues ? " MobileGlues " : "其它渲染器"}后仍然崩溃，可尝试设备支持的 Zink 或 Krypton Wrapper 进行对照`,
+          `若换用${getFact(e, "logHasMobileGlues", false) ? " MobileGlues " : "其它渲染器"}后仍然崩溃，可尝试设备支持的 Zink 或 Krypton Wrapper 进行对照`,
           ...(renderMods.some((m) => /shader|shadow|iris|oculus|optifine/i.test(m)) ? ["先关闭光影并把 shaderpacks 里启用的光影移出，再启动做对照"] : []),
           `如果换渲染器后还是崩，先暂时移除 ${renderModText}，确认能否正常进游戏`,
           `若能进入游戏，请先核对 ${renderModText} 与当前游戏版本和渲染器的兼容性，再逐个启用`,
@@ -3667,7 +3740,7 @@ function buildSolutionRaw(fault, entities) {
           e.modernui ? "；同篇日志里 ModernUI 的着色器也因缺少 GL_EXT_texture_query_lod 编译失败" : "",
         ]).join(""),
         steps: A([
-          e.logHasMobileGlues
+          getFact(e, "logHasMobileGlues", false)
             ? "换渲染器：MobileGlues → Krypton Wrapper 或 Zink，重新启动游戏后再试"
             : (e.renderer && !/zink/i.test(e.renderer)
               ? `换渲染器：${e.renderer} → 另一个渲染器（例如 Zink），重新启动游戏后再试`
@@ -3740,8 +3813,8 @@ function buildSolutionRaw(fault, entities) {
             ? (shortCls
               ? `崩溃帧 ${shortCls} 是原版类，不用去 mods 里找它；先更新显卡驱动，再把光影 / 渲染优化类模组${e.renderMods ? `（日志里的 ${e.renderMods.join("、")}）` : ""}更新到与当前 Minecraft 版本匹配的版本`
               : "崩溃帧是原版类，不用去 mods 里找它；先更新显卡驱动，并检查光影 / 渲染优化类模组")
-            : (pkg ? `先查 ${pkg} 是哪个模组（mods 文件夹里对应它的 jar），把它更新到最新版` : "先把最近装/更新的模组更新到最新版"),
-          e.logHasTieredStop
+            : ((e.modId || e.javaFrameMod) ? `先更新或暂时移出 ${e.modId || e.javaFrameMod}${e.javaFrameModVer ? ` ${e.javaFrameModVer}` : ""}；hs_err 已点名它的代码帧，不要把包名 software 当作模组名` : pkg ? `先查 ${pkg} 是哪个模组（mods 文件夹里对应它的 jar），把它更新到最新版` : "先把最近装/更新的模组更新到最新版"),
+          getFact(e, "logHasTieredStop", false)
             ? "在启动器里把额外 JVM 参数恢复默认；如果还崩，可临时加 -XX:TieredStopAtLevel=1 关掉高级优化（游戏会稍卡，但能验证）"
             : "在启动器里把额外 JVM 参数恢复默认，关掉 JIT 高级优化（只跑解释器，游戏会稍卡，但能验证）",
           van ? "关掉内存超频（XMP）/CPU 超频后再试，原版代码被优化后崩溃常与内存不稳或 JVM 版本有关" : "更新显卡驱动，并关掉内存超频（XMP）/CPU 超频后再试",
@@ -3953,14 +4026,14 @@ function buildSolutionRaw(fault, entities) {
         steps: A([
           taskAdvice,
           "在启动器里把额外 JVM 参数恢复默认，去掉与 JIT、GC 或内存预分配有关的手动调优参数",
-          e.logHasTieredStop
+          getFact(e, "logHasTieredStop", false)
             ? "日志里已有 -XX:TieredStopAtLevel=1，可用它只启用 C1 来验证；能进游戏但会略卡"
             : "需要验证 JIT 影响时可临时加 -Xint 只跑解释器（能进游戏但会明显变慢），观察是否不再崩溃",
           "更新 Java 运行时后再试；Android 端可在启动器里选内置的 Java 运行时",
           "按上述分流处理后仍复现，再关闭内存 XMP/CPU 超频并检查系统稳定性",
           A([
             "仍然复现就带上完整 hs_err 日志",
-            e.logHasReplayPid ? "、replay_pid 文件" : "",
+            getFact(e, "logHasReplayPid", false) ? "、replay_pid 文件" : "",
             "、崩溃时的模组列表和最近改动记录反馈",
           ]).join(""),
         ]),
@@ -3984,7 +4057,7 @@ function buildSolutionRaw(fault, entities) {
           e.xmxMB
             ? `把实例分配内存从 ${e.xmxMB}M（约 ${gb}G）调小，给系统留出余量，重新启动游戏后再试`
             : "把实例分配内存调小，给系统留出余量，重新启动游戏后再试",
-          e.logHasAlwaysPreTouch
+          getFact(e, "logHasAlwaysPreTouch", false)
             ? "启动器里额外的 JVM 参数先恢复默认，特别是 -XX:+AlwaysPreTouch"
             : "启动器里额外的 JVM 参数先恢复默认，去掉手动调优 / 预分配类参数",
           "更新 Java 和启动器后再试",
@@ -4021,7 +4094,7 @@ function buildSolutionRaw(fault, entities) {
           e.hsErrPath ? `；hs_err 在 ${e.hsErrPath}` : "",
         ]).join(""),
         steps: A([
-          e.logHasAlwaysPreTouch
+          getFact(e, "logHasAlwaysPreTouch", false)
             ? "先把启动器里的 JVM 参数恢复默认，尤其是过大的 -Xmx 和 -XX:+AlwaysPreTouch"
             : "先把启动器里的 JVM 参数恢复默认，尤其是过大的 -Xmx 和手动调优参数",
           e.xmxMB ? `把实例分配内存从 ${e.xmxMB}M（约 ${Math.round((e.xmxMB / 1024) * 10) / 10}G）调小，给系统留余量` : "把实例分配内存调小，给系统留余量",
@@ -4075,7 +4148,7 @@ function buildSolutionRaw(fault, entities) {
         steps: A([
           "先关掉光影，把渲染距离、画质调低，再启动一次做对照；这只用于缩小范围，日志没有证明光影是根因",
           "检查 Iris / Sodium 与当前 Minecraft、RenderPearl 的版本配套；日志中的渲染调用帧只是排查候选，不是已确认根因",
-          e.logHasAlwaysPreTouch
+          getFact(e, "logHasAlwaysPreTouch", false)
             ? "启动器里的 JVM 参数恢复默认（去掉 -XX:+AlwaysPreTouch 之类的手动参数），把实例内存调小一些再试"
             : "启动器里的 JVM 参数恢复默认（去掉手动调优类参数），把实例内存调小一些再试",
           "更新启动器和 Java 到最新版后再启动一次；仍然崩就换一个更轻量的光影包，或暂时不装光影玩",
@@ -4126,7 +4199,7 @@ function buildSolutionRaw(fault, entities) {
           e.hsErrPath ? `；hs_err 在 ${e.hsErrPath}` : "",
         ]).join(""),
         steps: A([
-          e.logHasMobileGlues
+          getFact(e, "logHasMobileGlues", false)
             ? `在 FCL 里把渲染器从 ${rn} 换成 Zink 或其它渲染器，重新启动后再试`
             : `在 FCL 里把渲染器从 ${rn} 换成另一个渲染器（例如 Zink），重新启动后再试`,
           "更新 FCL 和渲染器插件到最新版，并清理渲染器缓存",
@@ -4341,7 +4414,8 @@ function buildSolutionRaw(fault, entities) {
       ]).join(""));
     }
     if (!replaceSugg.length && modIds.length) {
-      steps.push(`把 ${modIds.join("、")} 换成支持当前 Minecraft ${cleanVersion(reqs.find((r) => r.target === "Minecraft")?.actual || reqs[0].actual)} 和当前 Java 的版本；模组主页一般标注了支持的版本区间`);
+      const mcActual = cleanVersion(reqs.find((r) => r.target === "Minecraft")?.actual || e.mcVersion || e.gameVersion || "");
+      steps.push(`把 ${modIds.join("、")} 换成支持当前${mcActual ? ` Minecraft ${mcActual}` : " Minecraft"} 和当前 Java 的版本；模组主页一般标注了支持的版本区间`);
     }
     // 3) 依赖类（前置模组）差版本：可以直接升级那个前置
     for (const r of depTargets) {
@@ -4861,7 +4935,7 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "version_mismatch" && (e.depIssues || []).length > 1
-      && !e.logHasFabricLoader && !e.dependencyIssues?.length && !e.fixReplace && !e.secondaryModIncompatibilities?.length) {
+      && !getFact(e, "logHasFabricLoader", false) && !e.dependencyIssues?.length && !e.fixReplace && !e.secondaryModIncompatibilities?.length) {
     const rows = e.depIssues;
     const wrong = rows.filter((d) => !d.missing);
     const missing = rows.filter((d) => d.missing);
@@ -4872,6 +4946,7 @@ function buildSolutionRaw(fault, entities) {
         ...wrong.map((d) => `把 ${d.id} 调整为满足 ${formatRange(d.range)} 的版本，或改用支持当前 ${d.id} 的 ${d.modId} 构建`),
         ...missing.map((d) => `为 ${d.modId} 安装 ${d.id} ${formatRange(d.range)}`),
         `一次处理完整清单：${Array.from(new Set(rows.map((d) => d.id))).join("、")}；不要只改最后一条报错对应的模组`,
+        ...(e.languageNeed ? [`同时把语言提供方 ${e.languageNeed.provider} 调整为满足 ${e.languageNeed.minimum} 的版本（当前 ${e.languageNeed.actual || "版本不符"}）；请求方包括 ${e.languageNeed.requester || "日志所列模组"}`] : []),
       ],
       notes: ["这是多请求方、多依赖的混合阻塞；不能把全部责任归给最后一条依赖或单一请求方"],
     };
@@ -4925,7 +5000,7 @@ function buildSolutionRaw(fault, entities) {
             ...(routeStep ? [] : otherIssues.filter((d) => d.missing).map((d) => `为 ${d.modId} 安装 ${d.id}（${formatRange(d.range)}）`)),
             `重新下载与当前 Minecraft 对应的 ${bm.modName}，删掉旧版本和重复 jar`,
             "这些加载器、前置和自身类问题都要处理完再重新启动游戏",
-            e.logHasModsToml ? "不要只改 mods.toml 里的版本号" : "不要只改配置文件里的版本号",
+            getFact(e, "logHasModsToml", false) ? "不要只改 mods.toml 里的版本号" : "不要只改配置文件里的版本号",
           ]),
         };
       }
@@ -5598,8 +5673,8 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "bad_launch_target") {
     // 只点名日志里出现过的加载器，没出现就写通用说法
     const loaderNames = A([
-      e.logHasForgeWord ? (e.logHasNeoForge ? "Forge / NeoForge" : "Forge") : "",
-      e.logHasFabricLoader ? "Fabric" : "",
+      getFact(e, "logHasForgeWord", false) ? (getFact(e, "logHasNeoForge", false) ? "Forge / NeoForge" : "Forge") : "",
+      getFact(e, "logHasFabricLoader", false) ? "Fabric" : "",
     ]);
     return {
       fault: `启动目标不存在（${e.launchTarget}）`,
@@ -5987,7 +6062,7 @@ function buildSolutionRaw(fault, entities) {
           `把渲染器 ${r} 更新到支持当前 Minecraft 的版本，并更新系统图形驱动后重启`,
           isMG
             ? `更新后仍报相同错误，再换用另一个支持当前游戏的渲染器（例如 Krypton Wrapper 或 GL4ES）做对照`
-            : e.logHasMobileGlues
+            : getFact(e, "logHasMobileGlues", false)
               ? `更新后仍报相同错误，再换用另一个支持当前游戏的渲染器（例如 MobileGlues）做对照`
               : "更新后仍报相同错误，再换用另一个支持当前游戏的渲染器（例如 Zink 或 GL4ES）做对照",
           "没有明确版本冲突证据时，不要降级游戏本体；保留完整必需程序清单和错误反馈给渲染器维护者",
@@ -6021,10 +6096,10 @@ function buildSolutionRaw(fault, entities) {
         isMG
           ? `把 MobileGlues 更新到正式发布版本${e.rendererVersion ? `（日志记录版本 ${e.rendererVersion}）` : ""}，换完重启游戏再试`
           : isKW
-            ? (e.logHasMobileGlues
+            ? (getFact(e, "logHasMobileGlues", false)
               ? `把渲染器 ${r} 换成 MobileGlues 或其它支持更高 GL 版本的渲染器，重启再试`
               : `把渲染器 ${r} 换成其它支持更高 GL 版本的渲染器，重启再试`)
-            : (e.logHasMobileGlues
+            : (getFact(e, "logHasMobileGlues", false)
               ? "把渲染器换成支持 GL 4.x 的 MobileGlues，重新启动游戏后再试"
               : "把渲染器换成支持 GL 4.x 的渲染器（例如更新到最新版，或换用 Zink），重新启动游戏后再试"),
         isMG && e.angleEnabled === false
@@ -6137,6 +6212,20 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "runtimeexception" && e.hyphenFailure) {
+    const owner = e.modId || "notalpha";
+    return {
+      fault: `${owner} 的 DashLoader / Hyphen 在初始化模型 Transformation 时失败`,
+      evidence: e.runtimeRaw || e.finalEvidence?.raw,
+      steps: [
+        `核对 ${owner} 的 DashLoader、Hyphen 与当前 Minecraft、映射及渲染模组是否为配套构建`,
+        "在备份实例中临时移出 DashLoader 及其集成模组复测；若只有移除后恢复，再按整合包要求保留或替换兼容版本",
+        "更新相关渲染/模型模组后复测；不要把更早的光影贴图缺失当作本次初始化失败的根因",
+      ],
+      notes: ["最终异常是 Hyphen 扫描 Transformation 构造器失败，不是找不到游戏文件；日志未证明需要重装 Java"],
+    };
+  }
+
   if (e.type === "runtimeexception" && e.runtimeConfigRaw) {
     return {
       fault: "脚本或配置运行时引用了未知变量",
@@ -6177,6 +6266,42 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "native_lib") {
+    if (/^libjli\.so$/i.test(e.libName || "")) {
+      return {
+        fault: "Java 运行时的 JLI 本地启动库（libjli.so）无法加载",
+        evidence: e.finalEvidence?.raw || e.lib,
+        steps: [
+          "核对启动器选择的 Java 运行时是否完整、与设备架构匹配，并通过启动器重新下载或切换同系列运行时",
+          "检查 java.library.path 与 JLI 所在目录是否被错误配置；不要通过删除游戏模组修复 Java 启动库",
+          "用同一实例分别验证启动器内置运行时和完整官方 JRE，保留加载失败的原始路径",
+        ],
+        notes: ["JLI 属于 Java 启动链，日志没有证据把失败归给入口模组"],
+      };
+    }
+    if (/^libjavet[\w.-]*\.so$/i.test(e.libName || "")) {
+      return {
+        fault: `${e.libMod || "模组"} 的 JaVET 原生库无法被类加载器命名空间访问`,
+        evidence: e.finalEvidence?.raw || e.lib,
+        steps: [
+          `核对 ${e.libMod || "该模组"} 的 JaVET natives 与当前 Android 系统、Java 和 CPU 架构是否匹配`,
+          "在备份实例中更新或临时移出该模组对照；若仅移除后恢复，优先换用明确支持当前加载环境的构建",
+          "清理对应 natives 缓存后由启动器重新解压，不要从桌面包复制 so 或手动改类加载命名空间",
+        ],
+        notes: ["最初的 libjavet 命名空间不可访问是原生根因，后续 NoClassDefFoundError/初始化包装不能改判成普通缺类"],
+      };
+    }
+    if (/^liblwjgl\.so$/i.test(e.libName || "") && !e.libMod && !e.libraryBits && !e.libArchMismatch) {
+      return {
+        fault: "Minecraft / LWJGL 系统本地库 liblwjgl.so 无法加载",
+        evidence: e.finalEvidence?.raw || e.lib,
+        steps: [
+          "核对启动器配套的 LWJGL 与 natives 是否完整，并确认设备架构与运行时一致",
+          "通过启动器重新下载游戏运行组件；不要从其它架构包复制单个 so",
+          "用完整默认实例复测，再逐项加回资源包和模组，避免把系统本地库问题误判为业务模组故障",
+        ],
+        notes: ["失败位于 NativeLibrariesBootstrap/LWJGL 系统加载链，原文未点名提供该库的业务模组"],
+      };
+    }
     if (e.warningOnly && e.libName) {
       return {
         fault: `${e.libName} 本地库不可用（运行中的功能警告）`,
@@ -6473,7 +6598,7 @@ function buildSolutionRaw(fault, entities) {
     }
     if (e.android || /\.so$/i.test(e.libName || "")) {
       const nativeEvidence = e.lib ? `加载本地库失败：${e.lib}`
-        : e.logHasUnsatisfiedLinkError ? "日志中出现 UnsatisfiedLinkError"
+        : getFact(e, "logHasUnsatisfiedLinkError", false) ? "日志中出现 UnsatisfiedLinkError"
           : e.nativeFrame ? `JVM 原生崩溃记录：${e.nativeFrame}` : "JVM 报告了原生崩溃";
       const miss = e.libMissing || "";
       return {
@@ -6503,7 +6628,7 @@ function buildSolutionRaw(fault, entities) {
     return {
       fault: "本地库缺失或不兼容",
       evidence: e.libName ? `无法加载本地库 ${e.libName}，可能缺少文件或依赖，或架构不匹配`
-        : e.logHasUnsatisfiedLinkError ? "日志中出现 UnsatisfiedLinkError"
+        : getFact(e, "logHasUnsatisfiedLinkError", false) ? "日志中出现 UnsatisfiedLinkError"
           : e.nativeFrame ? `JVM 原生崩溃记录：${e.nativeFrame}` : "JVM 报告了原生崩溃",
       steps: A([
         e.libName ? `核对 ${e.libName} 由系统、启动器还是模组提供，并检查架构是否匹配` : "查看完整异常栈，确认缺失的本地库及其来源",
@@ -6602,7 +6727,7 @@ function buildSolutionRaw(fault, entities) {
     }
     return {
       fault: `网络连接失败（${e.netError}）`,
-      evidence: `${e.netError}: ${e.netMessage || "连接超时"}${target}${file}`,
+      evidence: e.finalEvidence?.raw || `${e.netError}: ${e.netMessage || "连接超时"}${target}${file}`,
       steps: A([
         "检查网络连接，必要时换一个网络对照测试",
         e.netHost ? `检查 ${e.netHost} 对应服务是否可访问；连接失败也可能与服务状态有关` : "",
@@ -6657,7 +6782,7 @@ function buildSolutionRaw(fault, entities) {
       steps: [
         "重新导出启动器里的普通游戏日志（不是 JVM 编译日志）",
         "启动器若开启了 JVM 编译日志输出，先关闭该选项再复现一次",
-        e.logHasCrashReports
+        getFact(e, "logHasCrashReports", false)
           ? "有 crash-reports 的话打开最新一份，那里才有真正原因"
           : "有崩溃报告目录的话打开最新一份，那里才有真正原因",
         "要现在的日志也能用：搜索 Minecraft Crash Report、Caused by、Exception，只把命中的段落发出来",
@@ -6678,11 +6803,11 @@ function buildSolutionRaw(fault, entities) {
           "，附近是保存区块、停止 Storage thread 与卸载配置，全程没有异常",
         ]).join(""),
         steps: A([
-          e.logHasLatestLog
+          getFact(e, "logHasLatestLog", false)
             ? "这份日志只覆盖退出前一小段，复现问题要拿完整的 latest.log"
             : "这份日志只覆盖退出前一小段，复现问题要拿完整的启动日志",
           "关闭过程中若游戏暂时无响应，先等待保存完成；强制结束可能导致未保存的数据丢失",
-          e.logHasCrashReports
+          getFact(e, "logHasCrashReports", false)
             ? "看 crash-reports 目录有没有同一时间的报告"
             : "看崩溃报告目录有没有同一时间的报告",
           "把日志开头与末尾一起发出来，只发末尾看不出启动阶段发生了什么",
@@ -6709,10 +6834,10 @@ function buildSolutionRaw(fault, entities) {
       ]).join(""),
       steps: A([
         ...knownDeps.map((d) => `先保留并处理已记录的 ${d.id}${d.range ? `（要求 ${d.range}）` : ""}${d.actual === "[MISSING]" ? " 缺失" : d.actual ? `，当前 ${d.actual}` : ""}；它不因日志截断而消失`),
-        e.logHasLatestLog
+        getFact(e, "logHasLatestLog", false)
           ? "重新启动一次，等它彻底退出后再复制 latest.log，别复制一半"
           : "重新启动一次，等它彻底退出后再复制完整启动日志，别复制一半",
-        e.logHasCrashReports
+        getFact(e, "logHasCrashReports", false)
           ? "有 crash-reports 的话打开最新一份，那里才有真正原因"
           : "有崩溃报告的话打开最新一份，那里才有真正原因",
         "启动器如果直接崩溃退出，先在启动器设置里打开“保留日志 / 输出到文件”",
@@ -7071,7 +7196,9 @@ function buildSolutionRaw(fault, entities) {
       evidence: A([
         e.accessErr ? `日志原文：${e.accessErr}` : "日志原文：IOException: No space left on device",
         e.diskWriter ? `；失败发生在 ${e.diskWriter} 写文件时` : "",
-        "，游戏已经启动过、是在保存时写不进磁盘",
+        /remapping|deobfuscate|createDirectories/i.test(`${e.accessErr || ''} ${e.finalEvidence?.raw || ''}`)
+          ? "，失败发生在游戏启动期创建重映射目录时，不是存档保存"
+          : "，这次写入失败发生在游戏运行或停止阶段",
       ]).join(""),
       steps: A([
         "先清理设备存储：至少空出几 GB，Android 上要看的是游戏所在分区（内部存储 / SD 卡），不只是系统分区",
@@ -7514,14 +7641,14 @@ function buildSolutionRaw(fault, entities) {
         fault: `游戏进程被主动结束（退出码 ${code}，对应 SIGTERM / SIGINT），日志里没有崩溃异常`,
         evidence: A([
           `进程以退出码 ${e.exitCodeRaw} 结束（Linux/macOS 下 143 = 收到 SIGTERM，130 = 收到 SIGINT）`,
-          e.stage ? `，日志末尾停在 "${e.stage}"` : (e.logHasLatestLog ? "（latest.log 末尾）" : "（日志末尾）"),
+          e.stage ? `，日志末尾停在 "${e.stage}"` : (getFact(e, "logHasLatestLog", false) ? "（latest.log 末尾）" : "（日志末尾）"),
           "，这是关闭窗口 / 启动器停止进程时系统发出的正常终止信号，不是崩溃",
         ]).join(""),
         steps: A([
           "确认这次是不是自己关掉了游戏窗口，或在启动器里点了“停止”；如果是，可以直接忽略",
           "启动游戏后先别急着关：日志停在主界面附近就说明游戏已经正常加载完成",
           `如果反复出现退出码 ${code} 且不是你主动关闭的，检查启动器是否在后台自动更新、或者杀毒软件/系统把游戏进程结束了`,
-          e.logHasCrashReports
+          getFact(e, "logHasCrashReports", false)
             ? "仍然异常时再去找同一时间的 crash-reports 和 hs_err 文件；没有这两个文件就基本可以确认不是崩溃"
             : "仍然异常时再去找同一时间的崩溃报告和 hs_err 文件；没有这两个文件就基本可以确认不是崩溃",
         ]),
@@ -7567,13 +7694,13 @@ function buildSolutionRaw(fault, entities) {
       e.exitModJar
         ? `日志最后打印的是 ${e.exitModJar} 的输出（"${e.stage || ""}"），随后进程以退出码 ${code} 结束；它只是定位退出阶段的线索，不能据此认定根因`
         : "",
-      e.logHasCrashReports
+      getFact(e, "logHasCrashReports", false)
         ? "先检查同一时间生成的 crash-reports 和 hs_err 文件；如果有，按报告中的异常栈定位根因"
         : "先检查同一时间生成的崩溃报告和 hs_err 文件；如果有，按报告中的异常栈定位根因",
       `退出码 ${code} 本身不能指出故障组件；核对启动器完整日志中退出前的最后阶段及 JVM 崩溃记录`,
       "确认启动器使用的 Java 路径、系统架构和运行时文件完整且来自同一套安装",
       e.exitModJar ? `若完整日志和崩溃报告仍无结论，可在备份实例中单独移出 ${e.exitModJar} 做对照，不要同时改动其它组件` : "",
-      e.logHasLatestLog
+      getFact(e, "logHasLatestLog", false)
         ? "若再次发生，保留完整 latest.log、退出码和对应的崩溃报告，再按最早的致命错误排查"
         : "若再次发生，保留完整启动日志、退出码和对应的崩溃报告，再按最早的致命错误排查",
     ]);
@@ -7589,7 +7716,7 @@ function buildSolutionRaw(fault, entities) {
       evidence: A([
         `进程以退出码 ${e.exitCodeRaw} 结束`,
         e.exitAfterStop ? "，但日志末尾是正常关服序列（玩家断开 → 关闭服务器 → 存档 → 卸载维度），游戏本身已经正常结束，进程随后被启动器/系统结束" : "",
-        e.stage ? `，日志末尾停在 "${e.stage}"` : (e.logHasLatestLog ? "（latest.log 末尾）" : "（日志末尾）"),
+        e.stage ? `，日志末尾停在 "${e.stage}"` : (getFact(e, "logHasLatestLog", false) ? "（latest.log 末尾）" : "（日志末尾）"),
         e.exitModJar ? `；这一行是 ${e.exitModJar} 打印的，之后没有更多日志` : "",
         e.exitAfterStop ? "" : "，日志没有记录足以确认根因的异常栈",
       ]).join(""),
@@ -7599,7 +7726,7 @@ function buildSolutionRaw(fault, entities) {
           "没有 hs_err 的话，先在启动器里把额外 JVM 参数恢复默认、把渲染器换成另一个（或关闭光影）再启动一次",
           "更新显卡驱动，并关掉内存超频（XMP）/CPU 超频后再试",
           e.exitModJar ? `日志最后阶段有 ${e.exitModJar} 的输出，但它只是最后打印的；若崩溃报告仍不能定位，再把它作为单项对照候选` : "如果每次都崩在同一位置，再二分排查 mods（先移出一半，看能否进主菜单）",
-          e.logHasLatestLog
+          getFact(e, "logHasLatestLog", false)
             ? "如果仍然复现，把完整的 latest.log、退出码和 hs_err（若有）一起反馈"
             : "如果仍然复现，把完整的启动日志、退出码和 hs_err（若有）一起反馈",
         ])
@@ -7654,13 +7781,17 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "auth_warning") {
     return {
       fault: "Realms 后台认证失败（令牌解析错误）",
-      evidence: "Could not authorize you against Realms server；Failed to parse into SignedJWT；日志没有给出 HTTP 401 状态码",
+      evidence: e.authHas401
+        ? "Could not authorize you against Realms server；Failed to parse into SignedJWT；同一日志另有明确的 HTTP 401 未授权响应"
+        : "Could not authorize you against Realms server；Failed to parse into SignedJWT；日志没有给出 HTTP 401 状态码",
       steps: [
         "退出启动器账号后重新登录，刷新账号令牌",
         "核对设备系统时间、DNS 与代理，然后重新打开 Realms 好友列表",
         "若单人游戏正常，可暂时只玩单人；再次失败时保留完整日志并核对皮肤站或认证服务状态",
       ],
-      notes: ["这是启动后的认证功能警告，不是已证实的游戏崩溃根因；不能把令牌解析失败改写成 HTTP 401"],
+      notes: [e.authHas401
+        ? "这是启动后的认证功能警告，不是已证实的游戏崩溃根因；401 与令牌解析失败是同一认证链中的不同证据，应分别保留"
+        : "这是启动后的认证功能警告，不是已证实的游戏崩溃根因；不能把令牌解析失败改写成 HTTP 401"],
     };
   }
 
@@ -7684,9 +7815,9 @@ function buildSolutionRaw(fault, entities) {
         "核对设备系统时间、DNS 和代理；认证请求返回 401 时不要只重启游戏",
       ],
       notes: [
-        e.warningOnly
+        e.launchState === "normal"
           ? "启动状态正常，但认证请求仍返回 401；Realms、皮肤和联网功能可能不可用。只玩单人/局域网可暂时忽略，联网功能仍需重新登录，不能当成完全无故障"
-          : "只玩单人/局域网时，401 通常只是警告，可以先忽略",
+          : "认证请求返回 401，但日志未确认游戏已正常启动；先按账号与认证服务排查，不能据此断言只是可忽略的警告",
       ],
     };
   }
@@ -7804,7 +7935,7 @@ function buildSolutionRaw(fault, entities) {
         "保留完整启动日志和加载器版本号，以便区分启动器下载失败与实例文件损坏",
       ]),
       notes: [
-        e.logHasKnot
+        getFact(e, "logHasKnot", false)
           ? "缺失的是加载器自己的启动入口类，说明游戏本体或启动器安装不完整"
           : "缺的是加载器自己的启动入口类，说明游戏本体或启动器安装不完整，不是模组前置",
       ],
@@ -8499,7 +8630,7 @@ function buildSolutionRaw(fault, entities) {
           "；模型用到的自定义加载器没有被当前模组/加载器注册，游戏会跳过这些方块或物品模型",
         ]).join(""),
         steps: A([
-          e.logHasPortingLib
+          getFact(e, "logHasPortingLib", false)
             ? `更新提供模型加载器的模组${domain ? `（${domain}）` : ""}以及 Porting Lib / 当前加载器到同一批兼容版本，再重启`
             : `更新提供模型加载器的模组${domain ? `（${domain}）` : ""}与当前加载器到互相兼容的版本，再重启`,
           `确认没有混装不同 Minecraft 版本的${domain ? ` ${domain} ` : ""}模组或资源包，先移出第三方资源包验证`,
@@ -8964,7 +9095,7 @@ function buildSolutionRaw(fault, entities) {
             ? `两者版本必须成对：${depName} 更新后 ${who || "它"} 也要跟着更新，反之亦然`
             : "同时更新它依赖的前置，保持同一批版本",
           `不想折腾版本就先把 ${who || "该模组"} 移出 mods，确认游戏能进，再找兼容版本`,
-          e.logHasModsToml ? "不要只改 jar 名或 mods.toml 里的版本号，AbstractMethodError 是编译时接口变了" : "不要只改 jar 名或元数据文件里的版本号，AbstractMethodError 是编译时接口变了",
+          getFact(e, "logHasModsToml", false) ? "不要只改 jar 名或 mods.toml 里的版本号，AbstractMethodError 是编译时接口变了" : "不要只改 jar 名或元数据文件里的版本号，AbstractMethodError 是编译时接口变了",
         ]),
         notes: A([
           "AbstractMethodError 表示类在编译时继承的方法在当前运行版本里是抽象方法，属于 API 版本错位",
@@ -8979,7 +9110,7 @@ function buildSolutionRaw(fault, entities) {
         steps: A([
           `把 ${e.mixinConfig} 和 ${e.hostMod} 更新到互相兼容的版本`,
           `不清楚对应关系时，先移除 ${e.mixinConfig}（兼容补丁），保留 ${e.hostMod}`,
-          e.logHasModsToml ? "不要只改 jar 名或 mods.toml 里的版本号" : "不要只改 jar 名或元数据文件里的版本号",
+          getFact(e, "logHasModsToml", false) ? "不要只改 jar 名或 mods.toml 里的版本号" : "不要只改 jar 名或元数据文件里的版本号",
         ]),
       };
     }
@@ -9016,7 +9147,7 @@ function buildSolutionRaw(fault, entities) {
         ]),
         notes: [
           "这是加载器与游戏本体版本错位，模组只是被调用链带着崩",
-          e.logHasModsToml ? "只改 mods.toml 或重命名 jar 都无效" : "只改配置文件或重命名 jar 都无效",
+          getFact(e, "logHasModsToml", false) ? "只改 mods.toml 或重命名 jar 都无效" : "只改配置文件或重命名 jar 都无效",
         ],
       };
     }
@@ -9045,7 +9176,7 @@ function buildSolutionRaw(fault, entities) {
         ]),
         notes: [
           `最终栈证明方法缺失，${tName} 的变换记录只提供排查方向，不能单独证明因果`,
-          e.logHasModsToml ? "只改 jar 名或 mods.toml 里的版本号没有用" : "只改 jar 名或元数据文件里的版本号没有用",
+          getFact(e, "logHasModsToml", false) ? "只改 jar 名或 mods.toml 里的版本号没有用" : "只改 jar 名或元数据文件里的版本号没有用",
         ],
       };
     }
@@ -9070,7 +9201,7 @@ function buildSolutionRaw(fault, entities) {
         ]),
         notes: [
           `这是模组编译时用的${memberKind}在运行环境里被改名或删除，属于版本错位，不是 Java 版本太低`,
-          e.logHasModsToml ? "只改 jar 文件名或 mods.toml 里的版本号没有用" : "只改 jar 文件名或元数据文件里的版本号没有用",
+          getFact(e, "logHasModsToml", false) ? "只改 jar 文件名或 mods.toml 里的版本号没有用" : "只改 jar 文件名或元数据文件里的版本号没有用",
         ],
       };
     }
@@ -9102,6 +9233,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "oom") {
+    if (e.oomContextMod) {
+      return {
+        fault: `${e.oomContextMod} 的模型/资源反序列化过程耗尽 Java 堆`,
+        evidence: A([e.oomLine || e.finalEvidence?.raw || "OutOfMemoryError: Java heap space", e.oomCaller ? `；触发上下文 ${e.oomCaller}` : "", "；Gson 是分配现场，不是应移除的故障模组"]).join(""),
+        steps: [
+          `先更新或暂时移出 ${e.oomContextMod}，并用同一资源包/模型加载场景对照；异常由它的反序列化调用触发`,
+          "检查自定义模型、枪包或资源包是否体积异常、循环引用或包含过多对象；备份后逐项移除最近添加的内容",
+          "在设备仍有余量时适当提高 Java 堆上限，同时为原生库保留内存；不要通过删除 Gson 修复",
+        ],
+        notes: ["Gson 的 TypeToken/反射分配帧只是内存耗尽位置，不能据此把 Gson 点名为责任模组"],
+      };
+    }
     if (e.oomInitMod) {
       return {
         fault: `模组 ${e.oomInitMod} 初始化期间触发内存不足`,
@@ -9202,6 +9345,18 @@ function buildSolutionRaw(fault, entities) {
     const thr = e.oomThreads && e.oomThreads.length
       ? `（报错线程：${e.oomThreads.slice(0, 4).join("、")}${e.oomThreads.length > 4 ? " 等" : ""}）`
       : "";
+    if (e.bufferOom) {
+      return {
+        fault: `渲染缓冲区扩容失败（${e.oomMod ? `调用方 ${e.oomMod}` : "具体模组未确认"}）`,
+        evidence: A([oomLine, thr, at, oomMod, oomCaller, "；失败点是 BufferBuilder/MemoryTracker 的缓冲区扩容，不是普通 JSON 或存档解析"]).join(""),
+        steps: [
+          "先更新或暂时移出最终业务分配帧所属的模组，核对它与当前 Minecraft、加载器及渲染优化的兼容性",
+          "在备份实例中降低渲染距离、画质和实体负载，确认是否只在大量实体同时渲染时触发缓冲区扩容",
+          "结合设备余量调整内存并为原生渲染库保留空间；不要仅凭 DFU、client 或原版 MemoryTracker 帧删除这些库",
+        ],
+        notes: ["缓冲区扩容失败已经明确；调用链中的序列化库或原版分配帧不能单独证明其为实现根因"],
+      };
+    }
     if (unknownKind) {
       return {
         fault: "Java 虚拟机报告内存不足（OutOfMemoryError，具体类型未标明）",
@@ -9366,7 +9521,7 @@ function buildSolutionRaw(fault, entities) {
         `先把 ${who} 从 mods 移出去再启动，确认游戏能进主菜单`,
         alsoMiss ? `它依赖的模块 ${e.missingClass.split(".").slice(0, 4).join(".")}（日志里那个缺的类）也要一起装：缺了它 coremod 注册就会失败` : "",
         `换一个与当前加载器 / Mixin 版本匹配的 ${who} 构建；版本对不上时宁可先不装`,
-        e.logHasModsToml ? "不要只改 jar 名或 mods.toml 里的版本号，加载阶段的问题不在配置里" : "不要只改 jar 名或元数据文件里的版本号，加载阶段的问题不在配置里",
+        getFact(e, "logHasModsToml", false) ? "不要只改 jar 名或 mods.toml 里的版本号，加载阶段的问题不在配置里" : "不要只改 jar 名或元数据文件里的版本号，加载阶段的问题不在配置里",
       ]),
       notes: [
         "这是模组自身针对旧版 Mixin API 编译导致的加载期不兼容，不是缺前置模组，也不是内存或 Java 版本问题",
@@ -9885,7 +10040,7 @@ function buildSolutionRaw(fault, entities) {
                 ? `模组 ${e.modId} 的 ${e.mixinName || "Mixin"} 注入失败${e.targetClass ? `（目标 ${e.targetClass}）` : ""}${e.classTransformers && e.classTransformers.length ? `，实例同时装了 ${e.classTransformers[0].name}` : ""}`
                 : e.mixinName
                   ? `注入点来自 ${e.mixinName}${e.targetClass ? `（目标 ${e.targetClass}）` : ""}，入口异常只是外层包装`
-                  : e.logHasInvalidMixin ? "出现 Mixin apply failed / InvalidMixinException" : "出现 Mixin apply failed 等注入失败信息",
+                  : getFact(e, "logHasInvalidMixin", false) ? "出现 Mixin apply failed / InvalidMixinException" : "出现 Mixin apply failed 等注入失败信息",
       steps: A(steps),
       notes: e.warningOnly
         ? ["后台执行器记录了这次 Mixin 失败，后续加载仍在继续；日志没有记录崩溃报告或失败退出码，不能断言客户端进程已经崩溃"]
@@ -10042,7 +10197,7 @@ function buildSolutionRaw(fault, entities) {
             : "同时更新显卡驱动和 Sodium/Iris 组合，别混装多套渲染模组",
           "不要只调低渲染距离，链接错误发生在着色器编译阶段",
         ]),
-        notes: [e.logHasFabricApi ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
+        notes: [getFact(e, "logHasFabricApi", false) ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
       };
     }
     if (e.shaderCompile) {
@@ -10064,7 +10219,7 @@ function buildSolutionRaw(fault, entities) {
           "移除后确认能进游戏，再向作者反馈着色器名称和 ERROR 行",
           "先不要删存档，失败发生在着色器初始化阶段",
         ]),
-        notes: [e.logHasFabricApi ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
+        notes: [getFact(e, "logHasFabricApi", false) ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
       };
     }
     if (e.shaderId || e.shaderFile) {
@@ -10352,24 +10507,29 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "registry_parse_fail") {
     const items = e.regParseItems || [];
     const groups = e.regParsePacks?.length ? e.regParsePacks : Array.from(new Set(items.map((it) => it.pack.split(/[\\/]/).pop()))).map((pack) => ({ pack, count: items.filter((it) => it.pack.split(/[\\/]/).pop() === pack).length, examples: [] }));
-    const packs = groups.map((g) => g.pack);
-    const reg = e.regParseRegistry;
+    const packs = groups.length ? groups.map((g) => g.pack) : [];
+    const genericLoaderPack = packs.length === 1 && /^(?:fabric|forge|neoforge|minecraft)$/i.test(packs[0]);
+    const namespaces = Array.from(new Set(items.map((it) => String(it.resource || "").split(":")[0]).filter(Boolean)));
+    const owners = genericLoaderPack ? namespaces : packs;
+    // fabric/forge 只是加载器内置包名，不是注册表数据的业务归属；优先展示资源命名空间。
+    const reg = genericLoaderPack ? "" : e.regParseRegistry;
+    const packLabel = genericLoaderPack ? namespaces.join("、") : packs.join("、");
     return {
       fault: A([
         "注册表数据文件解析失败",
-        packs.length ? `（${packs.join("、")}）` : "",
+        owners.length ? `（${owners.join("、")}）` : "",
         reg ? `：${reg}` : "",
       ]).join(""),
       evidence: A([
         "崩溃报告是 Failed to load registries due to above errors；日志里注册表加载阶段报：",
-        groups.map((g) => `\n- ${g.pack}：${g.count} 个文件解析失败${g.examples?.length ? `，例如 ${g.examples.join("、")}` : ""}`).join(""),
+        groups.map((g) => `\n- ${genericLoaderPack ? packLabel : g.pack}：${g.count} 个文件解析失败${g.examples?.length ? `，例如 ${g.examples.join("、")}` : ""}`).join(""),
       ]).join(""),
       steps: A([
         packs.length
-          ? `把 ${packs.join("、")} 分别更新到支持当前 Minecraft 版本的完整构建（这些包自带的${reg || "注册表数据"}解析失败，不能只修最先报错的一个包）`
+          ? `把 ${packLabel} 更新到支持当前 Minecraft 版本的完整构建（这些数据文件在当前游戏版本里解析失败，不能只修最先报错的一个包或文件）`
           : "把日志里 Failed to parse 点名的那个模组更新到支持当前 Minecraft 版本的构建",
         groups.length > 1 ? "若某个包已经是最新版，在测试副本中仅临时移出该包验证，确认它是否与其它数据包存在覆盖或版本配套问题" : "若已经是最新版，检查是否有其它数据包覆盖了日志点名的注册表文件（resourcepacks / datapacks），移除冲突数据包再试",
-        `全部涉及 ${packs.join("、")} 的配套版本后重新启动；仍失败时按包分别保留 Failed to parse 原文反馈维护者`,
+        `全部涉及 ${packLabel} 的配套版本后重新启动；仍失败时按数据包分别保留 Failed to parse 原文反馈维护者`,
         "不要只删崩溃报告：崩溃报告只是汇总，原因在日志里各数据包的 Failed to parse 行",
       ]),
       notes: [
@@ -10654,6 +10814,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "ticking_entity") {
+    if (e.modId === 'lithium' || /lithium/i.test(e.finalAttributedFrame || '')) {
+      return {
+        fault: "Lithium 注入的方块实体 tick 包装器状态为空，漏斗 tick 触发空指针",
+        evidence: e.finalEvidence?.raw,
+        steps: [
+          "先更新或暂时移出 Lithium，并用同一存档复测休眠漏斗 tick；直接失败点是它的 TickingBlockEntityWrapper",
+          "同时核对 Carpet 及修改漏斗 tick 的模组是否与当前 Lithium 兼容，避免只清理漏斗而不检查注入链",
+          "需要临时规避时先备份存档，再移除问题漏斗或相关自动化方块；这不能替代修复 Lithium 组合",
+        ],
+        notes: ["漏斗是触发场景，不是已证实的唯一根因；最终帧明确经过 Lithium 注入代码"],
+      };
+    }
     if (/is larger than end element/i.test(e.sectionRangeRaw || "") || e.sectionOverflow) {
       return {
         fault: "实体分区坐标区间溢出（EntitySectionStorage）",
@@ -11197,7 +11369,7 @@ function buildSolutionRaw(fault, entities) {
         steps: A([
           `把 ${e.modId || "该模组"} 换成与当前 Minecraft 版本一致的构建`,
           "若没有兼容版本，可暂时移出该模组或另建匹配的游戏实例",
-          e.logHasModsToml ? "不要通过改名或修改 mods.toml 中的版本声明绕过检查" : "不要通过改名或修改配置文件中的版本声明绕过检查",
+          getFact(e, "logHasModsToml", false) ? "不要通过改名或修改 mods.toml 中的版本声明绕过检查" : "不要通过改名或修改配置文件中的版本声明绕过检查",
         ]),
       };
     }
@@ -11289,6 +11461,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "class_cast") {
+    if (/mixinextras/i.test(e.finalAttributedFrame || e.castFrame || e.finalEvidence?.raw || "")) {
+      return {
+        fault: "MixinExtras 在预处理 Mixin 注解时发生类型转换失败",
+        evidence: e.finalEvidence?.raw,
+        steps: [
+          "先更新 MixinExtras 到与当前 Mixin、加载器及 Minecraft 配套的构建；直接失败帧是它的 FactoryRedirectWrapperMixinTransformer",
+          "同时核对加载器是否混装了不同版本的 Mixin/MixinExtras，避免桌面包与 Android 包混用",
+          "若更新后仍复现，反馈完整的 ClassCastException 与 mixinextras.neoforge 帧；NeoForge 外层加载帧不能单独证明它是根因",
+        ],
+        notes: ["失败发生在 MixinExtras 处理 ASM AnnotationNode 的转换阶段，不是缺少业务模组前置"],
+      };
+    }
     const shortType = (s) => String(s || "").split(".").pop();
     const from = shortType(e.fromClass);
     const to = shortType(e.toClass);
@@ -11541,7 +11725,7 @@ function buildSolutionRaw(fault, entities) {
         e.angleVulkan ? "；日志里同时出现 ANGLE Vulkan error，说明渲染后端/驱动没能建出同步对象" : "；通常是渲染器/驱动不支持或显存状态异常",
       ]).join(""),
       steps: [
-        e.logHasMobileGlues
+        getFact(e, "logHasMobileGlues", false)
           ? "在启动器里换渲染器（MobileGlues 与 Zink/系统 GL 互换），换完重启"
           : "在启动器里换渲染器（Zink 与系统 GL 互换），换完重启",
         "把渲染距离/画质调低，关闭光影再进世界",
@@ -11654,7 +11838,7 @@ function buildSolutionRaw(fault, entities) {
     }
     const r = String(e.renderer || "").toLowerCase();
     const first = /krypton/.test(r)
-      ? (e.logHasMobileGlues
+      ? (getFact(e, "logHasMobileGlues", false)
         ? "把渲染器从 Krypton 换成 MobileGlues（MG），重启后再试"
         : "把渲染器从 Krypton 换成另一个渲染器，重启后再试")
       : "换一个渲染器后重试";
@@ -11690,7 +11874,7 @@ function buildSolutionRaw(fault, entities) {
       fault: "原生崩溃 / 段错误",
       evidence: "退出码 139 或 SIGSEGV/SIGABRT",
       steps: [
-        e.logHasMobileGlues
+        getFact(e, "logHasMobileGlues", false)
           ? `换渲染器：Krypton → MobileGlues → Zink → LTW`
           : `换渲染器：Zink → LTW → 其它渲染器`,
         "关闭光影，降低渲染距离到 8 区块以下",
@@ -11747,13 +11931,13 @@ function buildSolutionRaw(fault, entities) {
     ],
     "mod-dependency-missing": [
       "搜日志里的 requires / which is missing，按点名的前置和版本去装",
-      e.logHasModsToml ? "前置已装就核对版本区间，别只改 mods.toml" : "前置已装就核对版本区间，别只改配置文件",
+      getFact(e, "logHasModsToml", false) ? "前置已装就核对版本区间，别只改 mods.toml" : "前置已装就核对版本区间，别只改配置文件",
       "不需要依赖它的模组就移除，别留着半套依赖",
     ],
     "hs-err-access-violation": [
       "看 Problematic frame 里的 dll/so 属于哪个模组，先更新或移除它",
       "检查 Java 版本与架构（32/64 位、arm64/x86_64）是否和实例一致",
-      e.logHasLatestLog
+      getFact(e, "logHasLatestLog", false)
         ? "如果游戏仍然崩溃，请附上 hs_err 日志和完整的 latest.log 反馈"
         : "如果游戏仍然崩溃，请附上 hs_err 日志和完整的启动日志反馈",
     ],
@@ -11775,7 +11959,7 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
-  if (id === "process-exit" && !e.logHasCrashReports && !e.logHasLatestLog) {
+  if (id === "process-exit" && !getFact(e, "logHasCrashReports", false) && !getFact(e, "logHasLatestLog", false)) {
     return {
       fault: e.loaderGuiError ? `加载器报告模组不兼容（${e.loaderGuiError}）` : "游戏进程异常退出，日志未记录最终 Java 异常",
       evidence: e.loaderGuiError
@@ -11801,11 +11985,11 @@ function buildSolutionRaw(fault, entities) {
         "打开完整崩溃报告，搜 Failure message、Missing or unsupported、Caused by 三段",
         "按日志点名的模组先更新或移除；缺前置就补前置，别先删一大批",
         "确认所有模组对应同一个 Minecraft 版本，Forge 与 Fabric 模组不能混装",
-        e.logHasCrashReports
-          ? (e.logHasLatestLog
+        getFact(e, "logHasCrashReports", false)
+          ? (getFact(e, "logHasLatestLog", false)
             ? "仍看不出就附完整 latest.log / crash-report，不要只发最后几行"
             : "仍看不出就附完整启动日志 / crash-report，不要只发最后几行")
-          : (e.logHasLatestLog
+          : (getFact(e, "logHasLatestLog", false)
             ? "仍看不出就附完整 latest.log，不要只发最后几行"
             : "仍看不出就附完整启动日志，不要只发最后几行"),
       ],
@@ -11834,7 +12018,7 @@ function buildSolutionRaw(fault, entities) {
     steps: [
       "查看崩溃报告中的异常栈，沿 Caused by 查找底层异常及涉及模组",
       "结合异常发生前的日志，对照对应错误页排查",
-      e.logHasLatestLog
+      getFact(e, "logHasLatestLog", false)
         ? "若日志不完整，请重新导出 latest.log 和同一时间的崩溃报告"
         : "若日志不完整，请重新导出完整启动日志和同一时间的崩溃报告",
     ],

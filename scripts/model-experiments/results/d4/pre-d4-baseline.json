@@ -1,0 +1,53 @@
+{
+  "schema": "d4-pre-baseline-v1",
+  "recordedAt": "2027-01-02",
+  "git": {
+    "branch": "main",
+    "head": "d85e0265",
+    "worktreeNote": "开始前已有未提交修改（scripts/model-experiments/results/log-extraction-audit/plan.json、entityLabels.js、evidenceChain.js、logAuditRegression.test.js、matcher.js、searchPipeline.js、solution/extractor.js、solution/templates.js、batch-9.json），D4 全程未覆盖/未回退这些改动，在其上增量修改。"
+  },
+  "testsBeforeD4": {
+    "command": "yarn vitest run src/components/errorSearch/evidenceChain.test.js src/components/errorSearch/arbitration.test.js src/components/errorSearch/localModel.test.js src/components/errorSearch/matcher.test.js src/components/errorSearch/searchPipeline.test.js src/components/errorSearch/logAuditRegression.test.js",
+    "files": 6,
+    "testsPassed": 274,
+    "testsFailed": 0
+  },
+  "frozenModelBaselineReusedFromD1D3": {
+    "source": "scripts/model-experiments/results/baseline-frozen/eval.json",
+    "classifiedSamples": 265,
+    "modelOnly": {
+      "n": 248,
+      "top1": 0.28225806451612906,
+      "top3": 0.5120967741935484,
+      "macroF1": 0.22587752346158857,
+      "weightedF1": 0.2447707904369983
+    },
+    "pipeline": {
+      "n": 248,
+      "top1": 0.3588709677419355,
+      "macroF1": 0.320695388628187,
+      "weightedF1": 0.34561478818750685
+    },
+    "unknownDetection": {
+      "unknownSamples": 14,
+      "pipelineAbstained": 12,
+      "modelTop1Any": 12,
+      "pipelineAssertedPage": 2
+    },
+    "faithfulness": {
+      "n": 265,
+      "rootTraceable": 246,
+      "samplesWithUnsupportedEvidence": 0,
+      "samplesWithUnsupportedModClaims": 0
+    },
+    "note": "复用 D1-D3 已有评估结果，不重新跑模型基准/训练"
+  },
+  "existingD4Gaps": {
+    "sessionIsolation": "证据节点无 session 归属；matcher.latestLogSession 仅基于文件头和少量时间启发式；根因选择直接比较整份日志节点。",
+    "blocks": "证据以行级节点为主，Mixin/缺失依赖/异常栈/hs_err 多行结构没有块级证据单元。",
+    "relations": "只有 caused_by/reports/result_of 字符串边，缺 suppressed_by/correlated_with/consequent_of/triggers 的类型化与来源依据。",
+    "holdout": "只有 D1-D3 冻结测试集（已用于评估），缺少独立持续留出的 holdout 与按 group 整组预留机制。",
+    "modelRole": "每节点 Top-5 max + hits 聚合，重复行按次数加分，模型分数未标记未校准；规则接近候选无辅助排序，模型-only 无 provisional 标记。",
+    "factInterface": "templates 直接读取 e.sessionLock / e.logHasSessionLock 等扁平字段，无稳定 version=1 事实接口。"
+  }
+}

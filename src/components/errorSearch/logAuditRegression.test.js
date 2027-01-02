@@ -1075,4 +1075,380 @@ describe('日志审计第 7 批回归', () => {
     expect(incompatible.rootCause.lineNo).toBe(3);
     expect(incompatible.rootCause.raw).toContain("incompatible with 'iris'");
   });
+
+  it('第 9 批：hs_err arena 原生 OOM 不被后续 Java 缓冲区 OOM 覆盖', () => {
+    const log = [
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# Out of Memory Error (arena.cpp:211), pid=1, tid=2',
+      '# Native memory allocation (mmap) failed to map 4096 bytes',
+      'java.lang.OutOfMemoryError: Failed to resize buffer',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_oom');
+    expect(c.rootCause.raw).toContain('Native memory allocation');
+  });
+
+  it('第 9 批：SIGILL 与带行号的 GeckoLib hs_err 帧使用正确页面和归属', () => {
+    const log = [
+      '# A fatal error has been detected by the Java Runtime Environment:',
+      '# SIGILL (0x4) at pc=0x1234, pid=1, tid=2',
+      '# Problematic frame:',
+      '# J 71625 c2 software.bernie.geckolib.cache.object.GeoBone.render()V geckolib@4.8.4 (453 bytes)',
+      '# C  [libjvm.so+0x1]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_crash');
+    expect(c.entities.suspectPage).toBe('hs-err-sigill');
+    expect(c.rootCause.lineNo).toBe(4);
+    expect(c.entities.modId).toBe('geckolib');
+    expect(c.solution.fault).not.toContain('先查 software');
+  });
+
+  it('第 9 批：JaVET 本地库命名空间失败归 native_lib', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.ExceptionInInitializerError',
+      'Failed to initilize JaVET',
+      'libjavet.so is not accessible for the namespace',
+      'Caused by: java.lang.NoClassDefFoundError: com.caoccao.javet.interop.Loader',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('native_lib');
+    expect(c.entities.libName).toBe('libjavet.so');
+    expect(c.rootCause.lineNo).toBe(4);
+  });
+
+  it('第 9 批：注册表包装失败优先展示资源命名空间而非加载器包名', () => {
+    const log = [
+      '> Errors in registry minecraft:worldgen/biome:',
+      'Failed to parse sekai:worldgen/biome/wonderland.json from pack fabric',
+      '---- Minecraft Crash Report ----',
+      'java.lang.IllegalStateException: Failed to load registries due to above errors',
+      '\tat org.lwjgl.glfw.GLFWMouseButtonCallbackI.callback(GLFWMouseButtonCallbackI.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('registry_parse_fail');
+    expect(c.entities.modId).toBe('sekai');
+    expect(c.rootCause.lineNo).toBe(2);
+    expect(c.entities.finalAttributedFrame).toBeUndefined();
+    expect(c.solution.fault).toContain('sekai');
+    expect(c.solution.fault).not.toContain('minecraft');
+    expect(c.solution.fault).not.toContain('fabric');
+  });
+
+  it('第 9 批：OpenGL map buffer 故障不归给启动器 mio 包装类', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.IllegalStateException: Can\'t map buffer, opengl error 0',
+      '\tat com.mojang.blaze3d.opengl.GlDevice.mapBuffer(GlDevice.java:1)',
+      '\tat mio.Wrapper.main(Wrapper.java:12)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('render_opengl_error');
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.entities.finalAttributedFrame).toBeUndefined();
+    expect(c.solution.notes.join('')).toContain('没有证据把责任归给业务模组');
+  });
+
+  it('第 9 批：多个必需依赖按最终请求方归属，可选依赖不覆盖它', () => {
+    const log = [
+      'Missing or unsupported mandatory dependencies:',
+      "\tMod ID: 'vix', Requested by: 'invincible_dmc', Expected range: '[1.3.2,)', Actual version: '1.1.0'",
+      'Unsupported installed optional dependencies:',
+      "\tMod ID: 'wom', Requested by: 'dmcbp', Expected range: '[2.0.171,)', Actual version: '2.0.15'",
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.depIssues).toHaveLength(1);
+    expect(e.depIssues[0].modId).toBe('invincible_dmc');
+    expect(e.secondaryDepIssues).toHaveLength(1);
+    expect(e.secondaryDepIssues[0].id).toBe('wom');
+  });
+
+  it('第 9 批：重复必需依赖行去重且 root 请求方不是首条请求方', () => {
+    const log = [
+      'Missing or unsupported mandatory dependencies:',
+      "\tMod ID: 'resourcefulconfig', Requested by: 'sodiumdynamiclights', Expected range: '[1.0,)', Actual version: '[MISSING]'",
+      "\tMod ID: 'resourcefulconfig', Requested by: 'creeperoverhaul', Expected range: '[1.0.20,)', Actual version: '[MISSING]'",
+      "\tMod ID: 'resourcefulconfig', Requested by: 'creeperoverhaul', Expected range: '[1.0.20,)', Actual version: '[MISSING]'",
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.depIssues).toHaveLength(2);
+    const root = { lineNo: 3, raw: log.split('\n')[2], kind: 'error', severity: 'error' };
+    const reconciled = applyFinalEvidence({ ...e, type: 'version_mismatch' }, { nodes: [root], rootCause: root, scene: {} }, log, { outcome: 'failed', launchState: 'failed' });
+    expect(reconciled.modId).toBe('creeperoverhaul');
+    expect(alignRootCause({ nodes: [root], rootCause: root, scene: {} }, reconciled, log).lineNo).toBe(4);
+  });
+
+  it('第 9 批：Java 环境要求去重并显示当前与要求版本', () => {
+    const log = [
+      "模组 'C2ME' (c2me) 1.0 需要 'OpenJDK 64-Bit Server VM' (java) 的 25 及以上版本，但已经安装了的版本 21 不对！",
+      "模组 'C2ME' (c2me) 1.0 需要 'OpenJDK 64-Bit Server VM' (java) 的 25 及以上版本，但已经安装了的版本 21 不对！",
+    ].join('\n');
+    const c = analyzeLog(model, log, [...entries, { id: '/error/mod-dependency-missing', title: '依赖缺失', url: '/forge', severity: 'blocking', fingerprints: ['需要'], aliases: [], keywords: [], exceptionClasses: [] }]);
+    expect(c.entities.type).toBe('env_version_mismatch');
+    expect(c.entities.javaReqs).toHaveLength(1);
+    expect(c.top.title).toContain('当前 21');
+    expect(c.top.title).toContain('25');
+  });
+
+  it('第 9 批：Realms 401 覆盖早期 Vulkan 探测但未确认正常启动', () => {
+    const log = [
+      '[Vulkan] Device missing capabilities',
+      'com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error HTTP 401 Unauthorized',
+      'Failed to parse into SignedJWT',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('auth_401');
+    expect(c.entities.authHas401).toBe(true);
+    expect(c.entities.signedJwt).toBe(true);
+    expect(c.solution.notes.join('')).toContain('未确认游戏已正常启动');
+    expect(c.solution.notes.join('')).not.toContain('启动状态正常');
+  });
+
+  it('第 9 批：Hyphen 转换初始化失败保留 RuntimeException 方案', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'java.lang.RuntimeException: Hyphen transformation failed',
+      'Caused by: dev.notalpha.hyphen.HyphenException: ',
+      'Cause: net.minecraft.client.render.model.json.Transformation.<init>(org.joml.Vector3f)',
+      '-- System Details --',
+      'Process exited with status: exit code: 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('runtimeexception');
+    expect(c.entities.hyphenFailure).toBe(true);
+    expect(c.entities.suspectPage).toBe('runtimeexception');
+  });
+
+  it('第 9 批：最终 Unknown item 配方错误保留配方命名空间', () => {
+    const log = [
+      'Parsing error loading recipe example:item/broken',
+      '---- Minecraft Crash Report ----',
+      "java.lang.IllegalArgumentException: Unknown item 'missing:item'",
+      '-- System Details --',
+      'Process exited with status: exit code: 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('recipe_parse');
+    expect(c.entities.recipeId).toBe('example:item/broken');
+    expect(c.entities.recipeMod).toBe('example');
+    expect(c.solution.fault).not.toContain('JSON 语法');
+  });
+
+  it('第 9 批：Ticking entity 的 CME 保持实体阶段分类', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: Ticking entity',
+      'java.util.ConcurrentModificationException',
+      '\tat net.ripples_of_the_past.EntityGoalTicker.tick(EntityGoalTicker.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('ticking_entity');
+    expect(c.solution.fault).toContain('不能确定责任模组');
+  });
+
+  it('第 9 批：Embeddium 首帧 NPE 不被 Iris 后续帧覆盖', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'java.lang.NullPointerException: player is null',
+      '\tat me.jellysquid.mods.sodium.client.gl.tessellation.TessellationBinding.forVertexBuffer(TessellationBinding.java:13) ~[embeddium-0.3.31+mc1.20.1.jar%23197!/:?] {re:classloading}',
+      '\tat net.irisshaders.iris.pipeline.IrisPipeline.render(IrisPipeline.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.modId).toBe('embeddium');
+    expect(c.entities.finalAttributedFrame).toContain('TessellationBinding');
+    expect(c.solution.fault).toContain('embeddium');
+  });
+
+  it('第 9 批：tacz 序列化 OOM 不归罪 Gson', () => {
+    const log = [
+      'java.lang.OutOfMemoryError: Java heap space',
+      '\tat com.tacz.client.deserializer.GunDeserializer.deserialize(GunDeserializer.java:1) ~[tacz-1.0.0.jar]',
+      '\tat com.google.gson.Gson.fromJson(Gson.java:1)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('oom');
+    expect(c.entities.modId).toBe('tacz');
+    expect(c.entities.oomContextMod).toBe('tacz');
+  });
+
+  it('第 9 批：重映射目录创建失败补充磁盘写入上下文', () => {
+    const log = [
+      '[main/ERROR]: Error remapping game jars',
+      'java.nio.file.FileSystemException: /game/.cache/remapped: No space left on device',
+      '\tat sun.nio.fs.UnixFileSystemProvider.createDirectory(UnixFileSystemProvider.java:1)',
+      'Process exited with status: exit code: 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('disk_full');
+    expect(c.entities.diskWriteContext).toBe('游戏启动期重映射（remapping）');
+  });
+
+  it('第 9 批：Lithium 实体 tick 帧归属不被实体 ID 覆盖', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: Ticking entity',
+      'java.lang.NullPointerException: Cannot invoke "net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper.lithium$getLastTickTime()" because "lastTickTimeProvider" is null',
+      '\tat net.minecraft.world.entity.Entity.handler$lithium$tick(Entity.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.modId).toBe('lithium');
+    expect(c.entities.finalAttributedMod).toBe('lithium');
+  });
+
+  it('第 9 批：Mixin WARN 不被后续模型文件缺失 WARN 覆盖', () => {
+    const log = [
+      '[Render thread/WARN]: Mixin apply for mod (unknown) failed mixins.epicfight.json:common.MixinCrossbowAttack from mod (unknown)',
+      'org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Critical injection failure',
+      '[Render thread/WARN]: java.io.FileNotFoundException: relics:models/item/horse_flute_broken.json',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mixin');
+    expect(c.rootCause.lineNo).toBe(2);
+    expect(c.rootCause.raw).toContain('InvalidInjectionException');
+  });
+
+  it('第 9 批：LWJGL 本地 SDL 缺类不归给启动器包装类', () => {
+    const log = [
+      'Loading library LWJGL system',
+      'Failed to get system info for SDL Platform',
+      '---- Minecraft Crash Report ----',
+      'Caused by: java.lang.ClassNotFoundException: org.lwjgl.sdl.SDL',
+      '\tat com.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:1)',
+      '\tat mio.Wrapper.main(Wrapper.java:12)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, [...entries, { id: '/error/missing-class', title: '缺类', url: '/forge', severity: 'blocking', fingerprints: ['ClassNotFoundException'], aliases: [], keywords: [], exceptionClasses: [] }]);
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.top.title).toBe('LWJGL SDL 本地运行时缺类');
+  });
+
+  it('第 9 批：重复 latest.log 不覆盖最终连接异常', () => {
+    const log = [
+      '[Render thread/ERROR]: java.net.ConnectException: Connection refused',
+      'Process exited with status: exit code: 1',
+      '[Render thread/ERROR]: java.net.ConnectException: Connection refused',
+      'Process exited with status: exit code: 1',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('net_timeout');
+    expect(c.rootCause.lineNo).toBe(3);
+  });
+
+  it('第 9 批：启动内存要求使用具体标题且配置缺失不误称写入失败', () => {
+    const memory = analyzeLog(model, [
+      "[Lightspeed/FATAL]: Can't launch the game as a requirement isn't met.",
+      '[Lightspeed/INFO]: messageContent: NeedsMoreMemory',
+      '[Lightspeed/INFO]: messageBody: Whoops! This pack requires at least 4GB but you appear to be allocating 3.5GB of RAM.',
+      '[Lightspeed/FATAL]: The unmet requirement is: "NeedsMoreMemory".',
+    ].join('\n'), entries);
+    expect(memory.entities.type).toBe('launch_requirement');
+    expect(memory.top.title).toContain('要求至少 4GB');
+    const config = analyzeLog(model, [
+      '[Render thread/INFO]: Sound engine started',
+      '[Render thread/ERROR]: D:\\game\\config\\example.json (系统找不到指定的文件。)',
+    ].join('\n'), [...entries, { id: '/error/mod-file-missing', title: '文件缺失', url: '/forge', severity: 'blocking', fingerprints: ['系统找不到指定的文件'], aliases: [], keywords: [], exceptionClasses: [] }]);
+    expect(config.entities.type).toBe('config_io');
+    expect(config.solution.fault).toBe('模组配置文件缺失，读取失败');
+    expect(config.solution.notes.join('')).toContain('不能断言写入失败或磁盘已满');
+  });
+
+  it('第 9 批：Embeddium 滑杆非法范围不被 FancyMenu 的 Suspected Mod 覆盖', () => {
+    const e = extractEntities([
+      '---- Minecraft Crash Report ----',
+      'java.lang.IllegalArgumentException: maximum value must be greater than the minimum value',
+      '\tat me.jellysquid.mods.sodium.client.gui.options.SliderControl.<init>(SliderControl.java:1)',
+      '\tat net.caffeinemc.mods.sodium.client.gui.FullscreenResolutionHelper.<init>(FullscreenResolutionHelper.java:1)',
+      'Suspected Mods: FancyMenu (fancymenu)',
+      '-- System Details --',
+    ].join('\n'));
+    e.type = 'suspected_mod'; e.modId = 'fancymenu';
+    e.finalAttributedFrame = 'me.jellysquid.mods.sodium.client.gui.SliderControl.<init>';
+    e.finalEvidence = { raw: 'java.lang.IllegalArgumentException: maximum value must be greater than the minimum value' };
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('Embeddium');
+    expect(s.steps.join('')).toContain('不能仅凭 Suspected Mod');
+  });
+
+  it('第 9 批：最终方块颜色 Mixin 空值使用 Suspected Mod 而不是早期独立 Mixin', () => {
+    const e = extractEntities('java.lang.IllegalArgumentException: No delegate exists for value null');
+    Object.assign(e, { type: 'illegalargumentexception', modId: 'willow', finalAttributedFrame: 'example.WillowFoliageColorsMixin.getColor', finalEvidence: { raw: 'java.lang.IllegalArgumentException: No delegate exists for value null', severity: 'fatal' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('willow');
+    expect(s.notes.join('')).toContain('早期 xiaoxiang_staff 是独立问题');
+  });
+
+  it('第 9 批：音频 playing NPE 不把早期 OpenAL 失败当根因', () => {
+    const e = extractEntities('java.lang.NullPointerException: player is null');
+    Object.assign(e, { type: 'runtime_npe', finalAttributedFrame: 'net.minecraft.client.audio.sounds.bpx$a.playing(SourceFile:460)', finalEvidence: { raw: 'java.lang.NullPointerException: player is null' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('具体责任模组未确认');
+    expect(s.notes.join('')).toContain('Sound engine started');
+  });
+
+  it('第 9 批：JLI 与 liblwjgl 使用 Java/LWJGL 运行时方案', () => {
+    const jli = extractEntities('java.lang.UnsatisfiedLinkError: no jli in java.library.path');
+    Object.assign(jli, { type: 'native_lib', libName: 'libjli.so', finalEvidence: { raw: 'UnsatisfiedLinkError: libjli.so' } });
+    expect(buildSolution({}, jli).fault).toContain('JLI');
+    const lwjgl = { ...jli, libName: 'liblwjgl.so', libMod: undefined };
+    const s = buildSolution({}, lwjgl);
+    expect(s.fault).toContain('LWJGL');
+    expect(s.steps.join('')).toContain('不要从其它架构包复制');
+  });
+
+  it('第 9 批：缓冲区 OOM 与 DFU 通用帧有独立方案', () => {
+    const e = extractEntities('java.lang.OutOfMemoryError: Failed to resize buffer');
+    Object.assign(e, { type: 'oom', bufferOom: true, finalEvidence: { raw: 'java.lang.OutOfMemoryError: Failed to resize buffer' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('渲染缓冲区扩容失败');
+    expect(s.notes.join('')).toContain('不能单独证明');
+  });
+
+  it('第 9 批：正常暂停保存不再判日志截断', () => {
+    const e = extractEntities([
+      '[Render thread/INFO]: Saving and pausing game',
+      '[Render thread/INFO]: Saving chunks for level: ServerLevel[dimension]',
+    ].join('\n'));
+    expect(e.type).toBeUndefined();
+    expect(e.cleanPause).toBe(true);
+  });
+
+  it('第 9 批：认证令牌与同日志 401 分开保留，网络方案引用最终原文', () => {
+    const auth = { type: 'auth_warning', authHas401: true };
+    const s = buildSolution({}, auth);
+    expect(s.evidence).toContain('HTTP 401');
+    expect(s.notes.join('')).toContain('分别保留');
+    const net = { type: 'net_timeout', netError: 'ConnectException', finalEvidence: { raw: 'java.net.ConnectException: Connection refused: realms' } };
+    expect(buildSolution({}, net).evidence).toBe('java.net.ConnectException: Connection refused: realms');
+  });
+
+  it('第 9 批：MixinExtras ClassCast 方案不归责 NeoForge 外层加载帧', () => {
+    const e = extractEntities('java.lang.ClassCastException: cannot cast AnnotationNode to TypeNode');
+    Object.assign(e, { type: 'class_cast', castFrame: 'com.llamalad7.mixinextras.neoforge.FactoryRedirectWrapperMixinTransformer.transform', finalEvidence: { raw: 'java.lang.ClassCastException: cannot cast AnnotationNode to TypeNode' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('MixinExtras');
+    expect(s.steps.join('')).toContain('mixinextras.neoforge');
+    expect(s.steps.join('')).toContain('不能单独证明它是根因');
+  });
+
+  it('第 9 批：语言提供方版本要求进入多依赖处理步骤', () => {
+    const e = extractEntities("Mod ID: 'kotlinforgefml', Requested by: 'example', Expected range: '[4.0,)', Actual version: '[MISSING]'");
+    e.languageNeed = { provider: 'KotlinForForge', minimum: '4.0', actual: '3.12', requester: 'example' };
+    e.type = 'version_mismatch';
+    e.depIssues = [
+      { id: 'kotlinforgefml', modId: 'example', range: '[4.0,)', actual: '3.12', missing: false },
+      { id: 'fml', modId: 'other', range: '[47,)', actual: '46', missing: false },
+    ];
+    const s = buildSolution({}, e);
+    expect(s.steps.join('')).toContain('语言提供方 KotlinForForge');
+    expect(s.steps.join('')).toContain('当前 3.12');
+  });
 });

@@ -1,0 +1,860 @@
+{
+  "generatedAt": "2027-01-02",
+  "entries": {
+    "synthetic:same-second-distinct-restarts": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:same-second-same-error-both-exit": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:missing-exit-with-progress": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:missing-exit-no-progress": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:multiple-hs-err-different-pid": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {},
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV） / liba.so",
+        "evidence": "hs_err 头是 SIGSEGV，信号 SIGSEGV；崩溃帧是 liba.so+0x10（liba.so+0x10），运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "synthetic:multiple-hs-err-same-pid-duplicate": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {},
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV） / liba.so",
+        "evidence": "hs_err 头是 SIGSEGV，信号 SIGSEGV；崩溃帧是 liba.so+0x10（liba.so+0x10），运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "synthetic:logs-rotation-no-restart": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 2
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:incomplete-startup-launch-only": {
+      "type": "log_truncated",
+      "faultId": "log-truncated",
+      "facts": {},
+      "solution": {
+        "fault": "日志不完整（启动阶段就结束）",
+        "evidence": "日志在 Minecraft demo 的启动阶段就结束，最后停在「Launching target 'forgeclient'」，之后没有最终异常栈，也没有进入主菜单或世界的记录",
+        "steps": [
+          "重新启动一次，等它彻底退出后再复制完整启动日志，别复制一半",
+          "有崩溃报告的话打开最新一份，那里才有真正原因",
+          "启动器如果直接崩溃退出，先在启动器设置里打开“保留日志 / 输出到文件”",
+          "再不行就换 Java / 启动器版本复现一次，确认是不是启动器自身问题"
+        ],
+        "notes": [
+          "日志里没有异常不代表没问题，只是这份日志截断了"
+        ]
+      }
+    },
+    "synthetic:incomplete-startup-preamble-no-launch": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {},
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:hs-err-after-exit-same-pid-duplicate": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV）",
+        "evidence": "hs_err 头是 SIGSEGV；崩溃帧是 本地库，运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "synthetic:hs-err-after-exit-different-pid": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV）",
+        "evidence": "hs_err 头是 SIGSEGV；崩溃帧是 本地库，运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "synthetic:multi-process-normal-then-crash": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 4
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:ambiguous-hs-err-latest-unlinked": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 6
+        }
+      },
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV） / libambiguous.so",
+        "evidence": "hs_err 头是 SIGSEGV，信号 SIGSEGV；崩溃帧是 libambiguous.so+0x10（libambiguous.so+0x10），运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "synthetic:ambiguous-crash-report-latest-unlinked": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 4
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 5
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:duplicate-export-same-time-same-content": {
+      "type": "",
+      "faultId": "unknown",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 2
+        }
+      },
+      "solution": {
+        "fault": "日志证据不足，暂不能确认故障原因",
+        "evidence": "日志未记录足以确认根因的最终异常、崩溃报告或失败退出码",
+        "steps": [
+          "重新导出完整启动日志，保留退出前的错误、加载器提示和退出状态",
+          "核对是否手动停止游戏、日志被截断或启动器仍在运行",
+          "若再次复现，附上同一时间的 latest.log 与 crash-reports，不要只保留最后几行"
+        ],
+        "notes": [
+          "当前状态与根因均未确认；未据规则候选推断具体文件、模组、退出码或信号"
+        ]
+      }
+    },
+    "synthetic:launcher-cleanup-tail-after-exit": {
+      "type": "process_exit",
+      "faultId": "process-exit",
+      "facts": {
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "游戏进程异常退出（日志未记录最终 Java 异常）",
+        "evidence": "进程以退出码 0 结束，日志末尾停在 \"Loading Minecraft 1.20.1 with Fabric Loader 0.19.5\"，日志没有记录足以确认根因的异常栈",
+        "steps": [
+          "先检查同一时间生成的崩溃报告和 hs_err 文件；如果有，按报告中的异常栈定位根因",
+          "退出码 0 本身不能指出故障组件；核对启动器完整日志中退出前的最后阶段及 JVM 崩溃记录",
+          "确认启动器使用的 Java 路径、系统架构和运行时文件完整且来自同一套安装",
+          "若再次发生，保留完整启动日志、退出码和对应的崩溃报告，再按最早的致命错误排查"
+        ],
+        "notes": [
+          "退出码和日志最后一行都不能单独确认根因"
+        ]
+      }
+    },
+    "synthetic:hs-err-latest-time-proven-same-run": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 7
+        }
+      },
+      "solution": {
+        "fault": "原生崩溃（SIGSEGV） / libdemo.so",
+        "evidence": "hs_err 头是 SIGSEGV，信号 SIGSEGV；崩溃帧是 libdemo.so+0x10（libdemo.so+0x10），运行环境 Java，属于 JVM 外的原生代码崩溃",
+        "steps": [
+          "先核对崩溃库所属的启动器或渲染组件，更新或回退对应组件做对照；日志未证明某个模组直接触发该原生帧，不要先批量移除模组",
+          "启动器里的 JVM 参数恢复默认，再更新 Java 和启动器",
+          "更新 Java 和启动器后复测；只有崩溃帧或动态库清单点名具体组件时，才更新或临时移出该组件"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "crafted:all-flags": {
+      "type": "session_lock",
+      "faultId": "illegalstateexception",
+      "facts": {
+        "sessionLock": {
+          "value": "session.lock",
+          "sourceLine": 1
+        },
+        "logHasSessionLock": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "sessionLockInvalid": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "sessionLockCls": {
+          "value": "net.minecraft.server.MinecraftServer",
+          "sourceLine": 3
+        },
+        "sessionLockCall": {
+          "value": "MinecraftServer.checkLock → BackupPromptScreen.createBackup",
+          "sourceLine": 3
+        },
+        "sessionLockBackup": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "sessionLockServer": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "logHasAlwaysPreTouch": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasTieredStop": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasReplayPid": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasCrashReports": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasMobileGlues": {
+          "value": true,
+          "sourceLine": 5
+        },
+        "logHasModsToml": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasFabricModJson": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasModMetaFile": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasLibcSo": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasInvalidMixin": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasKnot": {
+          "value": true,
+          "sourceLine": 6
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 7
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 7
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 7
+        },
+        "logHasUnsatisfiedLinkError": {
+          "value": true,
+          "sourceLine": 7
+        },
+        "logHasFabricLanguageKotlin": {
+          "value": true,
+          "sourceLine": 7
+        }
+      },
+      "solution": {
+        "fault": "存档会话已关闭（Lock is no longer valid）",
+        "evidence": "IllegalStateException: Lock is no longer valid；栈里 MinecraftServer.checkLock → BackupPromptScreen.createBackup，说明这个存档会话已经被关闭，界面还在拿它做备份",
+        "steps": [
+          "完全退出游戏（清掉后台进程）后重新启动，再进这个存档",
+          "确认没有同时开两个游戏实例 / 两台设备共用同一个存档目录",
+          "反复出现就先备份存档，再删除存档目录里的锁文件"
+        ],
+        "notes": [
+          "这是存档会话锁失效，不是模组冲突，移除模组通常无效",
+          "不要把存档放在会自动同步的网盘目录里，锁文件容易被抢"
+        ]
+      }
+    },
+    "crafted:session-lock-server": {
+      "type": "session_lock",
+      "faultId": "illegalstateexception",
+      "facts": {
+        "sessionLockInvalid": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "sessionLockCls": {
+          "value": "net.minecraft.server.MinecraftServer",
+          "sourceLine": 2
+        },
+        "sessionLockCall": {
+          "value": "MinecraftServer.checkLock → LevelStorage$Session.createPlayerStorage",
+          "sourceLine": 2
+        },
+        "sessionLockServer": {
+          "value": true,
+          "sourceLine": 1
+        }
+      },
+      "solution": {
+        "fault": "存档会话已关闭（Lock is no longer valid）",
+        "evidence": "IllegalStateException: Lock is no longer valid；栈里 MinecraftServer.checkLock → LevelStorage$Session.createPlayerStorage，说明这个存档会话已经被关闭，游戏又拿它开集成服务器",
+        "steps": [
+          "完全退出游戏（清掉后台进程）后重新启动，再进这个存档",
+          "确认没有同时开两个游戏实例 / 两台设备共用同一个存档目录",
+          "反复出现就先备份存档，再删除存档目录里的锁文件"
+        ],
+        "notes": [
+          "这是存档会话锁失效，不是模组冲突，移除模组通常无效",
+          "不要把存档放在会自动同步的网盘目录里，锁文件容易被抢"
+        ]
+      }
+    },
+    "crafted:mod-flags": {
+      "type": "log_truncated",
+      "faultId": "log-truncated",
+      "facts": {
+        "logHasModsToml": {
+          "value": true,
+          "sourceLine": 2
+        },
+        "logHasFabricModJson": {
+          "value": true,
+          "sourceLine": 2
+        },
+        "logHasModMetaFile": {
+          "value": true,
+          "sourceLine": 2
+        },
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 2
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "logHasPortingLib": {
+          "value": true,
+          "sourceLine": 2
+        }
+      },
+      "solution": {
+        "fault": "日志不完整（启动阶段就结束）",
+        "evidence": "日志在启动阶段就结束，最后停在「Found mod file \"mods.toml\" and fabric.mod.json; fabric-api missing; ModLauncher crash; Porting Lib present」，之后没有最终异常栈，也没有进入主菜单或世界的记录",
+        "steps": [
+          "重新启动一次，等它彻底退出后再复制完整启动日志，别复制一半",
+          "有崩溃报告的话打开最新一份，那里才有真正原因",
+          "启动器如果直接崩溃退出，先在启动器设置里打开“保留日志 / 输出到文件”",
+          "再不行就换 Java / 启动器版本复现一次，确认是不是启动器自身问题"
+        ],
+        "notes": [
+          "日志里没有异常不代表没问题，只是这份日志截断了"
+        ]
+      }
+    },
+    "real:01nVRB": {
+      "type": "missing_dep",
+      "faultId": "mod-dependency-missing",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 51
+        },
+        "logHasKnot": {
+          "value": true,
+          "sourceLine": 17
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "logHasFabricLanguageKotlin": {
+          "value": true,
+          "sourceLine": 4
+        }
+      },
+      "solution": {
+        "fault": "缺少前置模组",
+        "evidence": "模组 Item Model Spawner 需要 fabric-language-kotlin version 1.14.2+kotlin.2.4.21 or later，但当前没有安装",
+        "steps": [
+          "按日志 Fix 建议安装 fabric-language-kotlin 1.14.2+kotlin.2.4.21（fabric-language-kotlin 放在 mods 里，版本需匹配当前 Minecraft 和加载器）",
+          "不需要这些模组的话，可以一起移除：Item Model Spawner"
+        ],
+        "notes": [
+          "日志只证明前置缺失，没有给出版本不符或 Minecraft 版本约束；不要额外更换游戏本体"
+        ]
+      }
+    },
+    "real:0HQEKy": {
+      "type": "coremod_redirect",
+      "faultId": "illegalstateexception",
+      "facts": {
+        "logHasLatestLog": {
+          "value": true,
+          "sourceLine": 4799
+        },
+        "logHasModsToml": {
+          "value": true,
+          "sourceLine": 2942
+        },
+        "logHasModMetaFile": {
+          "value": true,
+          "sourceLine": 2942
+        },
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 2983
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 19
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 2715
+        }
+      },
+      "solution": {
+        "fault": "CoreMod 字段重定向与当前映射不匹配",
+        "evidence": "ASMAPI.redirectFieldToMethod：Field f_47437_ is not private and an instance field",
+        "steps": [
+          "核对实例 Minecraft、Forge 与 coremods 是否来自同一兼容组合，优先更新 Forge 和涉及字段重定向的 coremod",
+          "仍失败时保留重定向字段名、目标签名和完整调用栈反馈 coremod 维护者"
+        ],
+        "notes": [
+          "报错发生在 Forge CoreMod 转换 API，不是普通模组配置错误，也不能据此断言 Java 损坏",
+          "不要直接修改原版类或删除映射文件；先让整合包重新校验 libraries 与 coremods"
+        ]
+      }
+    },
+    "real:05NAEK": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 18
+        },
+        "logHasLibcSo": {
+          "value": true,
+          "sourceLine": 832
+        },
+        "logHasKnot": {
+          "value": true,
+          "sourceLine": 175
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 173
+        }
+      },
+      "solution": {
+        "fault": "图形驱动原生崩溃（SIGSEGV） / libvulkan_freedreno.so",
+        "evidence": "Problematic frame：libvulkan_freedreno.so+0x5f5a1c；崩溃信号 SIGSEGV；故障位于 Vulkan 图形驱动，不是某个模组的 Java 异常栈",
+        "steps": [
+          "先更新或回退设备 GPU 驱动、Vulkan 运行库及渲染插件，核对 Mesa/Zink 组合是否兼容",
+          "临时切换到其它图形后端或渲染器做对照，确认是否只在当前驱动组合复现",
+          "用备份实例保留同一场景测试，并保存 hs_err、Problematic frame 和退出前完整日志",
+          "早期认证或模组兼容警告不能替代这份原生崩溃帧，不要据此直接删除业务模组"
+        ],
+        "notes": [
+          "真实故障库是 Vulkan 驱动；日志没有给出某个模组直接触发该原生帧的证据"
+        ]
+      }
+    },
+    "real:0GJUJS": {
+      "type": "native_crash",
+      "faultId": "hs-err-access-violation",
+      "facts": {
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 345
+        },
+        "logHasLibcSo": {
+          "value": true,
+          "sourceLine": 1260
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 17
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 17
+        }
+      },
+      "solution": {
+        "fault": "渲染器 Krypton Wrapper 的 gl4es 原生库崩溃 / libng_gl4es.so",
+        "evidence": "hs_err 报告原生崩溃；崩溃帧是 libng_gl4es.so+0x317340，这是 gl4es 的 OpenGL 转译原生库；当前渲染器是 Krypton Wrapper",
+        "steps": [
+          "在 FCL 里把渲染器从 Krypton Wrapper 换成另一个渲染器（例如 Zink），重新启动后再试",
+          "更新 FCL 和渲染器插件到最新版，并清理渲染器缓存",
+          "还崩就暂时关闭光影/移出渲染类模组（日志里有 Forgified Fabric Renderer API (v1) 3.4.1+9125b6dc19、Forgified Fabric Rendering Data Attachment (v1) 0.3.48+73761d2e19、LambDynamicLights 4.8.11+1.21.1）做对照"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者",
+          "不要先删存档或普通模组：崩溃在 gl4es 渲染器原生库里"
+        ]
+      }
+    },
+    "real:00tIv8": {
+      "type": "runtime_npe",
+      "faultId": "null-pointer-exception",
+      "facts": {
+        "logHasModsToml": {
+          "value": true,
+          "sourceLine": 935
+        },
+        "logHasModMetaFile": {
+          "value": true,
+          "sourceLine": 935
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 13
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 264
+        }
+      },
+      "solution": {
+        "fault": "wizards_reborn 的 Rendering overlay触发空指针崩溃",
+        "evidence": "Description: Rendering overlay；NullPointerException: Cannot invoke \"mod.maxbogomol.wizards_reborn.api.alchemy.AlchemyPotion.getId()\" because \"potion\" is null；崩溃调用帧：mod.maxbogomol.wizards_reborn.api.alchemy.AlchemyPotionUtil.setPotion；对应版本 1.20.1-0.2.9",
+        "steps": [
+          "先暂时移出 wizards_reborn，确认同样的操作不再崩溃，再逐个加回其它模组",
+          "把 wizards_reborn 更新到与当前 Minecraft 和加载器匹配的构建；若崩溃由快捷键或界面操作触发，进游戏后先避免对应操作",
+          "更新无效时，用崩溃报告中的完整类名、方法和缺失对象名向作者反馈",
+          "早期独立警告不能替代最终 NPE；按最终调用帧和复现条件排查"
+        ],
+        "notes": [
+          "这是最终运行时异常，前面的警告或后台异常不能替代它作为崩溃根因"
+        ]
+      }
+    },
+    "real:0BMh24": {
+      "type": "nosuch_element",
+      "faultId": "nosuch_element",
+      "facts": {
+        "logHasAlwaysPreTouch": {
+          "value": true,
+          "sourceLine": 205
+        },
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 253
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 12
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 12
+        }
+      },
+      "solution": {
+        "fault": "Optional 取值为空（NoSuchElementException）",
+        "evidence": "java.util.NoSuchElementException: No value present as spec failed to parse No valid specs found in : mega超梦，渲染调用方 com.pixelmonmod.api.parsing.ParseAttempt.get",
+        "steps": [
+          "先更新或暂时移除调用渲染的模组 pixelmon，再进游戏查看是否还触发",
+          "若刚更新过 Minecraft 或物品/盔甲纹饰涉及模组，换回支持当前版本的构建",
+          "问题出在渲染时查表为空，不是实体损坏或内存不足"
+        ],
+        "notes": [
+          "这是 Optional 查不到数据时抛出的 NoSuchElementException，不是缺前置或内存问题",
+          "不要仅凭查表为空就卸载其它渲染模组；先用该模组支持当前游戏的构建做对照"
+        ]
+      }
+    },
+    "real:PcdR83": {
+      "type": "gpu_device_loss",
+      "faultId": "gpudevicelossexception",
+      "facts": {
+        "logHasKnot": {
+          "value": true,
+          "sourceLine": 19
+        },
+        "logHasFabricLoader": {
+          "value": true,
+          "sourceLine": 17
+        }
+      },
+      "solution": {
+        "fault": "gpudevicelossexception",
+        "evidence": "gpudevicelossexception",
+        "steps": [
+          "把图形后端切到 OpenGL 后重启",
+          "关闭光影、降低渲染距离",
+          "如果仍然崩溃，再在启动器支持的情况下尝试切换其它图形后端或渲染器"
+        ],
+        "notes": [
+          "按上述步骤修复后重新启动验证；若仍复现，保留完整日志和最终异常栈反馈对应维护者"
+        ]
+      }
+    },
+    "real:8eFiY6": {
+      "type": "missing_dep",
+      "faultId": "mod-dependency-missing",
+      "facts": {
+        "logHasModsToml": {
+          "value": true,
+          "sourceLine": 225
+        },
+        "logHasModMetaFile": {
+          "value": true,
+          "sourceLine": 225
+        },
+        "logHasFabricApi": {
+          "value": true,
+          "sourceLine": 268
+        },
+        "logHasForgeWord": {
+          "value": true,
+          "sourceLine": 1
+        },
+        "logHasNeoForge": {
+          "value": true,
+          "sourceLine": 244
+        }
+      },
+      "solution": {
+        "fault": "缺少阻止启动的前置模组（banira_codex）",
+        "evidence": "Missing or unsupported mandatory dependencies：aotake_sweep 需要 banira_codex 大于等于 2.0.0、小于 3.0.0，实际为 未安装",
+        "steps": [
+          "安装一次与当前 Minecraft、加载器匹配的 banira_codex，同时满足 aotake_sweep 的要求：大于等于 2.0.0、小于 3.0.0；同一前置只保留一个 jar",
+          "完成上述前置的安装或版本替换后重新启动，确认依赖检查通过"
+        ],
+        "notes": [
+          "必需依赖失败优先于同日志的可选依赖建议；同一依赖的多个请求已合并，不要依次安装互斥版本；[MISSING] 只说明未找到，不能断言已经装着"
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildSolution, cleanVersion, extractEntities, formatRange } from './solutions';
+import { getFact } from './factInterface';
 import { ENTITY_LABEL } from './entityLabels';
 import { condenseLog, detectLaunchState, detectOutcome, matchError, repairBrokenRedaction } from './matcher';
 
@@ -2130,8 +2131,8 @@ describe('solutionEngine 实体抽取', () => {
     ].join('\n');
     const e = extractEntities(log);
     expect(e.type).toBe('native_crash');
-    expect(e.logHasTieredStop).toBe(false);
-    expect(e.logHasAlwaysPreTouch).toBe(false);
+    expect(getFact(e, 'logHasTieredStop', false)).toBe(false);
+    expect(getFact(e, 'logHasAlwaysPreTouch', false)).toBe(false);
     const s = buildSolution({ id: 'hs-err-access-violation', title: 'hs' }, e);
     expect(s.steps.join('\n')).not.toContain('TieredStopAtLevel');
     expect(s.steps.join('\n')).not.toContain('replay_pid');
@@ -2576,7 +2577,7 @@ describe('solutionEngine 实体抽取', () => {
     ].join('\n');
     const e = extractEntities(log);
     expect(e.type).toBe('session_lock');
-    expect(e.sessionLockInvalid).toBe(true);
+    expect(getFact(e, 'sessionLockInvalid', false)).toBe(true);
     const s = buildSolution({ id: 'ioexception', title: 'lock' }, e);
     expect(s.fault).toContain('Lock is no longer valid');
     expect(s.evidence).toContain('LevelStorageAccess.checkLock');
@@ -2607,7 +2608,7 @@ describe('solutionEngine 实体抽取', () => {
     ].join('\n');
     const e = extractEntities(log);
     expect(e.type).toBe('session_lock');
-    expect(e.sessionLockInvalid).toBe(true);
+    expect(getFact(e, 'sessionLockInvalid', false)).toBe(true);
   });
 
   it('游戏加载途中结束的日志按 play 阶段截断', () => {
@@ -3253,7 +3254,7 @@ describe('浏览器兼容', () => {
     ].join('\n');
     const e = extractEntities(log);
     expect(e.type).toBe('session_lock');
-    expect(e.sessionLockBackup).toBe(true);
+    expect(getFact(e, 'sessionLockBackup', false)).toBe(true);
     const s = buildSolution({ id: 'ioexception', title: 'i' }, e);
     expect(s.evidence).toContain('LevelStorage$Session.createBackup');
     expect(s.evidence).not.toContain('LevelStorageAccess');

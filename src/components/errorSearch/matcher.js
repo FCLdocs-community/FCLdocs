@@ -214,6 +214,16 @@ function latestLogSession(text) {
   const crashAt = text.search(/---- Minecraft Crash Report ----/i);
   const crashTime = crashAt >= 0 ? text.slice(crashAt).match(/Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
   if (crashAt >= 0 && crashAt < last.index && crashTime && tailTimes.length && tailTimes.every((time) => time <= crashTime)) return text;
+  // 某些导出先记录异常退出，再附上同一次启动的 latest.log；尾部时间不晚于
+  // 退出记录时不是新会话，不能丢掉已经发生的终止异常。
+  const exitAt = text.search(/(?:Process exited with status:\s*exit (?:code|status):\s*[1-9]\d*|OpenJDK exited with code\s*:?\s*-?[1-9]\d*)/i);
+  const exitScope = exitAt >= 0 ? text.slice(Math.max(0, exitAt - 2000), exitAt) : '';
+  const exitTime = Array.from(exitScope.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).pop()?.[1] || '';
+  if (exitAt >= 0 && exitAt < last.index && exitTime && tailTimes.length && tailTimes.every((time) => time <= exitTime)) return text;
+  // 部分导出把 latest.log 重复附在退出记录后，时间戳有重叠且没有第二次启动标记。
+  // 它不是新会话，否则会丢掉已经实际发生的 main 线程终止异常。
+  if (exitAt >= 0 && exitAt < last.index
+      && !/Loading Minecraft .*with|Setting user:|Backend library:\s*LWJGL version/i.test(tail)) return text;
   return tail;
 }
 
@@ -546,6 +556,8 @@ export function detectOutcome(text) {
   // 也只能证明该服务器停止，不能断言客户端进程已经崩溃。
   if (hasUnresolvedBackgroundOom(raw)) return 'unknown';
   if (hasRecoveredResourceReloadOom(raw)) return 'unknown';
+  // 完整崩溃报告是最终现场；后附同次启动的 latest.log 或恢复启发式不能把它降级。
+  if (/---- Minecraft Crash Report ----/i.test(raw)) return 'crashed';
   if (hasRequestedLoaderRestart(raw)) return 'launched';
   if (hasRecoveredBackgroundMixinFailure(raw)) return 'unknown';
   if (/(?:NoClassDefFoundError|ClassNotFoundException):[\s\S]{0,3000}(?:FMLClientLaunchProvider|LaunchServiceHandlerDecorator|Minecraft\.main|Main\.main)/.test(raw)
@@ -603,6 +615,8 @@ export function detectLaunchState(text) {
   if (/A critical error occurred instantiating the gui factory for mod\s+[\w.-]+/i.test(raw)
       && !/logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(serverJoinlessRaw)) return 'failed';
   if (hasSavedWorldShutdown(raw)) return 'normal';
+  if (/Saving and pausing game[\s\S]{0,1000}Saving chunks for level/i.test(raw)
+      && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Reported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(raw)) return 'normal';
   if (/Stopping!\s*(?:\r?\n|$)[\s\S]{0,6000}?Shutdown failure![\s\S]{0,3000}?(?:TextureManager\.close|Minecraft\.close)/i.test(raw)
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected/i.test(raw)) return 'normal';
   if (/---- Minecraft Crash Report ----[\s\S]{0,4000}?Thread:\s*Render thread[\s\S]{0,4000}?OutOfMemoryError/i.test(raw)) return 'failed';
@@ -611,6 +625,7 @@ export function detectLaunchState(text) {
     const after = raw.slice(/Caught error loading resourcepacks, removing all selected resourcepacks/i.exec(raw).index);
     return /Loaded \d+ recipes[\s\S]*Loaded \d+ advancements/i.test(after) && /Sound engine started/i.test(after) ? 'normal' : 'unknown';
   }
+  if (/---- Minecraft Crash Report ----/i.test(raw)) return 'failed';
   if (hasRequestedLoaderRestart(raw)) return 'normal';
   if (hasRecoveredBackgroundMixinFailure(raw)) return 'unknown';
   if (/(?:NoClassDefFoundError|ClassNotFoundException):[\s\S]{0,3000}(?:FMLClientLaunchProvider|LaunchServiceHandlerDecorator|Minecraft\.main|Main\.main)/.test(raw)
@@ -1117,7 +1132,7 @@ export function condenseLog(rawText, maxChars = CONFIG.MAX_INPUT) {
     group.resources.add(match[1].trim());
     if (group.examples.length < 2 && !group.examples.includes(match[1].trim())) group.examples.push(match[1].trim());
   }
-  const registryParsePacks = [...registryGroups.values()].map((g) => ({ pack: g.pack, count: g.resources.size, examples: g.examples }));
+  const registryParsePacks = Array.from(registryGroups.values()).map((g) => ({ pack: g.pack, count: g.resources.size, examples: g.examples }));
   for (let i = 0; i < total; i += 1) {
     if (!selected.has(i)) continue;
     const line = lines[i];

@@ -150,7 +150,7 @@ export const ENTITY_LABEL = {
   kilt_hybrid: 'kilt-hybrid-loader',
   modernfix_dynamic: 'npe-render',
   config_early: 'illegal-state-config-not-loaded',
-  shaderc_native_api: 'vulkan-backend-init-warning',
+  shaderc_native_api: 'unsatisfied-link-error',
   loader_config_null: 'illegal-state-config-not-loaded',
   config_parse: 'configfiletypehandler-configloadingexception',
   session_lock: 'illegalstateexception',

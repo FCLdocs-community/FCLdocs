@@ -4,6 +4,7 @@
  */
 
 import { buildEvidenceChain, extractScene, selectRootCause, collectCandidateNodes } from "../evidenceChain.js";
+import { scopeTextToSession, segmentSessions, selectDiagnosticSession } from "../sessions.js";
 import { classifyLine } from "./hash.js";
 
 const SEV_RANK = { crash: 3, blocking: 3, degraded: 2, warning: 1, unknown: 0 };
@@ -42,6 +43,15 @@ const GENERIC = new Set([
   "mod-loading-failed",
 ]);
 
+/** 去掉时间戳/线程前缀后的行签名，用于抑制重复行刷分（不改变模型输入特征）。 */
+function nodeSignature(line) {
+  return String(line || '')
+    .replace(/^\s*(?:\[[^\]]*\]\s*)+:?\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function compactNode(n) {
   if (!n) return null;
   return {
@@ -54,6 +64,10 @@ function compactNode(n) {
     actor: n.actor,
     exception: n.exception,
     causeDepth: n.causeDepth,
+    sessionId: n.sessionId ?? null,
+    sessionStatus: n.sessionStatus || 'unknown',
+    sessionKey: n.sessionKey || '',
+    sourceFile: n.sourceFile || '',
     raw: String(n.raw || ''),
   };
 }
@@ -85,28 +99,50 @@ export function classifyLog(model, text, opts = {}) {
   const minProb = opts.minProb || 0.25;
   const maxModelNodes = opts.maxModelNodes == null ? 24 : opts.maxModelNodes;
   const rawText = String(text == null ? '' : text);
-  const scene = extractScene(rawText);
-  const candidateNodes = collectCandidateNodes(rawText, limit);
-  const chain = buildEvidenceChain(rawText, { nodes: candidateNodes, scene, limit });
-  const nodesToScore = selectScoredNodes(chain.nodes, maxModelNodes);
-  const acc = new Map(); // id -> {max, hits, meta}
+  const seg = opts.sessions || segmentSessions(rawText);
+  const diag = opts.diagnosticSession || selectDiagnosticSession(seg);
+  const diagKey = opts.diagnosticSessionId || diag?.id || '';
+  const multiSession = (seg.sessions || []).length > 1;
+  // 诊断相关信号只看当前会话；旧会话只作为证据链历史保留，不能影响本轮分类上下文。
+  const scopedText = multiSession && diagKey ? scopeTextToSession(rawText, seg, diagKey) : rawText;
+  const scene = extractScene(scopedText);
+  const candidateNodes = collectCandidateNodes(rawText, limit, { sessions: seg, diagnosticSession: diag });
+  const chain = buildEvidenceChain(rawText, { nodes: candidateNodes, sessions: seg, diagnosticSession: diag, limit });
+  // 模型只对诊断会话内的节点打分，避免旧会话高分节点压过本轮结果。
+  const diagnosticNodes = diagKey
+    ? chain.nodes.filter((n) => !n.sessionKey || n.sessionKey === diagKey)
+    : chain.nodes;
+  const nodesToScore = selectScoredNodes(diagnosticNodes, maxModelNodes);
+  const acc = new Map(); // id -> {max, hits(unique signatures), supports, meta}
   const nodeScores = new Map();
+  const seenSignatures = new Set();
+  let scoredCount = 0;
   for (const node of nodesToScore) {
     const line = node.raw;
+    // 同一消息重复打印（例如崩溃报告里反复出现的次生异常）只评分一次，
+    // 不再按出现次数累计得分。
+    const signature = nodeSignature(line) || `node:${node.id}`;
+    if (seenSignatures.has(signature)) continue;
+    seenSignatures.add(signature);
+    scoredCount += 1;
     // 根因行加分；能力探测行（~~ERROR~~）通常是环境告警，降权
     const bonus = /^caused by:/i.test(line) ? 0.08 : 0;
     const probe = /~~ERROR~~/.test(line);
     const warnLine = /\/WARN\]/i.test(line);
     const ranked = classifyLine(model, line, 5);
-    if (ranked[0]) nodeScores.set(node.id, ranked[0]);
+    if (ranked[0]) {
+      nodeScores.set(node.id, { ...ranked[0], calibrated: false, scoreKind: "uncalibrated-model-score" });
+    }
     for (const r of ranked) {
       if (r.prob < minProb) continue;
-      const cur = acc.get(r.id) || { ...r, max: 0, hits: 0 };
+      const cur = acc.get(r.id) || { ...r, max: 0, hits: 0, supports: new Set() };
+      if (!cur.supports) cur.supports = new Set();
+      cur.supports.add(signature);
+      cur.hits = cur.supports.size;
       const crashSev = r.severity === "crash" || r.severity === "blocking";
       const warnPenalty = warnLine && crashSev ? 0.15 : 0;
       const s = Math.max(0, r.prob + bonus - (probe ? 0.25 : 0) - warnPenalty);
       cur.max = Math.max(cur.max, s);
-      cur.hits += 1;
       acc.set(r.id, cur);
     }
   }
@@ -115,8 +151,8 @@ export function classifyLog(model, text, opts = {}) {
     opts.outcome === "crashed" ||
     scene.hasCrashReport ||
     scene.hasHsErr ||
-    /Mod Loading has failed|OpenJDK exited with code|Game crashed|hs_err_pid/i.test(rawText);
-  const libMatch = rawText.match(/library "([^"]+)"[^\n]{0,60}?not found/i);
+    /Mod Loading has failed|OpenJDK exited with code|Game crashed|hs_err_pid/i.test(scopedText);
+  const libMatch = scopedText.match(/library "([^"]+)"[^\n]{0,60}?not found/i);
   if (libMatch) {
     const libLabel = LIB_LABEL[libMatch[1].toLowerCase()];
     const meta = libLabel && model.labels.find((l) => l.id === libLabel);
@@ -128,8 +164,8 @@ export function classifyLog(model, text, opts = {}) {
   }
   // 缺失依赖信号：和 matcher 一样优先具体依赖结论。
   const depSignal =
-    /missing or unsupported mandatory dependencies|which is missing|\bcurrently,\s*[\w.-]+\s+is not installed\b|实际版本:\s*['"]?\[?MISSING/i.test(rawText) ||
-    rawText.split(/\r?\n/).some((l) => /需要[^\n]*但没有安装它/i.test(l));
+    /missing or unsupported mandatory dependencies|which is missing|\bcurrently,\s*[\w.-]+\s+is not installed\b|实际版本:\s*['"]?\[?MISSING/i.test(scopedText) ||
+    scopedText.split(/\r?\n/).some((l) => /需要[^\n]*但没有安装它/i.test(l));
   if (depSignal) {
     const depMeta = model.labels.find((l) => l.id === "mod-dependency-missing");
     if (depMeta) {
@@ -139,9 +175,9 @@ export function classifyLog(model, text, opts = {}) {
     }
   }
   // 只用崩溃帧定位 Holy-GL4ES，避免把 Krypton 的 libng_gl4es.so 或普通加载日志当作崩溃。
-  const frame = rawText.match(/Problematic frame:[^\r\n]*(?:\r?\n[^\r\n]*){0,2}/i);
+  const frame = scopedText.match(/Problematic frame:[^\r\n]*(?:\r?\n[^\r\n]*){0,2}/i);
   const holySignal = !!frame && /\blibgl4es(?:_114)?\.so\b/i.test(frame[0]) &&
-    /SIGSEGV|SIGABRT|A fatal error has been detected/i.test(rawText);
+    /SIGSEGV|SIGABRT|A fatal error has been detected/i.test(scopedText);
   if (holySignal) {
     const meta = model.labels.find((l) => l.id === "holy-gl4es-native-crash");
     if (meta) {
@@ -151,7 +187,7 @@ export function classifyLog(model, text, opts = {}) {
     }
   }
   // 退出码必须精确匹配：-3/134/0/1 等不能被当成 exit 6/137/139
-  const exitMatch = rawText.match(/openjdk exited with code\s*:\s*(-?\d+)|exit with (\d+)|exit code\s*:?\s*(-?\d+)/i);
+  const exitMatch = scopedText.match(/openjdk exited with code\s*:\s*(-?\d+)|exit with (\d+)|exit code\s*:?\s*(-?\d+)/i);
   const exitCode = exitMatch ? Number(exitMatch[1] || exitMatch[2] || exitMatch[3]) : null;
   for (const [lid, cur] of acc) {
     if (!lid.startsWith("exit-code-")) continue;
@@ -175,10 +211,11 @@ export function classifyLog(model, text, opts = {}) {
   const launched =
     opts.outcome === "launched" ||
     scene.launched ||
-    /logged in with entity id|加入了游戏|joined (?:the )?(?:server|game)|joined server|at\s+net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.(?:onGameJoin|handleServerPlayReady)\(/i.test(rawText);
+    /logged in with entity id|加入了游戏|joined (?:the )?(?:server|game)|joined server|at\s+net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.(?:onGameJoin|handleServerPlayReady)\(/i.test(scopedText);
   const results = Array.from(acc.values())
-    .map((r) => {
-      let score = r.max + 0.005 * Math.min(r.hits, 10);
+    .map(({ supports, ...r }) => {
+      // 只为“不同消息”提供最多 0.006 的辅助支持分；重复行不再叠加分数。
+      let score = r.max + 0.002 * Math.min(supports ? supports.size : (r.hits || 0), 3);
       if (crashed) {
         const rank = SEV_RANK[r.severity] || 0;
         if (rank <= 1 && !CRASHED_WARNING_EXEMPT.has(r.id)) score -= 0.5;
@@ -196,13 +233,19 @@ export function classifyLog(model, text, opts = {}) {
       }
       if (depSignal && r.id === "mod-dependency-missing") score += 0.2;
       if (holySignal && r.id === "holy-gl4es-native-crash") score += 1;
-      return { ...r, score, max: Math.min(1, Math.max(0, score)) };
+      return {
+        ...r,
+        score,
+        max: Math.min(1, Math.max(0, score)),
+        calibrated: false,
+        scoreKind: "uncalibrated-model-score",
+      };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, opts.top || 3);
   const warnOnlyMixin = !crashed && !launched
-    && /(?:^|\n)[^\n]*\/WARN\][^\n]*Mixin apply failed[^\n]*(?:\n|$)/i.test(rawText)
-    && !/(?:MixinApplyError|MixinTransformerError|Critical injection failure[^\n]*\n[\s\S]*?(?:Exception|Error))[\s\S]*?(?:FATAL|Unreported exception thrown|ReportedException\s*:)/i.test(rawText);
+    && /(?:^|\n)[^\n]*\/WARN\][^\n]*Mixin apply failed[^\n]*(?:\n|$)/i.test(scopedText)
+    && !/(?:MixinApplyError|MixinTransformerError|Critical injection failure[^\n]*\n[\s\S]*?(?:Exception|Error))[\s\S]*?(?:FATAL|Unreported exception thrown|ReportedException\s*:)/i.test(scopedText);
   // 页面严重度描述本次日志结果：最终已经崩溃时，不能仍把根因页标成“警告/降级”。
   if (crashed) {
     for (const result of results) {
@@ -216,8 +259,8 @@ export function classifyLog(model, text, opts = {}) {
       if (result.id === 'mixin-apply-failed') result.severity = 'warning';
     }
   } else if (!crashed && !launched
-      && /Legacy Connector:[\s\S]*InaccessibleObjectException/i.test(rawText)
-      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(rawText)) {
+      && /Legacy Connector:[\s\S]*InaccessibleObjectException/i.test(scopedText)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(scopedText)) {
     // Legacy Connector 明确捕获反射失败并继续运行；静态标签不能把本次结果写成已崩溃。
     for (const result of results) {
       if (result.id === 'runtimeexception') result.severity = 'warning';
@@ -232,13 +275,27 @@ export function classifyLog(model, text, opts = {}) {
     version: chain.version,
     scene,
     rootCause: compactNode(rootNode),
+    rootCandidates: (chain.rootCandidates || []).map(compactNode),
+    rootCauseAmbiguous: Boolean(chain.rootCauseAmbiguous),
     keyNodes: chain.keyNodes.map(compactNode),
     secondaryIssues: (chain.secondaryIssues || []).map(compactNode),
     edges: keyEdges,
+    relations: chain.edges || [],
+    blocks: chain.blocks || [],
+    sessions: chain.sessions || [],
+    sessionSegmentation: chain.sessionSegmentation,
+    sessionAmbiguity: chain.sessionAmbiguity || null,
   };
   return {
     candidates: chain.nodes.length,
-    scoredNodes: nodesToScore.length,
+    scoredNodes: scoredCount,
+    modelScoring: {
+      candidateNodes: nodesToScore.length,
+      scoredNodes: scoredCount,
+      skippedDuplicateNodes: Math.max(0, nodesToScore.length - scoredCount),
+      calibrated: false,
+      scoreKind: "uncalibrated-model-score",
+    },
     results,
     rootCause: evidenceChain.rootCause,
     evidenceChain,

@@ -4,6 +4,7 @@
  */
 
 import { extractEvidence } from "../evidence.js";
+import { buildFactInterface } from "../factInterface.js";
 import { detectLaunchState, hasRecoveredBackgroundMixinFailure } from "../matcher.js";
 import { applyPriority, UPDATE_CHECK_NOISE_RE } from "../priority.js";
 import {
@@ -117,7 +118,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (!key || rm.has(key)) continue;
       rm.set(key, row.version ? `${row.name || row.id} ${row.version}` : (row.name || row.id));
     }
-    if (rm.size) e.renderMods = [...rm.values()].slice(0, 4);
+    if (rm.size) e.renderMods = Array.from(rm.values()).slice(0, 4);
   }
   if (/flywheel|飞轮/i.test(t)) e.flywheel = true;
   e.sawFabricApi = /fabric-api/i.test(t);
@@ -220,7 +221,7 @@ export function extractEntities(text) {  const t = String(text || "");
         .map((m) => m[1].trim());
       if (bakedModels.length) {
         e.type = "model_parse";
-        e.modelResources = [...new Set(bakedModels)];
+        e.modelResources = Array.from(new Set(bakedModels));
         e.modelResource = e.modelResources[0];
         e.modelMissingVariant = /ModelMissingException|no corresponding model file/i.test(t);
         e.modelError = e.modelMissingVariant ? "模型烘焙失败：对应模型文件缺失" : "模型烘焙失败（Unable to bake item model）";
@@ -236,7 +237,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const modelId = (modelScope.match(/(?:Exception baking|Unable to bake item model:?)\s*['"]?([^\s:'"]+:[^\s'"]+)/i) || [])[1] || "";
     e.type = "model_atlases";
     e.modelResource = modelId;
-    e.modelResources = [...new Set(Array.from(t.matchAll(/Unable to bake item model:?\s*['"]?([^\s:'"]+:[^\s'"]+)/gi)).map((m) => m[1]))];
+    e.modelResources = Array.from(new Set(Array.from(t.matchAll(/Unable to bake item model:?\s*['"]?([^\s:'"]+:[^\s'"]+)/gi)).map((m) => m[1])));
     e.modelAtlases = [multipleAtlases[1].trim(), ...Array.from(multipleAtlases[2].matchAll(/[\w.-]+:[\w./-]+/g)).map((m) => m[0])];
     e.modelError = `Multiple atlases used in model, expected ${multipleAtlases[1].trim()}, but also got ${multipleAtlases[2].trim()}`;
     e.warningOnly = /Sound engine started|logged in with entity id|加入了游戏/i.test(t) && !/Minecraft Crash Report/.test(t);
@@ -276,23 +277,6 @@ export function extractEntities(text) {  const t = String(text || "");
   // 0a) 存档 session.lock：优先于着色器、tick 等次级错误
   if (!e.type && /Failed to check session lock|session\.lock[^\n]{0,80}aborting|Lock is no longer valid/i.test(t)) {
     e.type = "session_lock";
-    const sl = t.match(/\bsession\.lock\b/i);
-    if (sl) e.sessionLock = sl[0];
-    if (/Lock is no longer valid/i.test(t)) {
-      e.sessionLockInvalid = true;
-      // 取异常自身的栈帧：区分“进存档开集成服务器”和“在界面里备份存档”
-      const li = t.search(/Lock is no longer valid/);
-      const lt = li >= 0 ? t.slice(li, li + 1500) : "";
-      const fr = Array.from(lt.matchAll(/at\s+(?:knot\/\/)?(net\.minecraft\.[\w.$]+)\.([\w$<>]+)\(/g))
-        .map((x) => ({ cls: x[1], m: x[2] }))
-        .filter((x) => !/\.Mouse$|ClickableWidget|ParentElement/.test(x.cls));
-      if (fr.length) {
-        e.sessionLockCls = fr[0].cls;
-        e.sessionLockCall = fr.map((x) => `${x.cls.split(".").pop()}${x.m && x.m !== "<init>" ? `.${x.m}` : ""}`).slice(0, 3).join(" → ");
-        if (fr.some((x) => /createBackup|backupLevel|BackupPromptScreen/i.test(`${x.cls}.${x.m}`))) e.sessionLockBackup = true;
-        if (fr.some((x) => /IntegratedServer/.test(x.cls) || /createPlayerStorage|checkLock/.test(x.m))) e.sessionLockServer = true;
-      }
-    }
   }
 
   // 0b) 账号认证证书过期
@@ -408,7 +392,7 @@ export function extractEntities(text) {  const t = String(text || "");
       kps.push({ file: kp[1].trim(), provider: kp[2], version: kp[3] || "" });
     }
     if (kps.length) {
-      const uniqueProviders = [...new Map(kps.map((x) => [`${x.file}|${x.provider}|${x.version}`, x])).values()];
+      const uniqueProviders = Array.from(new Map(kps.map((x) => [`${x.file}|${x.provider}|${x.version}`, x])).values());
       const found = t.match(new RegExp(`Missing language\\s+${kps[0].provider.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+version\\s+\\[([\\w.]+),\\)[^\\n]*?found\\s+([\\w.+-]+)`, "i"));
       e.provider = kps[0].provider;
       e.providerVersion = found ? found[2] : kps[0].version;
@@ -746,7 +730,7 @@ export function extractEntities(text) {  const t = String(text || "");
             neoCount,
             forgeCount,
             quiltCount: quiltRows.length,
-            present: [...new Set(present)],
+            present: Array.from(new Set(present)),
           };
         }
       }
@@ -996,10 +980,10 @@ export function extractEntities(text) {  const t = String(text || "");
       const loaderDeps = e.deps.filter((d) => loaderIds.test(d.id));
       if (loaderDeps.length) {
         e.depLoaderMissing = {
-          ids: [...new Set(loaderDeps.map((d) => d.id))],
+          ids: Array.from(new Set(loaderDeps.map((d) => d.id))),
           count: loaderDeps.length,
           total: e.deps.length,
-          mods: [...new Set(loaderDeps.map((d) => d.modId))].slice(0, 6),
+          mods: Array.from(new Set(loaderDeps.map((d) => d.modId))).slice(0, 6),
         };
         // 仅出现 Fabric 命名的 jar 不能证明实例经过 Connector；必须存在真实 Connector 或 Fabric 加载器记录。
         e.depLoaderIsFabric = /Sinytra Connector/i.test(t)
@@ -1229,7 +1213,7 @@ export function extractEntities(text) {  const t = String(text || "");
         e.accessModJar = /[\\/]/.test(failedPath) ? failedPath.split(/[\\/]/).pop() : "";
         if (/Mod discovery failed|Error analyzing|Incompatible mods found/i.test(t)) {
           e.accessDiscovery = true;
-          e.accessDeniedJars = [...new Set(Array.from(t.matchAll(/Error analyzing \[([^\]]+\.jar)\][^\n]*Permission denied/gi)).map((m) => m[1].split(/[\\/]/).pop()))];
+          e.accessDeniedJars = Array.from(new Set(Array.from(t.matchAll(/Error analyzing \[([^\]]+\.jar)\][^\n]*Permission denied/gi)).map((m) => m[1].split(/[\\/]/).pop())));
         }
       }
       const cr = t.match(/Unable to save releases to cache/i);
@@ -2330,7 +2314,10 @@ export function extractEntities(text) {  const t = String(text || "");
           .map((row) => ({ id: row.dep, modId: row.mod, range: row.range === "*" ? "" : row.range }));
       }
     }
-    if (e.depIssues?.length) e.deps = e.depIssues.map((row) => ({ id: row.id, modId: row.modId, name: row.name, range: row.range }));
+    if (e.depIssues?.length) {
+      e.depIssues = dedupeDeps(e.depIssues);
+      e.deps = dedupeDeps(e.depIssues.map((row) => ({ id: row.id, modId: row.modId, name: row.name, range: row.range })));
+    }
   }
 
   // Java 运行环境不满足是所有模组共同的前置阻塞，不能归给第一个缺前置的请求方。
@@ -2841,7 +2828,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const compileScope = pipelineAt >= 0 ? t.slice(Math.max(0, pipelineAt - 30000)) : t;
     const compileErrors = Array.from(compileScope.matchAll(/Couldn't compile (?:fragment|vertex|compute)?\s*shader for pipeline \(([^)]+)\):\s*([^\n]+)/gi));
     if (compileErrors.length && /Failed to find or load pipeline/i.test(compileScope)) {
-      e.shaderCompileErrors = [...new Map(compileErrors.map((m) => [m[2].trim(), { pipeline: m[1], error: m[2].trim().slice(0, 220) }])).values()].slice(0, 8);
+      e.shaderCompileErrors = Array.from(new Map(compileErrors.map((m) => [m[2].trim(), { pipeline: m[1], error: m[2].trim().slice(0, 220) }])).values()).slice(0, 8);
       e.shaderCompileCount = compileErrors.length;
       e.suspectPage = "shader-compile-failed";
     }
@@ -6139,7 +6126,6 @@ export function extractEntities(text) {  const t = String(text || "");
     if (!e.modelId) e.modelId = modelLoaderHits[0];
     e.modelLoaders = modelLoaderHits.filter((v, i, arr) => arr.indexOf(v) === i);
   }
-  if (/Porting Lib/i.test(t)) e.logHasPortingLib = true;
   if (!e.modelResource) {
     const mr = t.match(/Encountered an exception when loading model definition of model\s+([^\s]+)/i)
       || t.match(/FileNotFoundException:\s*([^\s]*(?:blockstates|models)\/[^\s]+\.json)/i);
@@ -6518,27 +6504,6 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   const prevType = e.type;
   applyPriority(t, e);
-
-  // 只给“日志里确实提到了”的 JVM 参数/报告文件名打标记，文案里没提到就不提具体名字
-  e.logHasAlwaysPreTouch = /AlwaysPreTouch/i.test(t);
-  e.logHasTieredStop = /TieredStopAtLevel/i.test(t);
-  e.logHasReplayPid = /replay_pid/i.test(t);
-  e.logHasCrashReports = /crash-reports/i.test(t);
-  e.logHasLatestLog = /latest\.log/i.test(t);
-  e.logHasMobileGlues = /MobileGlues/i.test(t);
-  e.logHasModsToml = /mods\.toml/i.test(t);
-  e.logHasFabricModJson = /fabric\.mod\.json/i.test(t);
-  e.logHasModMetaFile = e.logHasModsToml || e.logHasFabricModJson;
-  e.logHasFabricApi = /fabric-api/i.test(t);
-  e.logHasLibcSo = /libc\.so/i.test(t);
-  e.logHasInvalidMixin = /InvalidMixinException/i.test(t);
-  e.logHasKnot = /Knot(?:Client|Server)/.test(t);
-  e.logHasSessionLock = /session\.lock/i.test(t);
-  e.logHasForgeWord = /(?:minecraftforge|neoforged|fml\.(?:neo)?forgeb?Version|neoforge|(?:^|[^A-Za-z])(?:Neo)?Forge(?:$|[^A-Za-z]))/i.test(t);
-  e.logHasNeoForge = /neoforge/i.test(t);
-  e.logHasFabricLoader = /Fabric Loader|net\.fabricmc\.loader/i.test(t);
-  e.logHasUnsatisfiedLinkError = /UnsatisfiedLinkError/.test(t);
-  e.logHasFabricLanguageKotlin = /fabric-language-kotlin/i.test(t);
 
   // 同一份日志里可能有多处独立的 Mixin 失败（不同模组、不同目标类），逐条收集，别只讲最后一处
   {
@@ -7833,8 +7798,8 @@ export function extractEntities(text) {  const t = String(text || "");
   const apiFailures = Array.from(t.matchAll(/Failed to create mod instance\. ModID:\s*([\w.-]+)[\s\S]{0,1800}?NoClassDefFoundError:\s*([\w.$/]+)/gi));
   if (apiFailures.length && /Failed to wait for future Mod Construction/i.test(t)) {
     e.type = "api_mismatch";
-    e.apiCallers = [...new Set(apiFailures.map((m) => m[1]))];
-    e.apiClasses = [...new Set(apiFailures.map((m) => m[2].replace(/\//g, ".")))];
+    e.apiCallers = Array.from(new Set(apiFailures.map((m) => m[1])));
+    e.apiClasses = Array.from(new Set(apiFailures.map((m) => m[2].replace(/\//g, "."))));
     e.apiCaller = e.apiCallers.join("、");
     e.apiClass = e.apiClasses[0];
     const providerSeg = e.apiClass.split(".").find((seg) => parseModList(t).some((r) => String(r.id).toLowerCase() === seg.toLowerCase()));
@@ -8216,7 +8181,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.depRange = installedDepMismatch[3]; e.current = installedDepMismatch[4];
     e.depActual = installedDepMismatch[4];
     e.deps = [{ id: installedDepMismatch[1], modId: installedDepMismatch[2], range: installedDepMismatch[3], actual: installedDepMismatch[4], missing: false, status: "version_mismatch" }];
-    e.secondarySkippedJars = [...new Set(Array.from(t.matchAll(/File\s+([^\r\n]+?\.jar)\s+is a Fabric mod and cannot be loaded/gi)).map((m) => m[1].split(/[\\/]/).pop()))];
+    e.secondarySkippedJars = Array.from(new Set(Array.from(t.matchAll(/File\s+([^\r\n]+?\.jar)\s+is a Fabric mod and cannot be loaded/gi)).map((m) => m[1].split(/[\\/]/).pop())));
     delete e.priority; delete e.suspectPage;
   }
   // Fabric 解析器的本地化“更多信息”包含全部冲突；保留完整集合而非第一条前置。
@@ -8282,7 +8247,7 @@ export function extractEntities(text) {  const t = String(text || "");
       for (const issue of issues) {
         if (actualById.has(issue.target)) issue.actual = actualById.get(issue.target);
       }
-      e.dependencyIssues = [...new Map(issues.map((x) => [`${x.requester}:${x.target}:${x.range}:${x.actual}:${x.relation}`, x])).values()];
+      e.dependencyIssues = Array.from(new Map(issues.map((x) => [`${x.requester}:${x.target}:${x.range}:${x.actual}:${x.relation}`, x])).values());
       for (const conflict of e.conflicts || []) {
         const issue = e.dependencyIssues.find((x) => x.relation === "breaks" && x.requester === conflict.aId && x.target === conflict.bId);
         if (issue) conflict.installed = issue.actual;
@@ -8338,7 +8303,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "fatal_mod_combo";
     e.languageNeed = { provider: languageNeed[1], minimum: languageNeed[2], requester: languageNeed[3].replace(/,\s*found\s+[\w.+-]+$/i, "").trim() };
     e.explicitConflict = { a: explicitModConflict[1], b: explicitModConflict[2], incompatible: explicitModConflict[3], actual: explicitModConflict[4] };
-    e.secondarySkippedJars = [...new Set(Array.from(t.matchAll(/File\s+([^\r\n]+?\.jar)\s+is a Fabric mod and cannot be loaded/gi)).map((m) => m[1].split(/[\\/]/).pop()))];
+    e.secondarySkippedJars = Array.from(new Set(Array.from(t.matchAll(/File\s+([^\r\n]+?\.jar)\s+is a Fabric mod and cannot be loaded/gi)).map((m) => m[1].split(/[\\/]/).pop())));
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
   if (e.type === "missing_class" && e.missingClassError === "NoClassDefFoundError" && e.ownModIncomplete && !e.depGameJarMissing && !e.loaderClassMissing) e.suspectPage = e.missingCallerMod === "customskinloader" ? "classnotfound-customskinloader" : "noclassdeffounderror";
@@ -8673,7 +8638,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (shaderUnknown && /Process exited with status:\s*exit code:\s*0x[0-9a-f]+/i.test(t)
       && !/Minecraft Crash Report|Unreported exception thrown|Reported exception thrown|ExceptionInInitializerError|Failed to create mod instance/i.test(t)) {
     e.type = "process_exit";
-    e.shaderWarnings = [...new Set(Array.from(t.matchAll(/Unknown variable:\s*([\w]+)/gi)).map((m) => m[1]))];
+    e.shaderWarnings = Array.from(new Set(Array.from(t.matchAll(/Unknown variable:\s*([\w]+)/gi)).map((m) => m[1])));
     e.exitCodeRaw = (t.match(/Process exited with status:\s*exit code:\s*(0x[0-9a-f]+)/i) || [])[1] || "";
     delete e.priority; delete e.suspectPage;
   }
@@ -8687,7 +8652,7 @@ export function extractEntities(text) {  const t = String(text || "");
       issue.aliasVersion = installed.version;
     }
   }
-  e.secondaryDepIssues = (e.depIssues || []).filter((x) => !x.missing && !/^minecraft$/i.test(x.id));
+  e.secondaryDepIssues = dedupeDeps((e.depIssues || []).filter((x) => !x.missing && !/^minecraft$/i.test(x.id)));
   e.secondaryModIncompatibilities = Array.from(t.matchAll(/Mod '([\w.-]+)' is incompatible with '([\w.-]+)', versions:\s*'([^']+)'; Version found:\s*'([^']+)'/gi))
     .map((m) => ({ a: m[1], b: m[2], range: m[3], actual: m[4] }));
   if (e.type === "dep_version_mismatch" && !e.fixReplace) {
@@ -8868,7 +8833,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.tickRootCause = `${luaRoot[1]}: ${luaRoot[2].trim()}`;
     const reloadFrames = Array.from(luaScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .filter((x) => /reload/i.test(x[3]));
-    e.tickReloadMods = [...new Set(reloadFrames.map((x) => x[1] || packageMod(x[2])).filter((x) => x && !/^luaj/i.test(x)))];
+    e.tickReloadMods = Array.from(new Set(reloadFrames.map((x) => x[1] || packageMod(x[2])).filter((x) => x && !/^luaj/i.test(x))));
     if (e.tickReloadMods.length) e.tickMod = e.tickReloadMods[0];
     delete e.priority; delete e.suspectPage;
   }
@@ -9286,7 +9251,6 @@ export function extractEntities(text) {  const t = String(text || "");
     e.mixinException = "MixinApplyError";
     e.mixinStage = /FAILED during APPLY/i.test(scope) ? "APPLY" : "PREPARE";
     e.mixinDetail = invalid?.[1]?.trim().slice(0, 220) || `Mixin ${e.mixinStage} 失败`;
-    e.logHasInvalidMixin = !!invalid;
     if (missingMixinClass) {
       e.mixinClass = missingMixinClass[1];
       const escapedId = e.modId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -9319,7 +9283,6 @@ export function extractEntities(text) {  const t = String(text || "");
       e.mixinConfigFrame = `${owner[1]}.${owner[2]}`;
       if (owner[3]) e.mixinJar = owner[3];
     }
-    e.logHasInvalidMixin = true;
     delete e.priority; delete e.suspect; delete e.suspectPage;
   }
 
@@ -9345,7 +9308,6 @@ export function extractEntities(text) {  const t = String(text || "");
     e.fatalMixinNpeFrame = ownerFrame ? `${ownerFrame[3]}.${ownerFrame[4]}` : "";
     e.finalAttributedMod = fatalMixinPrepare[1];
     e.finalAttributedFrame = ownerFrame ? `${ownerFrame[3]}.${ownerFrame[4]}` : "";
-    e.logHasInvalidMixin = true;
     delete e.priority; delete e.suspect; delete e.suspectPage;
   }
 
@@ -9457,7 +9419,8 @@ export function extractEntities(text) {  const t = String(text || "");
     if (cause) {
       const scope = reportedSource.slice(finalInitializer.index, finalInitializer.index + 7000);
       const causeScope = reportedSource.slice(finalInitializer.index + cause.index + cause[0].length);
-      const rootFrame = causeScope.match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/m);
+      const rootFrame = Array.from(causeScope.matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/gm))
+        .find((frame) => !/^(?:java|javax|jdk|sun|com\.sun|com\.modrinth\.theseus|net\.minecraft|net\.fabricmc|com\.mojang|cpw\.|mio\.|org\.spongepowered)(?:\.|$)/i.test(frame[1]));
       const owner = finalExceptionOwner(scope);
       e.type = "runtime_npe";
       e.runtimeLive = !finalCrash;
@@ -10129,20 +10092,40 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.priority; delete e.suspectPage;
   }
 
+  const dependencySection = (before) => {
+    const source = before.toLowerCase();
+    const mandatory = source.lastIndexOf('missing or unsupported mandatory dependencies');
+    const optional = source.lastIndexOf('unsupported installed optional dependencies');
+    return mandatory < 0 && optional < 0 ? '' : mandatory > optional ? 'mandatory' : 'optional';
+  };
   // 必需依赖失败会跳过后续初始化；可选依赖建议只是次要信息。
   const mandatoryRows = Array.from(t.matchAll(/Mod ID:\s*'([\w.-]+)',\s*Requested by:\s*'([\w.-]+)',\s*Expected range:\s*'([^']*)',\s*Actual version:\s*'([^']*)'/gi))
-    .filter((row) => {
-      const before = t.slice(Math.max(0, row.index - 500), row.index);
-      return /Missing or unsupported mandatory dependencies/i.test(before) && !/Unsupported installed optional dependencies/i.test(before);
-    })
+    .filter((row) => dependencySection(t.slice(Math.max(0, row.index - 500), row.index)) === 'mandatory')
     .map((row) => ({ id: row[1], modId: row[2], range: row[3], actual: row[4], missing: /^\[MISSING\]$/.test(row[4]) }));
   if (mandatoryRows.length && /Missing or unsupported mandatory dependencies/i.test(t)) {
     if (e.type === "optional_dependency_warning") e.type = "missing_dep";
+    // 后续 mandatory 汇总不能丢掉前面从 Forge 英文原文恢复的真实当前版本。
+    const recoveredRows = new Map((e.depIssues || []).map((row) => [`${row.modId}:${row.id}:${row.range}`, row]));
+    for (const row of mandatoryRows) {
+      const recovered = recoveredRows.get(`${row.modId}:${row.id}:${row.range}`);
+      if (!row.missing && /\*/.test(row.actual) && recovered?.actual && !/\*/.test(recovered.actual)) row.actual = recovered.actual;
+    }
     e.requiredDependencyRows = mandatoryRows;
+    // mandatory 与 optional 分开；可选版本不符不能混入启动阻塞清单。
+    const optionalRows = Array.from(t.matchAll(/Mod ID:\s*'([\w.-]+)',\s*Requested by:\s*'([\w.-]+)',\s*Expected range:\s*'([^']*)',\s*Actual version:\s*'([^']*)'/gi))
+      .filter((row) => dependencySection(t.slice(Math.max(0, row.index - 500), row.index)) === 'optional')
+      .map((row) => ({ id: row[1], modId: row[2], range: row[3], actual: row[4], missing: false, optional: true }));
+    if (optionalRows.length) e.secondaryDepIssues = optionalRows;
+    if (e.type === "version_mismatch" && mandatoryRows.some((row) => !row.missing && row.range)) e.type = "version_mismatch";
+    // 没有 optional 行时也要清掉此前从全部依赖计算出的次要清单，避免 mandatory 重复出现。
+    e.secondaryDepIssues = dedupeDeps(optionalRows);
+    e.depIssues = dedupeDeps(mandatoryRows);
     e.missingDepRows = Array.from(new Map(mandatoryRows.filter((row) => row.missing)
       .map((row) => [`${row.modId}:${row.id}:${row.range}:${row.actual}`, row])).values());
     if (e.type === "missing_dep") { delete e.priority; delete e.suspectPage; }
   }
+
+  if (["auth_warning", "auth_401"].includes(e.type)) e.launchState = detectLaunchState(t);
 
   // 最终渲染阶段的 shader 重载失败压过早期认证错误；Mixin 标注只说明改写位置，不单独证明因果。
   const shaderReload = finalCrash?.match(/Description:\s*Rendering overlay[\s\S]{0,1200}?java\.lang\.RuntimeException:\s*could not reload shaders/i);
@@ -10184,7 +10167,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (condensedStats) {
       try { statsPacks = JSON.parse(condensedStats[1]).registryParsePacks || []; } catch { /* 损坏时退回可见样本 */ }
     }
-    e.regParsePacks = statsPacks.length ? statsPacks : [...grouped.values()].map((g) => ({ pack: g.pack, count: g.resources.size, examples: g.examples }));
+    e.regParsePacks = statsPacks.length ? statsPacks : Array.from(grouped.values()).map((g) => ({ pack: g.pack, count: g.resources.size, examples: g.examples }));
     e.regParseCount = e.regParsePacks.reduce((sum, group) => sum + group.count, 0);
   }
 
@@ -10424,7 +10407,7 @@ export function extractEntities(text) {  const t = String(text || "");
       : liveShaderFailureScope;
     const shaderErrors = Array.from(shaderFailureScope.matchAll(/Couldn't compile (?:fragment|vertex|compute)?\s*shader for pipeline \(([^)]+)\):\s*([^\n]+)/gi));
     e.shaderCompileCount = shaderErrors.length;
-    e.shaderCompileErrors = [...new Map(shaderErrors.map((m) => [m[2].trim(), { pipeline: m[1], error: m[2].trim().slice(0, 180) }])).values()].slice(0, 8);
+    e.shaderCompileErrors = Array.from(new Map(shaderErrors.map((m) => [m[2].trim(), { pipeline: m[1], error: m[2].trim().slice(0, 180) }])).values()).slice(0, 8);
     const directRequiredRuntime = /Description:[^\n]*\n\s*(?:java\.lang\.)?RuntimeException:\s*Failed to load required shader programs/i.test(finalFaultScope);
     const directRequiredCause = /(?:^|\n)\s*Caused by:\s*(?:java\.lang\.)?RuntimeException:\s*Failed to load required shader programs/i.test(finalFaultScope);
     const backendMissing = /Device missing capabilities|Backend failure missing capabilities:|vulkan_missing_extension/i.test(finalFaultScope);
@@ -10689,7 +10672,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const listed = parseModList(t);
     const callerMod = caller ? listed.find((row) => caller[3].toLowerCase().includes(`${String(row.id).toLowerCase()}.`)) : null;
     e.type = "network_packet_encode";
-    e.packetIds = [...new Set(packetBlocks.map((m) => m[2]))];
+    e.packetIds = Array.from(new Set(packetBlocks.map((m) => m[2])));
     e.packetError = `EncoderException: Sending unknown packet '${lastPacket[2]}'`;
     if (callerMod) { e.packetModId = callerMod.id; e.packetModName = callerMod.name || callerMod.id; }
     else if (caller?.[1]) { e.packetModId = caller[1]; e.packetModName = caller[1]; }
@@ -10830,6 +10813,13 @@ export function extractEntities(text) {  const t = String(text || "");
     e.suspectPage = "gpudevicelossexception";
     delete e.priority;
   }
+  // 打开暂停菜单后的正常自动保存不是截断；末尾停在保存分维度日志也不能推断崩溃。
+  if (["log_truncated", "bad_mod_file"].includes(e.type) && /Saving and pausing game/i.test(t)
+      && /Saving chunks for level/i.test(t)
+      && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(t)) {
+    delete e.type; delete e.priority; delete e.suspectPage; delete e.suspect;
+    e.cleanPause = true; e.logPhase = "runtime";
+  }
   // 完整保存并正常 Stopping! 不是日志截断；错加载器警告可以保留为次要诊断。
   if (["log_truncated", "bad_mod_file"].includes(e.type)
       && /Stopping!/i.test(t) && /All chunks are saved|All dimensions are saved|Closing Server/i.test(t)
@@ -10848,7 +10838,7 @@ export function extractEntities(text) {  const t = String(text || "");
         return cols.length >= 3 && /^[\w.-]+$/.test(cols[1] || "") && cols[0].toLowerCase().startsWith(cols[1].toLowerCase()) ? [cols[1]] : [];
       }),
     ].filter(Boolean);
-    const owners = [...new Set(listedIds.filter((id) => id.toLowerCase() === prefix.toLowerCase()))];
+    const owners = Array.from(new Set(listedIds.filter((id) => id.toLowerCase() === prefix.toLowerCase())));
     if (owners.length === 1) { e.modId = owners[0]; e.mixinOwnerInferred = true; }
   }
   // 通用 FileNotFoundException 的异常类不能替代上下文：URL/依赖下载不是贴图或模型缺失。
@@ -10900,5 +10890,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.hostClass = (t.match(/\[([\w.$]+):<clinit>:\d+\]:\s*java\.lang\.NoSuchFieldException:/i) || [])[1] || e.hostClass || "";
   }
   e.evidence = extractEvidence(t);
+  // 稳定结构化事实接口是模板读取日志事实的唯一来源，不再输出旧扁平字段。
+  e.factInterface = buildFactInterface({ entities: e, text: t });
   return e;
 }

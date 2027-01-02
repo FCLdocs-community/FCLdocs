@@ -331,8 +331,14 @@ export function detectClassTransformers(t) {
 
 // 日志里模组列表（Forge 1.12/1.8.9 的 "\tUCHIJAA\tmodid{ver} [Name] (jar)"、
 // NeoForge/Forge 的 "Mod List:  Name Version (modid)"、Fabric 的 " - modid ver"）抽成统一结构
+let cachedModListInput = null;
+let cachedModListRows = null;
+
 export function parseModList(t) {
   const s = String(t || "");
+  if (s === cachedModListInput && cachedModListRows) {
+    return cachedModListRows.map((row) => ({ ...row }));
+  }
   const out = [];
   const add = (id, name, ver, jar) => {
     const k = `${id || ""}|${name || ""}`.toLowerCase();
@@ -364,8 +370,19 @@ export function parseModList(t) {
     add(m[1], m[2].trim(), m[3], "");
   }
   // Forge / NeoForge 崩溃报告 Mod List：jar | Name | modid | version | DONE | Manifest: ...
-  for (const m of s.matchAll(/^\t+([^\t|]+?)\s*\|\s*([^|\n]+?)\s*\|\s*([\w.-]+)\s*\|\s*([^|\n]*?)\s*\|\s*(?:DONE|DISABLED|ERROR)\s*\|/gm)) {
-    add(m[3], m[2].trim(), m[4].trim(), m[1].trim());
+  // 逐行按列解析，避免长缩进行触发正则回溯（旧正则在大日志上会放大成数秒耗时）。
+  for (const line of s.split(/\r?\n/)) {
+    if (!line.startsWith("\t") || !line.includes("|")) continue;
+    const cols = line.split("|");
+    if (cols.length < 5) continue;
+    const jar = cols[0].replace(/^\t+/, "").trim();
+    const name = cols[1].trim();
+    const id = cols[2].trim();
+    const version = cols[3].trim();
+    const status = cols[4].trim();
+    if (!jar || jar.includes("\t") || !name || !/^[\w.-]+$/.test(id)) continue;
+    if (!/^(?:DONE|DISABLED|ERROR)$/.test(status)) continue;
+    add(id, name, version, jar);
   }
   // Found mod file "xxx.jar"：文件名里可能带 mc 版本后缀（embeddium-0.3.31+mc1.20.1、oculus-mc1.20.1-1.8.0）
   for (const m of s.matchAll(/Found mod file\s+"?([^"\n]*?\.jar)"?/gi)) {
@@ -378,7 +395,9 @@ export function parseModList(t) {
     const vm = base.match(/-(v?\d[\w.+-]*?)(?:-mc[\d.]+)?$/);
     add(id, id, vm ? vm[1].replace(/^v/, "") : "", jar);
   }
-  return out;
+  cachedModListInput = s;
+  cachedModListRows = out;
+  return out.map((row) => ({ ...row }));
 }
 
 // 模组自己的类加载失败（NoClassDefFoundError / ClassNotFoundException）：

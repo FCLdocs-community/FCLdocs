@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2027-01-02",
+  "note": "仅为 D4 模型评分策略在既有冻结样本上的诊断统计；holdout 未盲审，不能解释为准确率提高。",
+  "modelRoot": "/home/xiaowei/FCLdocs/static/models/log-cls",
+  "weightsSha256": "4ec8aa26f61c6a76d9892dd987dd43e65367bf0c86d356caa6a7b973a183018f",
+  "stats": {
+    "samplesRequested": 265,
+    "samplesChecked": 265,
+    "skippedMissing": 0,
+    "preTotalScoredNodes": 5110,
+    "postTotalScoredNodes": 4744,
+    "samplesWithFewerScoredNodes": 90,
+    "totalSkippedDuplicateNodes": 247,
+    "samplesWithSkippedDuplicates": 73,
+    "samplesScoredZero": 5,
+    "preSamplesScoredZero": 5,
+    "resultsAllUncalibrated": true,
+    "modelScoringMetaPresent": 265,
+    "pipeline": {
+      "ruleSource": 257,
+      "modelSource": 0,
+      "none": 8,
+      "modelAssisted": 25,
+      "provisional": 0,
+      "needsConfirmation": 109,
+      "ruleSovereigntyViolations": 0,
+      "weakRefMatch": 97,
+      "weakRefEligible": 247
+    },
+    "prePipeline": {
+      "weakRefMatch": 91,
+      "weakRefEligible": 253,
+      "ruleSource": 261,
+      "modelSource": 0,
+      "none": 0
+    }
+  },
+  "reduction": {
+    "nodeScoreCallsPre": 5110,
+    "nodeScoreCallsPost": 4744,
+    "nodeScoreCallsReduction": 366,
+    "reductionRate": 0.0716,
+    "meanPreScoredNodes": 19.28,
+    "meanPostScoredNodes": 17.9
+  }
+}

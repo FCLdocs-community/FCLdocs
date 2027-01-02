@@ -287,6 +287,7 @@ module.exports = {
 
   clientModules: [
     require.resolve('./src/clientModules/loadingOverlay.js'),
+    require.resolve('./src/clientModules/preloadDiagnostics.js'),
   ],
 
   plugins: [

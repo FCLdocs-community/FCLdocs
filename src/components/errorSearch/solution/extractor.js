@@ -4185,8 +4185,12 @@ export function extractEntities(text) {  const t = String(text || "");
         .filter((frame, i, all) => all.indexOf(frame) === i);
     } else {
       const skipPkg = /^(?:java|javax|jdk|sun|net\.minecraft|com\.mojang|org\.lwjgl|it\.unimi|org\.spongepowered|net\.fabricmc|org\.quiltmc|com\.llamalad7|net\.neoforged|cpw\.|net\.minecraftforge)\./;
-      for (const s of tail.matchAll(/\n\s*at\s+(?:[\w-]+\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^\n]*)/g)) {
-        if (skipPkg.test(s[1])) continue;
+      const plainFrames = Array.from(tail.matchAll(/\n\s*at\s+(?:[\w-]+\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^\n]*)/g))
+        .filter((s) => !skipPkg.test(s[1]));
+      e.glFrames = plainFrames.slice(0, 10)
+        .map((s) => `${s[1]}.${s[2]}`)
+        .filter((frame, i, all) => all.indexOf(frame) === i);
+      for (const s of plainFrames) {
         e.glCaller = s[1];
         e.glClass = s[1].split(".").pop();
         const jm = s[3].match(/~\[([^\]]+?\.jar)/) || s[3].match(/~\[([\w.-]+):[^\]]+\]/);
@@ -6141,7 +6145,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const mixinConfig = mixinScope.match(/Mixin \[([\w.-]+\.json):/i);
     if (mixinConfig) { e.mixinConfig = mixinConfig[1]; e.mixinName = (mixinScope.match(/Mixin \[[^:\n]+:([\w.$]+)\s+from mod/i) || [])[1] || e.mixinName; }
     // “The specified mixin ...” 是异常说明，不是缺失类名；只有可定位类标识时才设置 missingClass。
-    if (/^The\b/.test(e.missingClass || "")) delete e.missingClass;
+    if (/^(?:The|Could)\b/i.test(e.missingClass || "")) delete e.missingClass;
   }
   // 入口加载时缺类：fabric-api 类=缺前置；Minecraft 类=模组版本不对
   if (e.type === "fabric_entrypoint" && /ClassNotFoundException|NoClassDefFoundError/i.test(t)) {
@@ -6193,7 +6197,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const depOf = (c) => (/^net\.caffeinemc\.mods\.sodium\./.test(c) ? "sodium"
       : /^net\.irisshaders\.(?:iris|oculus)\./.test(c) ? "iris"
       : /^org\.embeddedt\.embeddium\./.test(c) ? "embeddium"
-      : /^me\.jellysquid\.mods\.sodium\./.test(c) ? "sodium"
+      : /^(?:me\.jellysquid\.mods\.sodium|net\.caffeinemc\.mods\.sodium)\./.test(c) ? "sodium"
       : "");
     const withDep = occ.filter((m) => depOf(m[1].replace(/\//g, ".")));
     const late = withDep.filter((m) => m.index > t.length * 0.5);
@@ -6687,19 +6691,23 @@ export function extractEntities(text) {  const t = String(text || "");
       const frame = t.slice(m.index, m.index + 2000);
       const tf = frame.match(/at (?:TRANSFORMER\/)?([\w-]+)@[^/\n]*\/([\w.$]+)\.([\w$]+)\(/);
       if (!tf) continue;
-      const callerMod = tf[1];
+      const handlerOwner = frame.match(/handler\$\w+\$([\w-]+)\$(\w+)\(/);
+      const callerMod = handlerOwner?.[1] || tf[1];
       const hostFull = tf[2];
-      const method = tf[3];
+      const method = handlerOwner?.[2] || tf[3];
       // 缺失类就在调用方自己的包里（例如 mcopilot 调 dev.chefe.mcopilot...UiDataFeed$WhenMappings）：
       // 是调用方 jar 自己少了类，不能把包段 ui/data 误当成某个依赖模组的 id
       const callerPkg = hostFull.replace(/\.[^.]+$/, "");
       if (cls === callerPkg || cls.startsWith(`${callerPkg}.`)) continue;
       const callerPkgSegs = callerPkg.split(".");
       let dep = "";
-      for (const seg of segs) {
-        if (seg.length < 3 || seg === callerMod || callerPkgSegs.includes(seg)) continue;
+      for (const seg of dep ? [] : segs) {
+        // net/objectweb 等是 Java 包或库命名空间，不能仅凭同名 jar 当成业务模组。
+        if (seg.length < 3 || seg === callerMod || callerPkgSegs.includes(seg)
+            || /^(?:net|org|com|io|dev|objectweb|asm)$/i.test(seg)) continue;
         const jarRe = new RegExp(`(?:^|[^\\w-])${seg}[-_][^\\s]*?\\.jar`, "i");
-        if (installed[seg] || jarRe.test(t) || new RegExp(`from mod ${seg}\\b`, "i").test(t)) {
+        if (installed[seg] || jarRe.test(t) || new RegExp(`from mod ${seg}\\b`, "i").test(t)
+            || (seg === 'sodium' && /^net\.caffeinemc\.mods\.sodium\./.test(cls))) {
           dep = seg;
           break;
         }
@@ -6714,7 +6722,7 @@ export function extractEntities(text) {  const t = String(text || "");
         }
       }
       e.type = "api_mismatch";
-      e.apiCaller = callerMod;
+      e.apiCaller = e.apiDepOwner || e.apiDepFrameMod || callerMod;
       e.apiDep = dep;
       e.apiDepVersion = ver;
       e.apiClass = cls;
@@ -10668,7 +10676,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.mixinConfig = (finalMixinApply[1].match(/^([\w.-]+\.json):/) || [])[1] || e.mixinConfig || "";
     e.mixinName = (finalMixinApply[1].match(/\.json:([\w.$]+)\s+from mod/) || [])[1] || e.mixinName;
     e.mixinException = "MixinApplyError";
-    if (/^The\b/.test(e.missingClass || "")) delete e.missingClass;
+    if (/^(?:The|Could)\b/i.test(e.missingClass || "")) delete e.missingClass;
     delete e.suspectPage; delete e.priority;
   }
   // 类初始化包装里的最终 UnsatisfiedLinkError 是原生根因；不得把 “Could not initialize class” 拆成前置。
@@ -11129,6 +11137,22 @@ export function extractEntities(text) {  const t = String(text || "");
       e.finalEvidence = { id: 'missing-class-evidence', lineNo, raw: miss[0].trim(), kind: 'exception', stage: 'runtime', severity: 'error', role: 'primary', exception: 'ClassNotFoundException' };
       delete e.priority; delete e.suspectPage;
     }
+  }
+  // 最终缺类可能到报告尾段才被识别；Sodium 的包命名空间可明确提供方，
+  // handler$...$iris$... 同时证明调用方，不能把 net 或外层 minecraft 当模组。
+  if (e.type === 'missing_class' && /^(?:net|objectweb)$/i.test(e.apiDep || '')) delete e.apiDep;
+  const sodiumMissing = e.type === 'missing_class'
+    && /^(?:Caused by:\s*)?(?:java\.lang\.)?(?:NoClassDefFoundError|ClassNotFoundException):\s*net[./]caffeinemc[./]mods[./]sodium[./]/m.test(t)
+    && /handler\$\w+\$iris\$\w+\(/.test(t);
+  if (sodiumMissing) {
+    const miss = Array.from(t.matchAll(/(?:Caused by:\s*)?(?:java\.lang\.)?(?:NoClassDefFoundError|ClassNotFoundException):\s*([\w.$/]+)/g)).pop();
+    const host = t.match(/([\w.$]+)\.handler\$\w+\$iris\$(\w+)\(/);
+    e.type = 'api_mismatch'; e.apiDep = 'sodium'; e.apiDepUnknown = false;
+    e.apiCaller = 'iris'; e.apiCallerMod = 'iris'; e.apiDepOwner = 'iris';
+    e.apiClass = miss?.[1].replace(/\//g, '.') || e.missingClass;
+    e.apiHost = host?.[1].split('.').pop() || 'SystemReport'; e.apiMethod = host?.[2] || '';
+    e.modId = 'iris'; e.modName = 'iris'; e.finalAttributedMod = 'iris';
+    e.missingClass = e.apiClass; delete e.suspectPage; delete e.priority;
   }
   e.evidence = extractEvidence(t);
   // 稳定结构化事实接口是模板读取日志事实的唯一来源，不再输出旧扁平字段。

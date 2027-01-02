@@ -396,6 +396,23 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.worldSessionLock) {
+    return {
+      fault: "单人世界会话锁失效（Lock is no longer valid）",
+      evidence: A([
+        e.finalEvidence?.raw || "java.lang.IllegalStateException: Lock is no longer valid",
+        "；LevelStorage$Session.checkValid 在创建存档处理器时拒绝继续，随后 Starting integrated server 崩溃",
+      ]).join(""),
+      steps: [
+        "先完全退出游戏并确认没有另一个实例或服务器进程打开同一存档，再重新进入世界",
+        "备份存档后在测试副本中复现；检查云同步、文件占用、磁盘空间与存档目录读写权限",
+        "若锁文件或 session.lock 残留，先结束所有相关进程，再由启动器/游戏重新创建会话；不要直接删除 level.dat 或整个世界",
+        "只有确认存档目录被外部程序反复占用或同步时，才暂停同步并重新验证",
+      ],
+      notes: ["这是世界会话锁校验失败，不是配方 JSON 或普通渲染异常；日志没有证明应移除某个模组"],
+    };
+  }
+
   if (e.type === "recipe_parse") {
     const mod = e.recipeMod || "涉及模组";
     return {
@@ -417,6 +434,25 @@ function buildSolutionRaw(fault, entities) {
       notes: [e.finalEvidence?.severity === 'error' && /Unknown item/i.test(e.finalEvidence?.raw || '')
         ? "这是配方引用物品缺失，不是普通 JSON 语法错误；被跳过不等同于游戏已经正常启动"
         : "这类报错只是部分配方被跳过；如果游戏还能启动，先按报错里的模组更新即可"],
+    };
+  }
+
+  if (e.type === "data_parse_general" && e.imageTexture) {
+    const mod = String(e.imageResource || "").split(":")[0] || "资源所属模组";
+    return {
+      fault: `动态纹理帧尺寸不匹配（${mod}）`,
+      evidence: A([
+        e.finalEvidence?.raw || `Image ${e.imageResource || "未知资源"} 尺寸不是帧尺寸的整数倍`,
+        e.imageSize && e.imageFrameSize ? `；图片尺寸 ${e.imageSize}，声明的帧尺寸 ${e.imageFrameSize}` : "",
+        "；纹理无法按声明帧数正确切分，属于资源内容问题",
+      ]).join(""),
+      steps: [
+        `更新或重新下载 ${mod} 中提供 ${e.imageResource || "该动态纹理"} 的构建，确认图片宽高均为帧尺寸的整数倍`,
+        "若纹理由资源包覆盖，先换回默认资源包；再检查覆盖同一路径的资源包是否符合原版帧尺寸约定",
+        `临时移出 ${mod} 或相关资源包做对照；不要通过补装 ClassNotFoundException 所指类来修复图片尺寸问题`,
+        "保留资源路径、图片尺寸与帧尺寸反馈资源包或模组维护者",
+      ],
+      notes: ["图片尺寸不匹配不是 Java 缺类；游戏后续是否退出仍以最终进程状态为准"],
     };
   }
 
@@ -994,6 +1030,19 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "missing_dep" && e.finalEvidence?.id === 'language-provider-missing') {
+    return {
+      fault: `${e.modId || '该模组'} 缺少 ${e.depId} 语言提供器`,
+      evidence: e.finalEvidence.raw,
+      steps: [
+        `安装与当前 Minecraft、Forge/NeoForge 和 ${e.modId || '该模组'} 匹配的 ${e.depId}，版本满足 ${formatRange(e.depRange || '[5.3,)')}`,
+        `保留 ${e.modId || '请求模组'}，补齐 ${e.depId} 后再启动；不要用删除 jar 内元数据的方式绕过语言提供器检查`,
+        "后续出现的其它模组异常可能是加载链中断的次生结果；先确认 pre-loading 阶段不再报缺少语言提供器",
+      ],
+      notes: ["日志明确缺少的是语言提供器，不是普通 Java 库或可选模组"],
+    };
+  }
+
   if (e.type === "missing_dep" && e.unsupportedDependencies?.length) {
     const rows = e.unsupportedDependencies;
     return {
@@ -1486,6 +1535,32 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "keymapping_api_mismatch") {
+    return {
+      fault: `${e.keymappingMod || '业务模组'} 的按键注册 API 与当前 Minecraft 不匹配`,
+      evidence: e.finalEvidence?.raw || 'KeyBinding 构造方法签名不匹配',
+      steps: [
+        `更新 ${e.keymappingMod || '该模组'} 到明确支持当前 Minecraft 与加载器的构建，核对 KeyBinding 构造参数和按键映射 API`,
+        '备份后临时移出该模组验证；不要通过重装游戏核心或删除 KeyBinding 来修复',
+        '保留完整 NoSuchMethodError 签名和入口栈，反馈给对应维护者',
+      ],
+      notes: ['失败发生在客户端入口初始化，尚未进入世界；签名不匹配不是按键文件损坏'],
+    };
+  }
+
+  if (e.type === "forge_config_registration") {
+    return {
+      fault: `${e.configCallerMod ? `${e.configCallerMod} 经 ` : ''}${e.configMod || '业务模组'} 在 Forge 配置注册阶段调用失败`,
+      evidence: e.finalEvidence?.raw || 'Where is minecraft???!',
+      steps: [
+        `对齐 ${e.configCallerMod || '调用方'}、${e.configMod || '配置库'} 与当前 Forge 的版本；配置注册时模组容器尚未激活，不能仅凭一条 RuntimeException 断言配置库单独损坏`,
+        '备份后临时移出该模组验证，并保留 Fragmentum/ForgeConfigService 的完整初始化栈',
+        '若刚更新 Forge 或配置库，先恢复此前配套版本；不要修改游戏核心 jar',
+      ],
+      notes: ['这是配置注册调用链失败，不是存档或按键映射问题'],
+    };
+  }
+
   if (e.type === "keymapping_npe") {
     const mod = e.keyModName || e.keyModId || "该模组";
     return {
@@ -1643,25 +1718,47 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "shutdown_watchdog") {
+    if (e.watchdogEvidenceIncomplete) {
+      return {
+        fault: "游戏关闭阶段出现 ModernFix watchdog 活动（触发行未保留）",
+        evidence: A([
+          e.watchdogError ? `线程转储：${e.watchdogError}` : "ModernFix integrated server watchdog 正在生成线程转储",
+          "；日志没有保留 single server tick / shutdown timeout 触发行，不能仅凭线程存在认定具体超时原因",
+        ]).join(""),
+        steps: [
+          "先备份存档并等待正常关闭；若进程仍卡住，记录 watchdog 线程转储前后的最后操作",
+          "更新或回退 ModernFix，确认它与当前 Minecraft、加载器配套",
+          "复现时导出完整 latest.log 与崩溃报告，重点核对 watchdog 前的世界生成、保存和渲染任务",
+        ],
+        notes: ["已确认 watchdog 参与关闭阶段，但具体超时对象与因果尚未由这份日志证明"],
+      };
+    }
     const watchdogFacts = A([
       e.watchdogDesc ? `崩溃报告描述：${e.watchdogDesc}` : "",
       e.watchdogError ? `异常：${e.watchdogError}` : "",
       e.watchdogThread ? `日志线程：${e.watchdogThread}` : "",
       e.watchdogSaving ? `关闭前保存流程出现过维度 ${e.lastDimension || "（日志未注明）"}（不代表已完整写入）` : "",
+      e.watchdogContext || "",
     ]);
     return {
-      fault: "关闭游戏超时（Client shutdown watchdog）",
+      fault: e.watchdogKind === 'server-tick' ? "服务器 tick 超时并触发 watchdog" : "关闭游戏超时（Client shutdown watchdog）",
       evidence: A([
         watchdogFacts.length ? watchdogFacts.join("；") : "关闭游戏时触发了 Client shutdown watchdog",
-        "；Client shutdown watchdog 线程在等待游戏关闭时超时并生成了崩溃报告",
+        e.watchdogKind === 'server-tick' ? "；ModernFix 记录单个服务器 tick 超过阈值，并输出线程转储" : "；Client shutdown watchdog 线程在等待游戏关闭时超时并生成了崩溃报告",
       ]).join(""),
-      steps: [
+      steps: A([
         "先等待正常关闭完成；若必须强制结束，备份存档，因为未保存内容仍可能丢失",
-        "每次退出都卡的话，先关闭光影或换一个渲染器再试",
-        "如果仍然卡住，请更新或移除最近加入的渲染、UI 类模组",
-        "保留关闭阶段的完整日志，确认 watchdog 前最后一个正在执行的保存或渲染任务",
-      ],
-      notes: ["日志显示关闭流程超时，不等于已经证明主线程卡死；保存流程出现过也不代表所有写入均已成功，强制关闭前仍应备份存档"],
+        e.watchdogKind === 'server-tick'
+          ? `核对 tick 超时前的世界生成与卸载任务${e.watchdogMod ? `，线程转储指向 ${e.watchdogMod}` : ""}；更新该组件到与当前游戏配套的构建，或临时关闭其世界生成/卸载功能做对照`
+          : "每次退出都卡的话，先关闭光影或换一个渲染器再试",
+        e.watchdogContext
+          ? `Distant Horizons 的锁等待和世界生成异常只是上下文${e.watchdogCausalityUnproven ? "，尚未证明它导致 watchdog" : ""}；先在副本中关闭 DH 世界生成验证，不要直接删除存档`
+          : "如果仍然卡住，请更新或移除最近加入的渲染、UI 类模组",
+        "保留关闭阶段的完整日志，确认 watchdog 前最后一个正在执行的保存、世界生成或渲染任务",
+      ]),
+      notes: [e.watchdogContext
+        ? "watchdog 是终止结果；DH 世界生成异常与锁等待需分别验证因果，保存流程出现过也不代表所有写入均已成功"
+        : "日志显示关闭流程超时，不等于已经证明主线程卡死；保存流程出现过也不代表所有写入均已成功，强制关闭前仍应备份存档"],
     };
   }
 
@@ -1910,12 +2007,14 @@ function buildSolutionRaw(fault, entities) {
 
   if (e.type === "module_name_conflict") {
     const runtimeModule = /^(?:java\.[\w.]+|jsr\d+)$/i.test(e.moduleName || "");
-    const culprit = runtimeModule ? `同时读取多个 ${e.duplicateModuleName} 的运行时模块` : `与 ${e.moduleName || "报错模块"} 对应的 jar`;
+    const culprit = runtimeModule || /^(?:minecraft|client|server)$/i.test(e.moduleName || "")
+      ? `同时读取多个 ${e.duplicateModuleName} 的提供方（${e.moduleName || "报错模块"} 是运行时模块名，不是具体 jar）`
+      : `与 ${e.moduleName || "报错模块"} 对应的 jar`;
     return {
       fault: `JVM 模块名冲突（${e.duplicateModuleName}）`,
       evidence: e.moduleConflictMessage || `java.lang.module.ResolutionException: Module ${e.moduleName} reads more than one module named ${e.duplicateModuleName}`,
       steps: A([
-        runtimeModule
+        runtimeModule || /^(?:minecraft|client|server)$/i.test(e.moduleName || "")
           ? `先核对启动器附带的 Java 运行时与 libraries 是否配套；${e.moduleName} 是运行时模块名，不要把它当成 mods 中的 jar 或模组 ID 移出`
           : `先在 mods 中找到并备份移出 ${culprit}，再启动做对照；日志把它报成同时读取两个 ${e.duplicateModuleName} 模块，应先隔离这个具体 jar`,
         `若隔离后不再报错，检查父 jar 的 Jar-in-Jar 目录是否还内嵌了另一个声明为 ${e.duplicateModuleName} 的库；分别查看父 jar 与内嵌库的模块描述，不要仅凭文件名判断`,
@@ -3335,6 +3434,29 @@ function buildSolutionRaw(fault, entities) {
         ]),
       };
     }
+    if (e.loaderRange) {
+      // 英文 Fabric Fix 只有 Loader 替换建议、没有结构化 reqs 时，仍须保留同份解析结果里的 API 约束。
+      const seenApi = new Set();
+      const extraReqs = (e.fabricApiRequirements || []).filter((r) => {
+        if (r.id !== 'fabric-api' || seenApi.has(r.range)) return false;
+        seenApi.add(r.range);
+        return true;
+      });
+      return {
+        fault: `Fabric Loader 版本过低（当前 ${cleanVersion(e.loaderVersion || "未知")}，需要 ${formatRange(e.loaderRange)}）`,
+        evidence: A([
+          e.finalEvidence?.raw || `Replace mod 'Fabric Loader' (fabricloader) ${e.loaderVersion || ""} with version ${e.loaderRange} or later.`,
+          ...extraReqs.map((r) => `；${r.id} 同时需要 ${formatRange(r.range)}，这是整套依赖约束的一部分`),
+        ]).join(""),
+        steps: A([
+          `通过启动器把 Fabric Loader 更新到满足 ${formatRange(e.loaderRange)} 且支持当前 Minecraft 的版本，确认实际加载的是新版本`,
+          ...extraReqs.map((r) => `同时安装或更新 fabric-api 到满足 ${formatRange(r.range)} 的构建；只升级 Loader 而留下不满足的 Fabric API 仍会解析失败`),
+          "不要只修改 fabric.mod.json 或日志里的版本号，Loader 仍会按真实版本拒绝启动",
+          "若不能升级 Loader，移除要求更高 Loader 的模组后复测",
+        ]),
+        notes: ["这是 Loader 版本约束，不是 ASM 无法读取 class 或 Java 版本问题"],
+      };
+    }
     const loaderName = e.loaderName === "Fabric" ? "Fabric Loader" : (e.loaderName || "加载器");
     const lv = e.loaderVersion ? `${loaderName} ${e.loaderVersion} ` : `当前 ${loaderName} `;
     const javaVersion = Number(e.classMajor) >= 49 ? Number(e.classMajor) - 44 : null;
@@ -4382,7 +4504,7 @@ function buildSolutionRaw(fault, entities) {
         : A([
           e.nativeCode ? `hs_err 头是 ${e.nativeCode}${e.nativeCodeHex ? `（${e.nativeCodeHex}）` : ""}` : "hs_err 报告原生崩溃",
           e.signal ? `，信号 ${e.signal}` : "",
-          e.nativeFrameMissing ? "；Problematic frame 后的具名帧属于其它线程，不能借用来确定当前 tid 的崩溃库" : `；崩溃帧是 ${mod || "本地库"}${off}${e.nativeFrame ? `（${e.nativeFrame}）` : ""}`,
+          e.nativeFrameMissing ? "；没有可用的当前线程 Problematic frame；不能借用其它线程帧，报告若只保留 Signal Handlers 注册表，它也不是崩溃帧，不能据此认定 libjvm.so 是故障库或实际致命信号" : `；崩溃帧是 ${mod || "本地库"}${off}${e.nativeFrame ? `（${e.nativeFrame}）` : ""}`,
           `，运行环境 ${e.jvmSummary || "Java"}${e.osName ? ` / ${e.osName}` : ""}${e.nativeFrameMissing ? "；当前线程的原生崩溃帧缺失" : "，属于 JVM 外的原生代码崩溃"}`,
           e.nativeEarlyContext ? `；早期另有 ${e.nativeEarlyContext} 初始化记录，但它不是这份 hs_err 的直接崩溃帧，需与原生栈分开排查` : "",
           e.hsErrPath ? `；hs_err 在 ${e.hsErrPath}` : "",
@@ -6471,15 +6593,15 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "native_lib") {
     if (/Java_org_lwjgl_system_linux_DynamicLinkLoader_ndlerror/i.test(e.libSymbol || "") && !e.archMismatch) {
       return {
-        fault: `${e.libMod || "Voxy"}${e.nativeCallerName && e.nativeCallerName !== e.libMod ? `（${e.nativeCallerName}）` : ""} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
+        fault: `${e.libMod || e.modId || e.finalAttributedMod || "调用方"}${e.nativeCallerName && e.nativeCallerName !== e.libMod ? `（${e.nativeCallerName}）` : ""} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
         evidence: A([
-          `${e.finalEvidence?.raw || e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "Voxy ThreadUtils 初始化"}`,
+          `${e.finalEvidence?.raw || e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "日志未给出具体调用帧"}`,
           e.libInitCascade ? "；后续 Could not initialize class 是初始化失败包装，不是缺少名为 Could 的 API 类" : "",
         ]).join(""),
         steps: [
           "优先核对启动器、LWJGL 桌面原生库、Java 运行时和 natives 是否来自同一套兼容安装",
           "清理并重新下载当前版本配套的 LWJGL/natives 后复测，不要手工混用其它平台的库",
-          `${e.libMod || "Voxy"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
+          `${e.libMod || e.modId || e.finalAttributedMod || "调用方"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
         ],
         notes: ["缺失符号由 LWJGL 桌面原生库提供，不能按普通业务模组原生库故障处理"],
       };
@@ -6774,12 +6896,12 @@ function buildSolutionRaw(fault, entities) {
     if (e.libSymbol) {
       if (/Java_org_lwjgl_system_linux_DynamicLinkLoader_ndlerror/i.test(e.libSymbol)) {
         return {
-          fault: `${e.libMod || "Voxy"} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
-          evidence: `${e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "Voxy ThreadUtils 初始化"}`,
+          fault: `${e.libMod || e.modId || e.finalAttributedMod || "调用方"} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
+          evidence: `${e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "日志未给出具体调用帧"}`,
           steps: [
             "优先核对启动器、LWJGL 桌面原生库、Java 运行时和 natives 是否来自同一套兼容安装",
             "清理并重新下载当前版本配套的 LWJGL/natives 后复测，不要手工混用其它平台的库",
-            `${e.libMod || "Voxy"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
+            `${e.libMod || e.modId || e.finalAttributedMod || "调用方"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
           ],
           notes: ["缺失符号由 LWJGL 桌面原生库提供，不能按普通业务模组原生库故障处理"],
         };
@@ -8147,7 +8269,36 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "linkage" && e.libraryConflict === 'oshi') {
+    return {
+      fault: 'OSHI 与 Minecraft 的系统报告接口不兼容',
+      evidence: e.finalEvidence?.raw || 'oshi.util.tuples.Pair does not implement java.util.Collection',
+      steps: [
+        '核对 Minecraft 与 OSHI 的版本配套，优先更新启动器或整合包提供的 OSHI 库',
+        '备份后回退最近替换的 OSHI/Minecraft 运行库，不要混用不同版本的 jar',
+        '保留 SystemReport 与 oshi-core 调用栈反馈整合包维护者；401 认证错误应另行处理',
+      ],
+      notes: ['二进制接口不匹配发生在系统报告/崩溃报告初始化，不是账号认证失败'],
+    };
+  }
+
   if (e.type === "api_mismatch") {
+    if (e.apiDep === 'sodium' && e.apiCaller === 'iris' && /^net\.caffeinemc\.mods\.sodium\./.test(e.apiClass || '')) {
+      return {
+        fault: "Iris 调用了当前环境缺失的 Sodium API",
+        evidence: A([
+          e.finalEvidence?.raw || `ClassNotFoundException: ${e.apiClass}`,
+          `；调用帧位于 Iris 的 ${e.apiHost || 'SystemReport'}${e.apiMethod ? `.${e.apiMethod}` : ''}，缺失类属于 Sodium，但模组列表没有可提供该类的 Sodium 构建`,
+        ]).join(""),
+        steps: [
+          "安装或更新与当前 Minecraft、加载器和 Iris 配套的 Sodium；确认其包含 net.caffeinemc.mods.sodium.api.vertex.serializer.VertexSerializer",
+          "如果已装 Sodium，先核对 Iris 所需的 Sodium 版本并更新两者，避免只更新其中一方",
+          "Iris 的变换调用帧不是 Sodium 本体；不要把它归因为 NeoForge 缺类，也不要把 net 当成需要安装的模组",
+          "日志没有证明应删除世界存档；该失败发生在运行时的系统信息收集路径",
+        ],
+        notes: ["缺类命名空间明确属于 Sodium；Iris 是已确认调用方，NeoForge 不是该 API 的提供方"],
+      };
+    }
     if (e.apiCaller && e.apiCaller === e.apiDep) {
       return {
         fault: `${e.apiDep} 的自身兼容类在最终启动链中缺失`,
@@ -9890,6 +10041,22 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "mixin") {
+    const priorityMerge = String(e.finalEvidence?.raw || '').match(/with priority\s+(\d+)\s+cannot inject[\s\S]*?merged by\s+([\w.$]+)\s+with priority\s+(\d+)/i);
+    if (priorityMerge) {
+      const mergedBy = priorityMerge[2];
+      const merger = /net\.caffeinemc\.mods\.lithium\./i.test(mergedBy) ? 'lithium（LevelMixin）' : mergedBy.split('.').pop();
+      return {
+        fault: `Mixin 同优先级注入合并冲突（${e.modId || "涉及模组"} 与 ${merger}，priority ${priorityMerge[1]}）`,
+        evidence: e.finalEvidence.raw,
+        steps: [
+          `更新 ${e.modId || "涉及模组"} 和 ${merger} 到互相兼容、且支持当前 Minecraft 的构建；两者都以 priority ${priorityMerge[1]} 修改同一 Level.getBlockState 注入点`,
+          `没有兼容更新时，在备份实例中临时移出 ${e.modId || "涉及模组"} 或 ${merger} 做单项对照，确认是哪一方未适配当前目标方法`,
+          "不要手改 jar 里的 priority 或目标方法名绕过；这只能掩盖版本不兼容，并可能破坏世界生成逻辑",
+          "保留完整 InvalidInjectionException 与 Mixin 配置信息反馈维护者",
+        ],
+        notes: ["日志明确给出同优先级 merged by 冲突；不是普通目标方法缺失，也不能仅归责给生成 handler 所在类"],
+      };
+    }
     if (e.mixinLvtOpcode != null) {
       return {
         fault: `${e.modId || '模组'} 的 Mixin ${e.mixinName || ''} 局部变量表与目标类不兼容（opcode ${e.mixinLvtOpcode}）`,
@@ -10490,7 +10657,7 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "shader_precision_missing") {
     const mod = e.precisionMod || "该模组";
     return {
-      fault: `${mod} 的着色器资源需要当前后端不支持的精度声明（${e.precisionResource || "对应着色器"}）`,
+      fault: /Language version/i.test(e.precisionDetail || "") ? `${mod} 的着色器语言版本不被当前编译器支持（${e.precisionResource || "对应着色器"}）` : `${mod} 的着色器资源需要当前后端不支持的精度声明（${e.precisionResource || "对应着色器"}）`,
       evidence: `${e.precisionResource || "着色器资源"} 报精度限定符缺失${e.precisionDetail ? `：${e.precisionDetail}` : ""}；这是着色器资源与图形后端能力不匹配，不是空指针异常`,
       steps: [
         `先更新 ${mod} 到支持当前 Minecraft 与渲染器的构建，并重新启动验证`,
@@ -10583,23 +10750,28 @@ function buildSolutionRaw(fault, entities) {
     if (e.shaderCompile) {
       const mod = e.shaderMod || "";
       const diagnostics = String(e.shaderError || "").split(/\r?\n/).filter((line) => /ERROR:/.test(line)).slice(0, 3);
-      const invalidVersion = /Invalid shader version number|Profile .* is not available/i.test(e.shaderError || "");
+      const invalidVersion = /Invalid shader version number|Profile .* is not available|Language version/i.test(e.shaderError || "");
+      const languageMismatch = String(e.shaderError || '').match(/Language version\s+'([^']+)'\s+unknown,[^\n]*only supports up to version\s+'([^']+)'/i);
       return {
-        fault: `${invalidVersion ? "着色器版本/核心配置不被当前驱动接受" : "模组着色器编译失败"}${mod ? `（${mod}）` : ""}`,
+        fault: languageMismatch
+          ? `${mod || "该模组"} 的着色器要求 GLSL ${languageMismatch[1]}，当前编译器只支持到 ${languageMismatch[2]}`
+          : `${invalidVersion ? "着色器版本/核心配置不被当前驱动接受" : "模组着色器编译失败"}${mod ? `（${mod}）` : ""}`,
         evidence: A([
           e.shaderCompile,
           ...diagnostics,
           e.shaderClass ? `，失败在 ${e.shaderClass}` : "",
           e.shaderJar ? `（${e.shaderJar}）` : "",
-          "；这是模组着色器初始化时的真实编译诊断，不是缺前置",
+          languageMismatch ? `；错误明确来自 GLSL ${languageMismatch[1]} 与 ${languageMismatch[2]} 的语言版本不兼容，后续 uint / 变量报错是连带诊断` : "；这是模组着色器初始化时的真实编译诊断，不是缺前置",
         ]).join(""),
         steps: A([
-          mod ? `把模组 ${mod} 更新到支持当前 Minecraft、渲染栈与 GPU 驱动的构建；没有更新就暂时移除` : "更新或暂时移除抛编译错误的模组",
-          invalidVersion ? "核对 GPU 是否支持日志要求的 shader version/core profile，并更新驱动；不要仅通过降低画质绕过驱动不支持的版本" : "核对 GPU 驱动与当前渲染后端是否支持该着色器阶段",
-          "移除后确认能进游戏，再向作者反馈着色器名称和 ERROR 行",
-          "先不要删存档，失败发生在着色器初始化阶段",
+          mod ? `核对 ${mod} 的发布说明，换用支持当前渲染后端/GPU 驱动编译能力的构建；不要只修改 shader 文件强行降版本` : "核对提供该着色器的模组或资源包与当前渲染后端是否配套",
+          languageMismatch ? "在测试副本中切换渲染器或图形后端做对照，确认哪套编译器支持该 GLSL 版本；更新驱动只能作为辅助检查" : "核对 GPU 驱动与当前渲染后端是否支持该着色器阶段",
+          "恢复默认资源包并关闭光影后复测，排除覆盖同名 shader 的资源包",
+          "仍失败时保留完整 Shader compilation log 反馈模组或渲染组件维护者",
         ]),
-        notes: [getFact(e, "logHasFabricApi", false) ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
+        notes: [languageMismatch
+          ? `直接原因是 GLSL ${languageMismatch[1]} 不被仅支持到 ${languageMismatch[2]} 的编译器接受，不是普通缺前置或图片帧尺寸问题`
+          : getFact(e, "logHasFabricApi", false) ? "这不是缺前置模组，移除 fabric-api 无效" : "这不是缺前置模组，移除其它模组无效"],
       };
     }
     if (e.shaderId || e.shaderFile) {
@@ -12215,6 +12387,11 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "gl_framebuffer" || e.type === "gl_framebuffer_attachment") {
+    const callerFacts = A([
+      e.glFrames?.length ? `真实调用链：${e.glFrames.join(" → ")}` : "",
+      e.glParticipants?.length ? `；调用帧中的 Mixin 参与方：${e.glParticipants.join("、")}（参与不等同于责任归属）` : "",
+      e.fbSuspectedNone ? "；崩溃报告为 Suspected Mods: NONE" : "",
+    ]).join("");
     if (e.glFbIncomplete) {
       const r = String(e.renderer || "").toLowerCase();
       const hint = e.rendererHint || "";
@@ -12222,28 +12399,26 @@ function buildSolutionRaw(fault, entities) {
       const isKW = /krypton|\bkw\b/.test(r) || /krypton/i.test(hint);
       const other = isMG ? "Krypton Wrapper（KW）" : isKW ? "MobileGlues（MG）" : "另一个渲染器（KW / MG / Zink）";
       return {
-        fault: "启动时建帧缓冲失败，渲染器没能创建画面缓冲（GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT）",
+        fault: e.glMod
+          ? `${e.glMod} 创建自定义渲染目标时帧缓冲附件不完整（GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT）`
+          : "原版渲染目标初始化时帧缓冲附件不完整（GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT）",
         evidence: A([
-          e.glFbRaw || `日志原文：${e.glFbIncomplete ? "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT" : ""}`,
+          e.glRaw || e.glFbRaw || "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT",
           e.fbDesc ? `，崩溃阶段是 Description: ${e.fbDesc}` : "",
           e.backendApi ? `；渲染后端：${e.backendApi}` : "",
-          e.fbGlDebug && e.fbGlDebug.length
-            ? `；同一时段 GL 还报了：${e.fbGlDebug.join(" / ")}`
-            : "",
-          e.fbCallerVanilla
-            ? e.fbHasMainTarget
-              ? "；报错位置在原版 MainTarget / RenderTarget 初始化，不是涉及模组主动调用"
-              : "；报错位置在原版 RenderTarget 初始化，不是涉及模组主动调用"
-            : "",
+          e.fbGlDebug && e.fbGlDebug.length ? `；同一时段 GL 还报了：${e.fbGlDebug.join(" / ")}` : "",
+          callerFacts,
+          e.fbCallerVanilla && !e.glMod ? "；最终失败帧是原版 RenderTarget，不能据此断言某个业务模组主动调用" : "",
         ]).join(""),
         steps: A([
           `先把渲染器换成${other}再启动：FCL 里长按实例的“启动”，在渲染器里改选`,
-          e.backendApi ? `如果换过渲染器还报同样的错，到启动器的渲染器设置里关掉它的扩展/自定义后端，让 Backend API 恢复成默认的 GL 路径` : "如果换过渲染器还报同样的错，到启动器的渲染器设置里关掉扩展项",
+          e.glMod ? `更新 ${e.glMod} 到与当前 Minecraft 和渲染器匹配的版本；若调用链经过 Ponder/Catnip，则核对 Ponder 与其 Catnip 依赖是否同套构建` : "先核对启动器、游戏客户端与渲染器版本是否配套；Suspected Mods: NONE 时不要凭 Mixin 标注点名移除模组",
+          e.backendApi ? "如果换过渲染器还报同样的错，到启动器的渲染器设置里关掉它的扩展/自定义后端，让 Backend API 恢复成默认的 GL 路径" : "如果换过渲染器还报同样的错，到启动器的渲染器设置里关掉扩展项",
           "在测试副本中暂时关闭光影，并把渲染距离降到 8 区块做对照；这些设置用于缩小触发条件，不能证明显存不足",
-          "改完还崩溃的话，更新 FCL 与渲染器插件，并保留完整日志、Backend API 和 GL 调试输出反馈给渲染器作者",
+          e.glMod ? `不需要 ${e.glMod} 的话，移除它` : "仍崩溃时保留完整日志、Backend API 和 GL 调试输出反馈渲染器维护者",
         ]),
         notes: [
-          "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT 只证明帧缓冲附件组合未被接受；不能据此断言显存不足或某种 GL 格式非法。报错发生在进主菜单之前，先验证渲染器组合，不要盲目删除 mods",
+          e.glMod ? "调用链已确认该模组参与自定义渲染目标创建；但附件组合为何被拒绝仍需结合渲染器验证" : "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT 只证明帧缓冲附件组合未被接受；不能据此断言显存不足、模组责任或某种 GL 格式非法",
         ],
       };
     }
@@ -12253,17 +12428,19 @@ function buildSolutionRaw(fault, entities) {
         ? "把渲染器从 Krypton 换成 MobileGlues（MG），重启后再试"
         : "把渲染器从 Krypton 换成另一个渲染器，重启后再试")
       : "换一个渲染器后重试";
-    const glRaw = e.glRaw || "GL_FRAMEBUFFER_UNSUPPORTED";
+    const glRaw = e.glRaw || e.glFbRaw || "GL_FRAMEBUFFER_UNSUPPORTED";
     return {
-      fault: e.glStatus ? `帧缓冲不支持（glCheckFramebufferStatus 返回 ${e.glStatus}）` : "帧缓冲不支持（GL_FRAMEBUFFER_UNSUPPORTED）",
-      evidence: e.glCaller
-        ? `${e.glCaller}${e.glMod ? `（模组 ${e.glMod}）` : ""} 请求模板缓冲时，渲染器创建帧缓冲失败（${glRaw}）${e.glFrames?.length ? `；真实调用链 ${e.glFrames.join(" → ")}` : ""}`
-        : `模组要求带模板缓冲的帧缓冲，渲染器不支持（${glRaw}）`,
+      fault: e.glMod ? `${e.glMod} 请求的帧缓冲不被当前渲染器支持（GL_FRAMEBUFFER_UNSUPPORTED）` : "帧缓冲不被当前渲染器支持（GL_FRAMEBUFFER_UNSUPPORTED）",
+      evidence: A([
+        glRaw,
+        e.glMod ? `；真实调用方 ${e.glMod}` : "；最终调用帧位于原版 RenderTarget 路径",
+        callerFacts,
+      ]).join(""),
       steps: A([
         first,
-        e.glMod ? `更新 ${e.glMod} 到与当前 Minecraft 和渲染器匹配的版本` : e.fbCallerVanilla ? "这是原版渲染初始化路径，不要把 minecraft 当成需要更新或移除的模组" : "如果仍崩溃，核对日志中真实模组调用帧，不要凭原版调用帧点名模组",
+        e.glMod ? `更新 ${e.glMod} 到与当前 Minecraft 和渲染器匹配的版本` : "先按原版渲染初始化路径核对启动器、游戏客户端与渲染器版本是否配套；Suspected Mods: NONE 时不要把 Mixin 参与方当成已确认责任模组",
         e.glMod && e.glFrames?.some((f) => /CustomRenderTarget|UIRenderHelper/.test(f)) ? "同时检查该 UI 框架及同版本依赖的自定义渲染目标路径；调用链已由真实栈确认，不要把它淡化为无关的原版初始化" : "",
-        e.glMod ? `不需要 ${e.glMod} 的话，移除它` : e.fbCallerVanilla ? "检查启动器、游戏客户端与渲染器版本是否配套，再复现确认" : "如果仍然崩溃，请移除最近安装的渲染类模组",
+        e.glMod ? `不需要 ${e.glMod} 的话，移除它` : "仍崩溃时保留完整日志和渲染器版本反馈维护者",
       ]),
     };
   }

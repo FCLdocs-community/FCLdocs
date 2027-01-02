@@ -50,7 +50,7 @@ export function readBundle(bundle, root = HDD_ROOT, maxTotal = 2 * 1024 * 1024) 
     const p = path.join(dir, fn);
     let st;
     try { st = fs.statSync(p); } catch { continue; }
-    if (!st.isFile() || st.size > 4 * 1024 * 1024) continue;
+    if (!st.isFile()) continue;
     const cap = Math.min(st.size, perFileCap, Math.max(0, maxTotal - total));
     if (cap <= 0) break;
     const fd = fs.openSync(p, 'r');

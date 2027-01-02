@@ -668,6 +668,11 @@ export function detectLaunchState(text) {
   if (/A critical error occurred instantiating the gui factory for mod\s+[\w.-]+/i.test(raw)
       && !/logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(serverJoinlessRaw)) return 'failed';
   if (hasSavedWorldShutdown(raw)) return 'normal';
+  if (/logged in with entity id|加入了游戏/i.test(raw) && /Stopping server/i.test(raw)
+      && /Saving players/i.test(raw) && /Saving worlds/i.test(raw) && /OpenJDK exited with code\s*:?\s*0\b/i.test(raw)
+      && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Reported exception thrown|hs_err_pid/i.test(raw)) return 'normal';
+  if (/Game entered main loop!/i.test(raw)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status:\s*exit (?:status|code):\s*-?(?:0x[\da-f]+|[1-9]\d*)|OpenJDK exited with code\s*:?\s*-?(?:0x[\da-f]+|[1-9]\d*)/i.test(raw)) return 'normal';
   if (/Saving and pausing game[\s\S]{0,1000}Saving chunks for level/i.test(raw)
       && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Reported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(raw)) return 'normal';
   if (/Stopping!\s*(?:\r?\n|$)[\s\S]{0,6000}?Shutdown failure![\s\S]{0,3000}?(?:TextureManager\.close|Minecraft\.close)/i.test(raw)
@@ -710,11 +715,11 @@ export function detectLaunchState(text) {
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(raw)) return 'unknown';
   if (/NoSuchMethodError:\s*'?[\w$]+\s+org\.lwjgl\.openal\.ALC10\.alcGetCurrentContext\([^\n]*[\s\S]{0,5000}?com\.sonicether\.soundphysics\.SoundPhysics\.setupEFX/i.test(raw)) return 'failed';
   if (/Mod ID:\s*'[^']+',\s*Requested by:\s*'[^']+',\s*Expected range:\s*'[^']*',\s*Actual version:/i.test(raw)
-      && /Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw)) return 'failed';
+      && /Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw)) return 'unknown';
   if (/Missing or unsupported mandatory dependencies/i.test(raw)) {
     const dependencyAt = raw.search(/Missing or unsupported mandatory dependencies/i);
     // 依赖检查报错后仍进入目标启动或类转换，只能确认阻塞事实，不能补写进程终态。
-    if (/Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw.slice(dependencyAt))) return 'failed';
+    if (/Launching target\s+'|Transformed (?:ModLauncher target )?/i.test(raw.slice(dependencyAt))) return 'unknown';
   }
   if (/Found duplicate mods|Duplicate mods found|zip END header not found|ClassTweakerFormatException|NoClassDefFoundError:\s*com[./]llamalad7[./]mixinextras[./]MixinExtrasBootstrap|Exception in thread "main"[\s\S]*?NoSuchMethodError|mio\.Wrapper[^\n]*InvocationTargetException[\s\S]*?NoSuchMethodError/i.test(raw)) return 'failed';
   if (/Caught error loading resourcepacks, removing all selected resourcepacks/i.test(raw)
@@ -727,7 +732,7 @@ export function detectLaunchState(text) {
     /broken implementation of[\s\S]{0,500}?NoClassDefFoundError/i.test(raw);
   if (failed) return 'failed';
   const started =
-    /sound engine started|created:\s*\d+x\d+.*atlas|time from main menu to in-game|total time to load game|loaded \d+ advancements|title-screen-operable|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw);
+    /sound engine started|game entered main loop!|created:\s*\d+x\d+.*atlas|time from main menu to in-game|total time to load game|loaded \d+ advancements|title-screen-operable|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw);
   return started ? 'normal' : 'unknown';
 }
 

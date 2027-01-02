@@ -655,7 +655,8 @@ describe('日志审计第 6 批回归', () => {
       '[main/INFO]: Transformed ModLauncher target net.minecraft.client.main.Main',
     ].join('\n');
     expect(detectOutcome(log)).toBe('unknown');
-    expect(detectLaunchState(log)).toBe('failed');
+    // Launching target 只是加载阶段标记，没有进程退出或致命终止证据。
+    expect(detectLaunchState(log)).toBe('unknown');
   });
 });
 
@@ -1624,7 +1625,8 @@ describe('日志审计第 7 批回归', () => {
 
   it('第 10 批：销毁渲染目标按 Voxy 调用光影目标归因，不误责 Embeddium', () => {
     const c = analyzeLog(model, readBundle('Y5cxw6'), []);
-    expect(c.rootCause.lineNo).toBe(18);
+    // 超大 bundle 现在完整读取到同次启动的崩溃报告；根因回选报告内重复的最终异常。
+    expect(c.rootCause.lineNo).toBe(3633);
     expect(c.entities.frameMod).toBe('voxy');
     expect(c.entities.frameModCallee).toBe('oculus');
     expect(c.solution.fault).toContain('voxy');
@@ -1904,8 +1906,9 @@ describe('日志审计第 7 批回归', () => {
 
   it('第 11 批：OOM 不把 Guava 分配帧当业务模组', () => {
     const c = analyzeLog(model, readBundle('6VVHSY'), []);
-    expect(c.entities.modId).toBe('xiaoxiang_cultivation-0.3.377');
-    expect(c.entities.oomMod).toBe('xiaoxiang_cultivation-0.3.377');
+    // 完整读取后可由 jar 映射到真实模组 ID，不把版本号拼进 ID。
+    expect(c.entities.modId).toBe('xiaoxiang_cultivation');
+    expect(c.entities.oomMod).toBe('xiaoxiang_cultivation');
     expect(JSON.stringify(c.solution)).not.toContain('移出 client');
   }, 20000);
 

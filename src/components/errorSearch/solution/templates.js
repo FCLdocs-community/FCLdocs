@@ -406,8 +406,10 @@ function buildSolutionRaw(fault, entities) {
         "；JSON 语法或引用的注册项不完整，配方加载被跳过",
       ]).join(""),
       steps: A([
-        e.recipeFile ? `先备份并检查 ${e.recipeFile} 对应的配方文件，修正 JSON 语法或更新提供它的模组` : `检查 ${mod} 的配方 JSON 文件，修正语法错误`,
-        `把 ${mod} 更新到与当前 Minecraft 版本匹配的构建，或暂时移出它对比启动`,
+        /Unknown registry key|No key (?:id|amount)|Failed to parse either/i.test(e.recipeError || "")
+          ? `先核对配方 ${e.recipeId || mod} 引用的物品、流体或标签由哪个模组/数据包提供，并确认它与 ${mod} 版本配套`
+          : e.recipeFile ? `先备份并检查 ${e.recipeFile} 对应的配方文件，修正 JSON 语法或更新提供它的模组` : `检查 ${mod} 的配方 JSON 文件，修正语法错误`,
+        `把 ${mod} 和缺失引用项的提供方更新到与当前 Minecraft 版本匹配的构建，或暂时移出它对比启动`,
         "如果同时有多个模组报配方解析错误，先逐个移出最近更新的模组定位来源",
         "确认数据包和模组版本一致，别混用不同游戏版本的文件",
       ]),
@@ -536,6 +538,18 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "ioexception" || e.finalEvidence?.exception === "EOFException") {
     const eof = e.finalEvidence?.exception === "EOFException" || /EOFException/.test(e.finalEvidence?.raw || "");
     const externalProgram = e.externalProgram || (e.finalEvidence?.raw || "").match(/Cannot run program\s+"([^"]+)"/i)?.[1] || "";
+    if (/Protected resources are unavailable with Java instrumentation/i.test(e.finalEvidence?.raw || "")) {
+      return {
+        fault: `Java instrumentation 阻止读取受保护资源${e.modId ? `，导致 ${e.modId} 初始化失败` : ""}`,
+        evidence: e.finalEvidence.raw,
+        steps: [
+          "核对启动器、Java agent 和 instrumentation 相关 JVM 参数，移除不需要的 agent 后用默认启动参数做对照",
+          "若必须使用该 agent，更新到支持当前 Java 和游戏加载器的版本，并确认其资源重写规则没有拦截模组资源",
+          "保留入口初始化异常链向维护者反馈；不要仅凭这条 I/O 提示重新下载 jar 或处理后台认证错误",
+        ],
+        notes: ["Protected resources 是 instrumentation 的资源保护检查失败，不是普通磁盘 I/O；日志中的认证错误是独立问题"],
+      };
+    }
     if (e.warningOnly && externalProgram) {
       return {
         fault: `游戏尝试启动外部程序 ${externalProgram} 失败，但日志显示游戏已继续运行`,
@@ -2628,17 +2642,29 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "runtime_task_npe") {
+    if (/PositionedSoundRecord\.<init>|WorldClient\.playSound|NetHandlerPlayClient\.handleSoundEffect/i.test(e.runtimeFrame || "")) {
+      return {
+        fault: "客户端播放音效时声音资源或声音事件无效，触发空指针",
+        evidence: A(["Error executing task", e.finalEvidence?.raw || "NullPointerException", e.runtimeFrame ? `；代表调用帧 ${e.runtimeFrame}` : ""].filter(Boolean)).join(""),
+        steps: [
+          "检查最近更换的资源包和 sounds.json，核对 sounds_event 与对应音效文件是否存在、路径是否有效",
+          "在测试副本中暂时移出最近加入的声音资源包，再逐个启用定位问题资源",
+          "保留完整声音播放异常栈；当前栈只有原版音效帧，不能确定具体模组，也不要直接要求更新模组版本",
+        ],
+        notes: ["调用栈证明故障发生在音效资源加载/播放路径，未点名具体模组；FutureTask 和 runGameLoop 只是任务包装帧"],
+      };
+    }
     return {
       fault: `客户端任务执行时发生空指针${e.taskCount > 1 ? `（日志记录 ${e.taskCount} 次）` : ""}`,
       evidence: A([
-        `Error executing task${e.taskCount > 1 ? `，共 ${e.taskCount} 次` : ""}`,
+        `Error executing task${e.taskCount > 1 ? `，共 ${e.taskCount} 次` : ""}；`,
         `NullPointerException${e.npe ? `: ${e.npe}` : "（未给出消息）"}`,
         e.runtimeFrame ? `；代表调用帧 ${e.runtimeFrame}` : "",
-      ]).join("；"),
+      ]).join(""),
       steps: [
         "先备份当前实例，暂时移出最近更新的客户端模组后重启，确认任务循环空指针是否仍出现",
         e.runtimeFrame ? `保留包含 ${e.runtimeFrame} 的完整日志，按该帧所属模组核对当前 Minecraft 与加载器兼容构建` : "保留完整任务异常栈，按首个真实模组调用帧核对兼容构建",
-        "若最小实例仍复现，再核对客户端、服务端与数据包模组版本是否一致",
+        "调用栈只证明客户端处理音效包时出错；音效来源未点名具体模组，不要仅凭 FutureTask 包装帧认定版本冲突",
         "修复后连续进入世界和切换维度，确认不再出现 Error executing task",
       ],
       notes: ["这是任务执行阶段的真实故障；已经进入世界或最后显示 Stopping 都不能把它当作无故障正常日志"],
@@ -2745,6 +2771,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "runtime_npe") {
+    if (/cofh\.asm\.LoadingPlugin\.versionCheck/.test(e.finalAttributedFrame || "") || /CoFHCore-\[[^\]]+\][\w.+-]+\.jar/.test(e.finalEvidence?.raw || "")) {
+      return {
+        fault: "CoFHCore 在类初始化期间执行版本检查时触发空指针",
+        evidence: A([e.finalEvidence?.raw || "NullPointerException", e.finalAttributedFrame ? `；调用帧 ${e.finalAttributedFrame}` : ""].filter(Boolean)).join(""),
+        steps: [
+          "先更新或暂时移出 CoFHCore，使用与当前 Minecraft、Forge 配套的构建复验版本检查",
+          "日志中的 .jar.zip 是另外几个损坏文件，应分别校验完整性；不要把它们与 CoFHCore 初始化空指针合并归因",
+          "若仍复现，保留 versionCheck 和 <clinit> 调用栈反馈维护者；没有证据表明需要先更新渲染器",
+        ],
+        notes: ["根因是 CoFHCore 版本检查/类初始化空指针，不是事件处理触发，也不是普通渲染故障"],
+      };
+    }
     const earlierInit = e.earlierInitFailure;
     const earlierInitText = earlierInit ? `此前 ${earlierInit.modId} 初始化已失败：${earlierInit.kind}: ${earlierInit.detail}` : "";
     if (e.cacioFailure) {
@@ -3954,6 +3992,22 @@ function buildSolutionRaw(fault, entities) {
         ]),
       };
     }
+    if (/^(libjvm|jvm)\.(so|dll|dylib)$/i.test(mod) && !e.internalError && /shaderc|Shaderc|nshaderc_compile_into_spv/i.test(`${e.javaStackTop || ""} ${e.nativeJavaBusinessFrame || ""} ${e.nativeCallerFrame || ""}`)) {
+      return {
+        fault: "着色器编译的原生调用链崩溃（LWJGL shaderc / JVM upcall）",
+        evidence: A([
+          `hs_err 崩溃帧落在 ${mod}${off}，Java 调用链经过 LWJGL shaderc 编译 SPIR-V`,
+          e.nativeJavaBusinessFrame ? `；关键 Java 帧 ${e.nativeJavaBusinessFrame}` : e.javaStackTop ? `；关键 Java 帧 ${e.javaStackTop}` : "",
+          "；日志没有内存耗尽证据，不能据此确认 JVM 自身缺陷或要求降低内存",
+        ]).join(""),
+        steps: [
+          "核对 Java、LWJGL 与 shaderc 是否为当前 Minecraft/渲染组件要求的配套构建",
+          "更新 RenderPearl 与光影/渲染组件后，在测试副本中关闭光影做对照",
+          "保留维度切换、创建 pipeline 和完整 shaderc 调用栈反馈对应渲染组件维护者",
+        ],
+        notes: ["jvm.dll 帧是 upcall 崩溃位置；实际调用链是 RenderPearl 经 LWJGL FFM/JNI 进入 shaderc，不是已确认的 JVM 根因"],
+      };
+    }
     if (/^(libjvm|jvm)\.(so|dll|dylib)$/i.test(mod) && !e.internalError) {
       return {
         fault: `JVM 自身原生崩溃${e.nativeCode ? `（${e.nativeCode}）` : e.signal ? `（${e.signal}）` : ""}（${mod}）`,
@@ -4013,21 +4067,21 @@ function buildSolutionRaw(fault, entities) {
         fault: `macOS 的 OpenGL 框架崩溃${e.signal ? `（${e.signal}）` : ""} / GLEngine`,
         evidence: A([
           e.signal ? `hs_err 报告 ${e.signal}` : "hs_err 报告原生崩溃",
-          `；崩溃帧是 GLEngine${off}（gleUpdateCtxDirtyStateForBufStampChange），这是 macOS 自带的 OpenGL 框架，苹果早已停止维护，它只是把 OpenGL 调用转成 Metal`,
+          `；崩溃帧是 GLEngine${off}（gleUpdateCtxDirtyStateForBufStampChange），这是 macOS 自带的 OpenGL 框架`,
           hw ? `；这台机器是 ${hw}` : "",
           e.javaStackTop ? `；崩溃前最后一次 GL 调用是 ${e.javaStackTop}` : "",
           e.hsErrPath ? `；hs_err 在 ${e.hsErrPath}` : "",
         ]).join(""),
         steps: A([
-          "先关掉光影（Iris 里的光影包换成“无”），把渲染距离、画质调低，再启动一次；光影最容易把大量 GL 调用堆到系统 OpenGL 框架上",
-          "把 Iris / Sodium 这两个渲染模组更新到支持当前 Minecraft 版本的最新版，旧版常给系统 OpenGL 传不合法的缓冲数据",
+          "先关掉光影，把渲染距离、画质调低，再启动一次做对照；这只用于缩小范围，日志没有证明光影是根因",
+          "检查 Iris / Sodium 与当前 Minecraft、RenderPearl 的版本配套；日志中的渲染调用帧只是排查候选，不是已确认根因",
           e.logHasAlwaysPreTouch
             ? "启动器里的 JVM 参数恢复默认（去掉 -XX:+AlwaysPreTouch 之类的手动参数），把实例内存调小一些再试"
             : "启动器里的 JVM 参数恢复默认（去掉手动调优类参数），把实例内存调小一些再试",
           "更新启动器和 Java 到最新版后再启动一次；仍然崩就换一个更轻量的光影包，或暂时不装光影玩",
         ]),
         notes: [
-          "崩溃发生在 macOS 自带的 OpenGL 框架里（苹果已废弃 OpenGL），不是存档坏了，也不是涉及模组的 Java 异常",
+          "崩溃发生在 macOS 自带的 OpenGL 框架里；Sodium/Iris 调用链只是排查上下文，不能据此确认具体模组或存档损坏",
           "日志里“Failed to create shader rendering pipeline, disabling shaders”是光影加载失败后的自动降级，游戏还能继续跑；真正结束进程的是这次的 hs_err",
         ],
       };
@@ -4252,6 +4306,11 @@ function buildSolutionRaw(fault, entities) {
     for (const r of reqs) if (isEnvTarget(r) && !envTargets.some((x) => x.target === r.target)) envTargets.push(r);
     const depTargets = reqs.filter((r) => !isEnvTarget(r));
     const steps = [];
+    const extraMissing = (e.depIssues || e.deps || []).filter((d) => d.missing || !d.actual || d.range === "[MISSING]");
+    for (const d of extraMissing) steps.push(`安装与 ${d.modId || "请求方"} 配套的 ${d.id} ${d.range && d.range !== "[MISSING]" ? formatRange(d.range) : ""}；Java 版本问题与这些缺失项需一起处理`);
+    for (const d of (e.depIssues || []).filter((row) => !/^java$/i.test(row.id) && !extraMissing.includes(row))) {
+      steps.push(`同时核对次级依赖：${d.modId || "请求方"} 需要 ${d.id} ${formatRange(d.range)}；修复 Java 后仍需单独确认该模组依赖满足要求`);
+    }
     // 1) 环境类要求先点名（按日志里出现的顺序）：换模组版本时要对着这些数字选
     for (const r of envTargets) {
       const want = formatRange(r.range);
@@ -4801,6 +4860,23 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "version_mismatch" && (e.depIssues || []).length > 1
+      && !e.logHasFabricLoader && !e.dependencyIssues?.length && !e.fixReplace && !e.secondaryModIncompatibilities?.length) {
+    const rows = e.depIssues;
+    const wrong = rows.filter((d) => !d.missing);
+    const missing = rows.filter((d) => d.missing);
+    return {
+      fault: `多个模组依赖同时冲突（${wrong.length} 条版本不符、${missing.length} 项缺失；涉及 ${Array.from(new Set(rows.map((d) => ({ neoforge: "NeoForge", forge: "Forge", minecraft: "Minecraft", java: "Java" })[d.id] || d.id))).join("、")}）`,
+      evidence: rows.map((d) => `${d.modId || "请求方"} 需要 ${d.id} ${formatRange(d.range)}，当前${d.missing ? "未安装" : `为 ${cleanVersion(d.actual)}`}`).join("；"),
+      steps: [
+        ...wrong.map((d) => `把 ${d.id} 调整为满足 ${formatRange(d.range)} 的版本，或改用支持当前 ${d.id} 的 ${d.modId} 构建`),
+        ...missing.map((d) => `为 ${d.modId} 安装 ${d.id} ${formatRange(d.range)}`),
+        `一次处理完整清单：${Array.from(new Set(rows.map((d) => d.id))).join("、")}；不要只改最后一条报错对应的模组`,
+      ],
+      notes: ["这是多请求方、多依赖的混合阻塞；不能把全部责任归给最后一条依赖或单一请求方"],
+    };
+  }
+
   if (e.type === "version_mismatch") {
     const range = formatRange(e.expected);
     const conflictRoutes = renderConflictRoutes(e);
@@ -5246,15 +5322,17 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "mod_file_missing") {
+    const unreadable = /Unable to read the jar file/i.test(e.finalEvidence?.raw || "");
+    const jar = String(e.missingModFile || "").split(/[\\/]/).pop() || "日志点名的 jar";
     return {
-      fault: `模组文件缺失（${String(e.missingModFile || "").split(/[\\/]/).pop() || "日志点名的 jar"}）`,
-      evidence: `FileNotFoundException: ${e.missingModFile || "日志点名的模组 jar"} (No such file or directory)${e.modId ? `；调用方 ${e.modId}` : ""}`,
+      fault: `模组文件${unreadable ? "无法读取或缺失" : "缺失"}（${jar}）`,
+      evidence: unreadable ? e.finalEvidence.raw : `FileNotFoundException: ${e.missingModFile || "日志点名的模组 jar"} (No such file or directory)${e.modId ? `；调用方 ${e.modId}` : ""}`,
       steps: [
-        `核对并重新下载 ${e.missingModFile || "日志点名的模组 jar"}，确认路径与实例实际安装位置一致`,
+        `核对 ${jar} 是否存在、是否完整且可读，并从可信发布页重新下载；确认实例实际安装位置与加载器读取路径一致`,
         "通过启动器校验实例文件，排除整合包迁移、手动移动或下载不完整造成的缺文件",
-        "不要只处理早期原生库或认证警告：最终崩溃报告指向这个不存在的文件",
+        unreadable ? "修复该文件后重新验证 coremod 加载；后续 NEI 等调用方的缺类只是下游表现，不要只处理调用方 jar" : "不要只处理早期原生库或认证警告：最终文件缺失证据优先",
       ],
-      notes: ["最终 FileNotFoundException 与早期原生库加载失败是独立现场，不能互相替代"],
+      notes: [unreadable ? "日志明确点名该 jar 无法读取并伴随 FileNotFoundException；NEI 只是调用方，不是缺失文件的提供方" : "最终 FileNotFoundException 与早期原生库加载失败是独立现场，不能互相替代"],
     };
   }
 
@@ -5965,6 +6043,19 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "mod_metadata" && e.metaAuthorListWarning) {
+    return {
+      fault: "模组 mcmod.info 的 authorList 字段类型错误，加载器已忽略该元数据",
+      evidence: e.finalEvidence?.raw || "JsonSyntaxException: Expected BEGIN_ARRAY but was STRING at path $.authorList",
+      steps: [
+        "把 mcmod.info 的 authorList 改为 JSON 字符串数组，或暂时移出该 mcmod.info 做对照",
+        "用整合包维护者提供的原始文件恢复，不要手工替换整个模组 jar",
+        "单独记录日志中的后台网络异常；当前没有证据表明它导致最终崩溃",
+      ],
+      notes: ["这是被忽略的元数据警告，不是最终崩溃归属；后台网络错误不能证明 eating 或 SignPicture 是崩溃模组"],
+    };
+  }
+
   if (e.type === "mod_metadata" && e.metaModId) {
     return {
       fault: `模组 ${e.metaModId} 的 mods.toml 缺少必填元数据`,
@@ -6112,7 +6203,7 @@ function buildSolutionRaw(fault, entities) {
             ? "更新启动器及其 JNA 运行时到明确支持当前 Android 系统的构建；不要通过删除游戏模组修复启动器原生库缺失"
             : `更新 ${owner} 到明确支持当前 Minecraft、加载器和 Android 平台的构建，或备份后临时移出它做对照`,
           `核对启动器提取的 JNA 与 ${owner} 原生组件是否完整、同架构；清理该组件的 natives 缓存后让启动器重新解压`,
-          "不要从桌面 Linux 包复制 libm.so.6 或其它动态库到手机目录；若整合包依赖未适配 Android 的原生组件，应更换对应构建",
+          `不要从桌面 Linux 包复制 ${e.libMissing || "其它"} 或其它动态库到手机目录；若整合包依赖未适配 Android 的原生组件，应更换对应构建`,
           "保留完整 UnsatisfiedLinkError、调用帧和启动器/组件版本反馈维护者",
         ],
         notes: [`最终证据是 ${e.libMissing} 加载失败；调用方按真实栈帧归属，不能据此断言 Java 损坏或其它未点名模组是根因`],
@@ -6366,6 +6457,18 @@ function buildSolutionRaw(fault, entities) {
           "无法确认提供方时不要删除启动器缓存中的临时 .so，也不要把符号缺失解释成文件损坏；保留完整异常反馈维护者",
         ],
         notes: ["cannot locate symbol 证明库与运行环境的符号接口不匹配，不证明文件损坏；早期 libc.so.6 加载失败也应单独核对"],
+      };
+    }
+    if (/^libSDL3\.so$/i.test(e.libName || "") || /Failed to locate library:\s*libSDL3\.so/i.test(e.lib || "")) {
+      return {
+        fault: "LWJGL 的 SDL3 原生运行库缺失或不兼容",
+        evidence: e.finalEvidence?.raw || e.lib || "Failed to locate library: libSDL3.so",
+        steps: [
+          "更新启动器及当前 Minecraft 配套的 LWJGL/SDL3 natives，确认库文件、架构和 Java 运行时来自同一套安装",
+          "清理启动器中该版本的 LWJGL/natives 缓存后重新下载完整运行库",
+          "日志未点名业务模组时，不要通过删除模组或手工复制其它平台的 libSDL3.so 修复",
+        ],
+        notes: ["这是 LWJGL SDL3 运行库加载失败；Suspected Mods: NONE 或没有业务调用帧时不能猜测模组归属"],
       };
     }
     if (e.android || /\.so$/i.test(e.libName || "")) {
@@ -6702,7 +6805,7 @@ function buildSolutionRaw(fault, entities) {
         fault: `JVM 拒绝内存上限参数 ${opt}`,
         evidence: A([
           `JVM 报 Invalid maximum heap size: ${opt}`,
-          "，并提示 The specified size exceeds the maximum representable size",
+          e.jvmHeapErrorRaw?.includes("The specified size exceeds") ? "，并提示 The specified size exceeds the maximum representable size" : "",
           e.javaVersion ? `；当前 Java 是 ${e.javaVersion}` : "",
           "；日志没有给出当前 JVM 的实际堆上限，不能据此断定 Java 位数",
         ]).join(""),
@@ -6785,6 +6888,30 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "window_context_failed") {
+    if (/primary monitor|glfwGetPrimaryMonitor/i.test(`${e.finalEvidence?.raw || ""} ${e.windowContextMessage || ""}`)) {
+      return {
+        fault: "无法找到主显示器，GLFW 图形窗口初始化失败",
+        evidence: e.finalEvidence?.raw || e.windowContextMessage || "Failed to find a primary monitor",
+        steps: [
+          "确认设备已连接可用显示器；远程桌面、无头环境或显示器休眠时，先恢复有效显示会话再启动",
+          "更新启动器、图形驱动及当前游戏配套的 LWJGL/GLFW 原生库，避免多套图形后端混用",
+          "用启动器切换另一套图形后端做对照；日志没有点名业务模组时，不要先删除模组",
+        ],
+        notes: ["主显示器枚举发生在窗口创建前；这是图形显示环境问题，不是 JVM 内存参数或存档问题"],
+      };
+    }
+    if (/SDLException|EGL_BAD_ACCESS|eglMakeCurrent/i.test(`${e.finalEvidence?.raw || ""} ${e.windowContextMessage || ""}`)) {
+      return {
+        fault: "SDL/EGL 图形上下文切换失败，窗口无法完成初始化",
+        evidence: e.finalEvidence?.raw || e.windowContextMessage || "eglMakeCurrent failed",
+        steps: [
+          "更新启动器、图形驱动以及 LWJGL/SDL/EGL 兼容组件，确认它们与当前 Minecraft 和系统配套",
+          "在测试副本中切换可用的图形后端做对照，检查是否由多窗口或后台渲染任务争用当前 EGL 上下文",
+          "保留 SDLException、EGL_BAD_ACCESS 和完整调用栈反馈启动器或图形兼容组件维护者",
+        ],
+        notes: ["最终证据是 EGL 上下文切换失败；bettercrashes 等崩溃报告增强模组不能替代这个图形根因"],
+      };
+    }
     return {
       fault: "图形窗口上下文未创建成功，客户端在初始化窗口时退出",
       evidence: A([
@@ -6967,14 +7094,14 @@ function buildSolutionRaw(fault, entities) {
     if (/Memory/i.test(name) || /RAM/i.test(e.reqTitle || "") || e.reqNeedGB) {
       return {
         fault: A([
-          "分配内存低于整合包要求，启动前检查拦截了启动",
+          e.reqStage === 'resource-reload' ? "客户端初始化/资源重载阶段，内存要求检查中止了启动" : "分配内存低于整合包要求，启动检查拦截了启动",
           needG ? `（要求至少 ${needG}G，当前 ${haveG ? `${haveG}G` : "更低"}）` : "",
         ]).join(""),
         evidence: A([
           `日志里的致命错误：The unmet requirement is: "${name}"`,
           who,
           e.reqBody ? `；${e.reqBody}` : "",
-          "；游戏被启动前检查拦下，Java 进程随后以退出码 1 结束",
+          e.reqStage === 'resource-reload' ? "；游戏已完成客户端资源重载，随后被内存要求检查中止" : "；游戏被启动检查拦下，Java 进程随后以退出码 1 结束",
         ]).join(""),
         steps: A([
           haveG
@@ -6987,7 +7114,7 @@ function buildSolutionRaw(fault, entities) {
           "调整后仍提示同样的要求，就检查是不是改了错误的实例（多开/分身场景下配置容易写到另一个实例）",
         ]),
         notes: A([
-          "这是整合包自带的启动前检查（常见于 itlt 这类“启动要求检查”模组），不是崩溃，也不是涉及模组的 Java 异常",
+          e.reqStage === 'resource-reload' ? "这是客户端初始化/资源重载阶段触发的整合包内存要求检查，不是崩溃，也不是涉及模组的 Java 异常" : "这是整合包自带的启动检查（常见于 itlt 这类“启动要求检查”模组），不是崩溃，也不是涉及模组的 Java 异常",
           "日志里同时出现的 Permission denied / IOException 是它在后台尝试弹出提示窗口失败留下的噪声，不是主因",
         ]),
       };
@@ -7007,7 +7134,7 @@ function buildSolutionRaw(fault, entities) {
         "仍然不满足就去整合包主页查看要求，或者先移除那个“启动要求检查”类模组，再启动一次确认游戏本体没问题",
       ]),
       notes: [
-        "这是整合包自带的启动前检查，不是崩溃",
+        e.reqStage === 'resource-reload' ? "这是客户端初始化/资源重载阶段触发的整合包要求检查，不是崩溃" : "这是整合包自带的启动检查，不是崩溃",
         "日志里同时出现的 Permission denied / IOException 是后台尝试弹出提示窗口失败留下的噪声，不是主因",
       ],
     };
@@ -7807,7 +7934,7 @@ function buildSolutionRaw(fault, entities) {
           "清理启动器中该版本的 LWJGL/natives 缓存后让启动器重新下载完整运行库",
           "不要通过删除业务模组或单独补一个同名 jar 修复；这是窗口后端运行库缺类",
         ],
-        notes: ["最终崩溃报告点名 SDL/SDLPlatform 缺类；早期 Cacio 代理缺类不是这次最终窗口初始化失败的原因"],
+        notes: ["最终报告点名 SDL/SDLPlatform 缺类；应修复 LWJGL 窗口后端，早期其它缺类不能覆盖这个最终原因"],
       };
     }
     if (/^(?:org\.objectweb\.asm|com\.google\.common|java\.|jdk\.)/i.test(e.missingCallerClass || "") && /^(?:NoClassDefFoundError|ClassNotFoundException)$/.test(e.finalEvidence?.exception || "")) {
@@ -8561,6 +8688,22 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "concurrent_mod") {
+    if (e.concurrentSoundEngine) {
+      return {
+        fault: "客户端停服时 SoundEngine 遍历声音表发生并发修改",
+        evidence: A([
+          "Unreported exception thrown!；java.util.ConcurrentModificationException",
+          "；调用链是 SoundEngine.tick → SoundManager.tick → Minecraft.close，日志没有点名修改声音表的第三方模组",
+          e.finalEvidence?.raw ? `；原文：${e.finalEvidence.raw}` : "",
+        ]).join(""),
+        steps: [
+          "先确认这是执行停服后的关闭阶段异常，不是启动失败；保留日志并正常重启游戏",
+          "用默认资源包对照，备份后更新最近修改音效、资源包或声音管理的模组",
+          "若每次停服都复现，记录完整 SoundEngine 调用栈并反馈对应声音/资源组件维护者；不要仅凭 theseus 外层帧卸载启动器",
+        ],
+        notes: ["theseus 的 MinecraftLaunch.relaunch 只是最外层启动帧，不能作为并发修改根因；日志未证明具体模组修改了声音表"],
+      };
+    }
     if (e.concurrentShutdown) {
       return {
         fault: "客户端正常停服后的纹理清理发生并发修改（关闭阶段故障）",
@@ -8750,6 +8893,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "linkage") {
+    if (e.reflectionFieldWarning) {
+      return {
+        fault: `${e.hostClass || e.hostMod || "模组"} 初始化时查找字段 ${e.member || ""} 失败`,
+        evidence: `${e.finalEvidence?.raw || `java.lang.NoSuchFieldException: ${e.member || "字段未给出"}`}${e.hostClass ? `；调用方 ${e.hostClass}` : ""}；日志没有证明因此崩溃`,
+        steps: [
+          `备份后核对 ${e.hostClass || e.hostMod || "该模组"} 与当前 Minecraft、Java 的兼容性；仍复现时暂时移出对应组件做对照`,
+          "把这条初始化异常与后续是否出现崩溃报告分开记录；若游戏继续运行，它只证明该初始化功能失败",
+          "不要仅凭字段名 parameters 就修改 Java 参数或其它模组版本；需由维护者核对该字段所属类的版本",
+        ],
+        notes: ["这是初始化过程中被打印的反射字段警告，不是 NoSuchFieldError，也没有证据表明它是进程退出根因"],
+      };
+    }
     if (e.linkKind === "IncompatibleClassChangeError" && e.linkageCallerMod) {
       return {
         fault: `${e.linkageCallerMod} 的类覆盖了 ${e.iccTargetMod || "前置类"} 的 final 方法，初始化失败（IncompatibleClassChangeError）`,
@@ -9672,7 +9827,7 @@ function buildSolutionRaw(fault, entities) {
         : e.injectKindByMethod && e.injectorMethod
           ? A([
               `Critical injection failure: ${e.injectorKind || "Injector"} ${e.injectorMethod}${e.injectorSig || ""} in ${e.injectKindByMethod}.mixins.json:${e.injectMixinByMethod || "Mixin"}`,
-              ` failed injection check, (0/1) succeeded. Scanned ${e.scannedCount != null ? e.scannedCount : 1} target(s)${e.scannedZero ? refmapLabel(e) ? `，并使用 refmap ${refmapLabel(e)}` : "" : ""}`,
+              ` failed injection check, (${e.injectionSucceeded || "0"}/${e.injectionTotal || (e.scannedCount != null ? e.scannedCount : 1)}) succeeded. Scanned ${e.scannedCount != null ? e.scannedCount : 1} target(s)${e.scannedZero ? refmapLabel(e) ? `，并使用 refmap ${refmapLabel(e)}` : "" : ""}`,
             ]).join("")
         : e.accessorField
           ? (() => {
@@ -9696,7 +9851,7 @@ function buildSolutionRaw(fault, entities) {
               : A([
                   `${e.modId || "涉及模组"} 的 ${e.mixinName || "Mixin"}`,
                   e.mixinCallback ? ` 回调 ${e.mixinCallback}` : "",
-                  " 注入失败（failed injection check, 0/1 succeeded）",
+                  ` 注入失败（failed injection check, ${e.injectionSucceeded || "0"}/${e.injectionTotal || (e.scannedCount != null ? e.scannedCount : 1)} succeeded）`,
                   e.targetClass ? `，目标是 ${e.targetClass}` : (e.scannedZero ? `，日志显示 Scanned 0 target(s)${refmapLabel(e) ? `，并使用 refmap ${refmapLabel(e)}` : ""}` : ""),
                   e.failedMod ? `，最终 Failed to create mod instance. ModID: ${e.failedMod}` : "",
                   e.classTransformers && e.classTransformers.length ? `；实例同时装了 ${e.classTransformers[0].name}，日志未证明它导致本次注入失败` : "",
@@ -9988,7 +10143,7 @@ function buildSolutionRaw(fault, entities) {
     return {
       fault: xmx && e.totalMB
         ? (e.freeMB
-            ? `内存不够用：电脑总内存 ${e.totalMB}M，给 Java 分了 ${e.xmxMB}M，启动时系统只剩 ${e.freeMB}M 空闲`
+            ? `内存不够用：电脑总内存 ${e.totalMB}M，给 Java 分了 ${e.xmxMB}M，原生内存分配失败时系统只剩 ${e.freeMB}M 空闲`
             : `内存不够用：给 Java 分了 ${e.xmxMB}M，但系统无法再分配`)
         : e.nativeAllocRaw
           ? "原生内存分配失败（物理内存是否不足未确认）"
@@ -10010,7 +10165,7 @@ function buildSolutionRaw(fault, entities) {
             : "把最大内存（-Xmx）调小，一般别超过电脑总内存的一半，给系统和游戏的原生库留空间"
           : "先关闭不需要的后台程序并记录系统可用内存；不要仅凭这次原生分配失败断定物理内存不足",
         xmx
-          ? `启动前把浏览器、其它游戏、视频软件关掉，给系统空出内存（当前 -Xmx${e.xmxMB}M${e.freeMB ? `，日志里启动时只剩 ${e.freeMB}M 空闲` : ""}）`
+          ? `把浏览器、其它游戏、视频软件关掉，给系统空出内存（当前 -Xmx${e.xmxMB}M${e.freeMB ? `，分配失败时系统只剩 ${e.freeMB}M 空闲` : ""}）`
           : "启动前把浏览器、其它游戏、视频软件关掉，给系统空出内存",
         e.totalMB && e.freeMB ? "内存还是不够，就换更小的整合包，或减少模组数量、降低渲染距离" : "若系统仍有余量，结合 hs_err 检查进程地址空间或特定库是否持续分配/泄漏",
         "改完重启游戏再试；仍失败时结合 hs_err 的线程栈排查持续分配原生内存的模组或库",
@@ -10523,7 +10678,7 @@ function buildSolutionRaw(fault, entities) {
     const isBlock = !e.entityType && !!e.blockEntityType;
     const type = e.entityType || e.blockEntityType;
     const modId = type && type.includes(":") ? type.split(":")[0] : "";
-    const crashMod = modId || e.tickMod || "";
+    const crashMod = e.tickMod || modId || "";
     const vanilla = crashMod === "minecraft";
     const le = e.tickLinkError;
     if (e.tickRootCause) {
@@ -10574,6 +10729,19 @@ function buildSolutionRaw(fault, entities) {
           memberRef ? `，调用的成员 ${memberRef}${le.targetJar ? ` 在 ${le.targetJar}` : ""}` : "",
         ]).join("")
       : "";
+    if (e.tickErrorKind === "ConcurrentModificationException" && !le) {
+      return {
+        fault: `${type || "实体"} tick 时发生并发修改；实体类型本身不能确定责任模组`,
+        evidence: A([e.finalEvidence?.raw || "java.util.ConcurrentModificationException", e.finalAttributedFrame ? `；最终异常帧 ${e.finalAttributedFrame}` : "", e.tickMod ? `；调用链候选 ${e.tickMod}` : ""].filter(Boolean)).join(""),
+        steps: A([
+          "先备份存档，保留完整 tick 异常栈",
+          e.tickMod ? `核对调用链中的 ${e.tickMod} 及同栈模组是否改写了实体目标、AI 或集合遍历，优先更新到兼容构建` : "按崩溃栈中的业务调用帧逐个核对改写实体目标、AI 或集合遍历的模组",
+          "在测试副本中逐个停用候选模组复验，不要仅凭 minecraft:wither_skeleton 等实体 ID 删除模组或清理实体",
+          "若最小组合仍复现，向整合包维护者提供完整调用栈；当前日志不足以确定单一根因模组",
+        ]),
+        notes: ["ConcurrentModificationException 表示遍历期间集合被修改；实体 ID 和坐标只描述触发场景，不证明实体损坏"],
+      };
+    }
     return {
       fault: `${baseFault}${linkFault}`,
       evidence: A([

@@ -741,6 +741,7 @@ describe('日志审计第 7 批回归', () => {
     expect(c.rootCause.lineNo).toBe(4);
     expect(c.solution.fault).toContain('LWJGL');
     expect(c.solution.evidence).not.toContain('SurfaceManagerFactory');
+    expect(c.solution.notes.join(' ')).toContain('最终报告点名 SDL/SDLPlatform');
   });
 
   it('最终 Cacio premain 缺类有独立代理不兼容方案', () => {
@@ -868,5 +869,210 @@ describe('日志审计第 7 批回归', () => {
     const c = analyzeLog(model, log, entries);
     expect(c.entities.type).toBe('resource_pack_metadata');
     expect(c.solution.evidence).toContain('可恢复');
+  });
+
+  it('第 8 批：无最终异常的 authorList 类型错误降为元数据警告', () => {
+    const log = [
+      'com.google.gson.JsonSyntaxException: java.lang.IllegalStateException: Expected BEGIN_ARRAY but was STRING at path $.authorList',
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mod_metadata');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.solution.fault).toContain('authorList');
+    expect(c.solution.notes.join('')).not.toContain(' eating 是崩溃模组');
+  });
+
+  it('第 8 批：非最终 NoSuchFieldException 绑定原句并保持 warning', () => {
+    const log = [
+      '[modloading-worker-0/INFO]: [com.xiris.mountainspoem.init.MountainsPoemModBiomes:<clinit>:43]: java.lang.NoSuchFieldException: parameters',
+      '[Render thread/INFO]: Invalid path in pack: mountains_poem:textures/item/broken.png, ignoring',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('linkage');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.rootCause.lineNo).toBe(1);
+    expect(c.solution.evidence).toContain('MountainsPoemModBiomes');
+    expect(c.solution.evidence).not.toContain('Invalid path');
+  });
+
+  it('第 8 批：注册项业务帧优先于通用注册 API 帧', () => {
+    const log = [
+      'bakery-forge-2.0.3.jar | Bakery | bakery | 2.0.3 | FORGE',
+      'architectury-forge-9.2.14.jar | Architectury | architectury | 9.2.14 | FORGE',
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'java.lang.NullPointerException: Value missing: bakery:small_cooking_pot@minecraft:block_entity_type',
+      '\tat dev.architectury.registry.registries.forge.RegistrarManagerImpl$ForgeBackedRegistryImpl$2.get(RegistrarManagerImpl.java:1)',
+      '\tat net.satisfy.bakery.block.entity.SmallCookingPotBlockEntity.<init>(SmallCookingPotBlockEntity.java:1) ~[bakery-forge-2.0.3.jar:?]',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('registry_object_missing');
+    expect(c.entities.modId).toBe('bakery');
+    expect(c.entities.finalAttributedFrame).toContain('SmallCookingPotBlockEntity');
+    expect(c.solution.steps.join('')).not.toContain('先暂时移出 architectury');
+  });
+
+  it('第 8 批：无法读取的 coremod jar 优先于加载器包装缺类', () => {
+    const log = [
+      '[main/ERROR]: Unable to read the jar file CodeChickenLib-1.7.10-1.1.1.99-universal.jar - ignoring',
+      'java.io.FileNotFoundException: missing/CodeChickenLib-1.7.10-1.1.1.99-universal.jar (No such file or directory)',
+      'java.lang.NoClassDefFoundError: codechicken/lib/asm/ASMInit',
+      '\tat codechicken.nei.asm.NEICorePlugin.<init>(NEICorePlugin.java:1) ~[NotEnoughItems-1.7.10.jar:?]',
+      '\tat cpw.mods.fml.relauncher.CoreModManager.loadCoreMod(CoreModManager.java:1)',
+      'Caused by: java.lang.NullPointerException',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mod_file_missing');
+    expect(c.rootCause.lineNo).toBe(1);
+    expect(c.solution.fault).toContain('CodeChickenLib');
+    expect(c.solution.steps.join('')).toContain('NEI');
+  });
+
+  it('第 8 批：配方 ID 保留完整路径并核对引用提供方', () => {
+    const log = [
+      'Parsing error loading recipe farmersdelight:cooking/sweet_rice: com.google.gson.JsonParseException: Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: casualnessdelight:sweet_rice',
+      '[Render thread/INFO]: Sound engine started',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.recipeId).toBe('farmersdelight:cooking/sweet_rice');
+    expect(c.solution.evidence).toContain('farmersdelight:cooking/sweet_rice');
+    expect(c.solution.steps[0]).toContain('提供');
+  });
+
+  it('第 8 批：instrumentation 保护资源错误不指导重下 jar', () => {
+    const log = [
+      'Could not execute entrypoint stage main due to an error: provided by \'blockdelta\'',
+      'Caused by: java.lang.Throwable: Mod initialization failed',
+      'Caused by: java.io.IOException: Protected resources are unavailable with Java instrumentation',
+      '\tat com.modrinth.theseus.MinecraftLaunch.relaunch(MinecraftLaunch.java:90) [theseus.jar:?]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('ioexception');
+    expect(c.solution.fault).toContain('instrumentation');
+    expect(c.solution.steps.join('')).not.toContain('备份后重新下载');
+    expect(c.entities.finalAttributedFrame || '').not.toContain('com.modrinth.theseus');
+  });
+
+  it('第 8 批：CoFHCore 版本检查 NPE 使用真实初始化帧', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'Caused by: java.lang.NullPointerException',
+      '\tat cofh.asm.LoadingPlugin.versionCheck(LoadingPlugin.java:112) ~[CoFHCore-%5B1.7.10%5D3.1.2-325.jar:?]',
+      '\tat cofh.asm.LoadingPlugin.<clinit>(LoadingPlugin.java:76) ~[CoFHCore-%5B1.7.10%5D3.1.2-325.jar:?]',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.entities.modId).toBe('cofh_core');
+    expect(c.solution.fault).toContain('版本检查');
+    expect(c.solution.evidence).toContain('versionCheck');
+  });
+
+  it('第 8 批：最终 Mixin 缺类证据不被 Sodium 配置包装覆盖', () => {
+    const log = [
+      "Sodium's config could not be found. Using default config.",
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered',
+      'MagicConchItemMixin from mod kaleidoscope_cavescookery',
+      'Attach error: target class was not found',
+      'Exception message: java.lang.ClassNotFoundException: com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentHelper',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('mixin');
+    expect(c.entities.modId).toBe('kaleidoscope_cavescookery');
+    expect(c.rootCause.raw).toContain('ACEnchantmentHelper');
+    expect(c.rootCause.lineNo).toBe(7);
+  });
+
+  it('第 8 批：Java 环境阻塞优先且不把 Java 版本当作依赖版本', () => {
+    const log = [
+      '[main/INFO]: Reason: [HARD_DEP balm 1.0 {depends java @ [>=21]}, HARD_DEP fabric-api 1.0 {depends java @ [>=21]}, HARD_DEP ftblibrary 1.0 {depends geckolib @ [>=5.4.5 <6]}, HARD_DEP needsofnature 1.0 {depends geckolib @ [>=5.4.5 <6]}]',
+      "模组 'Balm' (balm) 1.0 需要 'OpenJDK 64-Bit Server VM' (java) 的 21 及以上版本，但已经安装了的版本 8 不对！",
+      "模组 'FTB Library' (ftblibrary) 1.0 需要 geckolib 的 从 5.4.5（含）到 6（不含）的任意版本，但没有安装它！",
+    ].join('\n');
+    const e = extractEntities(log);
+    expect(e.type).toBe('env_version_mismatch');
+    expect(e.javaReqs.length).toBeGreaterThan(0);
+    const s = buildSolution('', e);
+    expect(s.steps.join('')).toContain('geckolib');
+    expect(s.steps.join('')).not.toContain('当前版本 8');
+  });
+
+  it('第 8 批：实体 tick 并发修改不把实体 ID 当责任模组', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Description: Ticking entity',
+      'java.util.ConcurrentModificationException',
+      '\tat java.util.LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:1)',
+      '\tat net.ripples_of_the_past.EntityGoalTicker.tick(EntityGoalTicker.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('ticking_entity');
+    expect(c.solution.fault).toContain('不能确定责任模组');
+    expect(c.solution.steps.join('')).toContain('不要仅凭');
+    expect(c.solution.steps.join('')).not.toContain('清理实体。');
+  });
+
+  it('第 8 批：声音任务 NPE 使用原版音效帧而非 runGameLoop', () => {
+    const log = [
+      'Error executing task',
+      'java.util.concurrent.ExecutionException: java.lang.NullPointerException',
+      '\tat java.util.concurrent.FutureTask.report(Unknown Source)',
+      '\tat net.minecraft.client.Minecraft.runGameLoop(Minecraft.java:1)',
+      '---- Minecraft Crash Report ----',
+      'Description: Unexpected error',
+      'Caused by: java.lang.NullPointerException',
+      '\tat net.minecraft.client.audio.PositionedSoundRecord.<init>(SourceFile:34)',
+      '\tat net.minecraft.client.WorldClient.playSound(WorldClient.java:1)',
+      '-- System Details --',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.runtimeFrame).toContain('PositionedSoundRecord.<init>');
+    expect(c.solution.fault).toContain('音效');
+    expect(c.solution.evidence).not.toContain('runGameLoop');
+    expect(c.solution.evidence).not.toContain('；；');
+  });
+
+  it('第 8 批：环境要求优先并保留次级依赖处理步骤', () => {
+    const e = extractEntities([
+      "模组 'Balm' (balm) 需要 'OpenJDK 64-Bit Server VM' (java) 的 21 及以上版本，但已经安装了的版本 8 不对！",
+      "模组 'NeedsOfNature' (needsofnature) 需要 geckolib 的 从 5.4.5（含）到 6（不含）的任意版本，但没有安装它！",
+    ].join('\n'));
+    e.type = 'env_version_mismatch';
+    e.reqs = [{ name: 'Balm', id: 'balm', target: 'Java', range: '[21,)', actual: '8' }];
+    e.depIssues = [{ id: 'geckolib', modId: 'needsofnature', range: '>=5.4.5 <6', actual: '8', missing: false }];
+    const s = buildSolution('', e);
+    expect(s.steps.join('')).toContain('Java');
+    expect(s.steps.join('')).toContain('geckolib');
+    expect(s.steps.join('')).not.toContain('当前版本 8');
+  });
+
+  it('第 8 批：单一依赖冲突证据压过后续 shader 错误', () => {
+    const log = [
+      "Mod ID: 'iris', Requested by: 'sodium', Expected range: '[1.12.1,)', Actual version: '1.11.7+mc26.3'",
+      "[main/ERROR]: Missing uniform 'tex' in shader 'GlProgram{color@6}'",
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('version_mismatch');
+    expect(c.rootCause.lineNo).toBe(1);
+    expect(c.rootCause.raw).toContain("Requested by: 'sodium'");
+    const incompatible = analyzeLog(model, [
+      'Mod resolution failed',
+      'Incompatible mods found!',
+      "Mod 'sodium' is incompatible with 'iris', versions: '(,1.12.1)'; Version found: '1.11.7+mc26.3'",
+      "Mod sodium is incompatible with iris below 1.12.1",
+      "Currently, iris is 1.11.7+mc26.3",
+      "[main/ERROR]: Missing uniform 'tex' in shader 'GlProgram{color@6}'",
+    ].join('\n'), entries);
+    expect(incompatible.rootCause.lineNo).toBe(3);
+    expect(incompatible.rootCause.raw).toContain("incompatible with 'iris'");
   });
 });

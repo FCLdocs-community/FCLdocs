@@ -599,6 +599,11 @@ export function rangePosition(range, actual) {
   if (!cur) return "";
   const s = String(range == null ? "" : range).trim();
   if (/^(?:\*|任意(?:版本)?|any(?: version)?)$/i.test(s)) return "in";
+  const wildcard = s.match(/^(\d+(?:\.\d+)*)\.[xX*]$/);
+  if (wildcard) {
+    const prefix = versionNums(wildcard[1]) || [];
+    return cmpVersion(cur.slice(0, prefix.length), prefix) === 0 ? "in" : cmpVersion(cur.slice(0, prefix.length), prefix) < 0 ? "low" : "high";
+  }
   const belowCn = s.match(/^([\w.+-]+)\s*(?:以下|及以下)(?:任意)?版本$/);
   const aboveCn = s.match(/^([\w.+-]+)\s*(?:及以上|或更高)(?:任意)?版本$/);
   if (belowCn) return cmpVersion(cur, versionNums(belowCn[1]) || []) <= 0 ? "in" : "high";

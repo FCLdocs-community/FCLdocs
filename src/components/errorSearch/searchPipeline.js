@@ -46,9 +46,15 @@ const stackScope = (text, root, limit = 120) => {
   return lines.slice(0, end >= 0 ? end : undefined).join('\n');
 };
 const realFrameOwner = (scope, allText = '') => {
-  const text = String(scope || '');
+  const text = String(scope || '').split(/\r?\n/).map((line) => line.replace(/^\[[^\n]*?\]\s*(?:\[java\.lang\.Throwable\$WrappedPrintStream:println:\d+\]:\s*)?/, '')).join('\n');
   const modListText = `${text}\n${String(allText || '')}`;
   const handlerOwner = text.match(/\.handler\$[0-9a-z]+\$([\w-]+)(?:\$[\w$]+)?\(/i)?.[1];
+  const plainFrames = Array.from(text.matchAll(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\.[\w$<>]+\(/gim)).map((m) => m[1]);
+  const plainFrame = plainFrames[0] || '';
+  const listedOwner = plainFrames.map((frame) => parseModList(modListText).find((row) => row.id && new RegExp(`(?:^|\\.)${row.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.|$)`, 'i').test(frame)))
+    .find((row) => row && !frameworkOwner(row.id));
+  // 崩溃首帧的业务类优先；后续 TRANSFORMER 标记可能只是上层调用链。
+  if (listedOwner?.id && !frameworkOwner(listedOwner.id)) return listedOwner.id;
   const transformed = Array.from(text.matchAll(/TRANSFORMER\/([\w.-]+)@[\w.+-]+\//gi)).map((m) => m[1])
     .find((id) => !frameworkOwner(id));
   if (transformed) return transformed;
@@ -69,11 +75,9 @@ const realFrameOwner = (scope, allText = '') => {
       if (installedIds.has(id.toLowerCase())) return id;
     }
   }
-  const plainFrame = text.match(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\.[\w$<>]+\(/im)?.[1] || '';
-  const listedOwner = parseModList(modListText).find((row) => row.id && new RegExp(`(?:^|\\.)${row.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.|$)`, 'i').test(plainFrame));
-  if (listedOwner?.id && !frameworkOwner(listedOwner.id)) return listedOwner.id;
   const jarOwner = (text.match(/~\[([\w.-]+)-[\w.+-]+\.jar:/i) || [])[1];
   if (jarOwner && /^[a-z_]/i.test(jarOwner) && !frameworkOwner(jarOwner)) return jarOwner;
+  if (/^cofh\./.test(plainFrame) && /CoFHCore-[^\]]+\.jar/i.test(text)) return 'cofh_core';
   // 事件 handler 只提供框架分发入口；存在业务调用帧时不能压过业务模组。
   if (handlerOwner && !frameworkOwner(handlerOwner)) return handlerOwner;
   return '';
@@ -134,6 +138,24 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
     }
   }
   let root = reportedRoot || chain.rootCause;
+  if ((chain.scene?.hasHsErr && /There is insufficient memory for the Java Runtime Environment|Native memory allocation \((?:mmap|malloc)\) failed/i.test(text))
+      || (/^\s*#\s+Out of Memory Error \((?:os_|native_|stack_)[\w.]+\.cpp:\d+\)/im.test(text) && /Native memory allocation \((?:mmap|malloc)\) failed/i.test(text))) {
+    const lines = splitLogLines(text);
+    const index = lines.findIndex((line) => /There is insufficient memory for the Java Runtime Environment|Native memory allocation \((?:mmap|malloc)\) failed/i.test(line));
+    root = index >= 0 ? { id: 'hs-err-native-oom', lineNo: index + 1, raw: lines[index], kind: 'native', stage: 'runtime', severity: 'fatal', role: 'primary', exception: '' } : root;
+    reportedRoot = root;
+    const next = { ...entities, type: 'native_oom', finalEvidence: root, suspectPage: undefined, warningOnly: false };
+    const allocation = text.match(/Native memory allocation \((mmap|malloc)\) failed to (?:map|allocate)\s+(\d+)\s*bytes[^\n]*/i);
+    if (allocation) { next.nativeAllocKind = allocation[1].toLowerCase(); next.allocBytes = Number(allocation[2]); next.nativeAllocRaw = allocation[0].trim(); }
+    const memory = text.match(/system-wide physical (\d+)M \((\d+)M free\)/i);
+    if (memory) { next.totalMB = Number(memory[1]); next.freeMB = Number(memory[2]); }
+    const heap = text.match(/-Xmx(\d+)([MG])/i);
+    if (heap) next.xmxMB = heap[2].toUpperCase() === 'G' ? Number(heap[1]) * 1024 : Number(heap[1]);
+    const purpose = text.match(/Error detail:\s*([^\n]+)/i);
+    if (purpose) next.oomPurpose = purpose[1].trim();
+    for (const key of ['modId', 'modName', 'finalAttributedMod', 'runtimeMod', 'runtimeModName']) delete next[key];
+    return next;
+  }
   if (entities.type === 'damaged_mod_assets') {
     const damaged = latestNode(chain.nodes, (n) => /Missing fallback icons\. The mod is damaged/i.test(n.raw || ''));
     if (damaged && (!reportedRoot || damaged.lineNo <= reportedRoot.lineNo)) { root = damaged; reportedRoot = damaged; }
@@ -152,6 +174,14 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
           && /(?:Caused by:\s*)?(?:java\.lang\.)?(?:NullPointerException|ExceptionInInitializerError|UnsatisfiedLinkError)/i.test(n.raw || ''))
         : []).sort((a, b) => b.lineNo - a.lineNo)[0];
     if (after) { root = after; reportedRoot = root; }
+    if (/WrappedPrintStream[^\n]*Caused by:\s*java\.lang\.NullPointerException/i.test(String(root?.raw || ''))) {
+      const earlier = lines.findLastIndex((line, i) => i + 1 < root.lineNo && i + 1 >= root.lineNo - 30
+        && /Caused by:\s*java\.lang\.NullPointerException\s*$/i.test(line));
+      if (earlier >= 0) {
+        root = { ...root, lineNo: earlier + 1, raw: lines[earlier] };
+        reportedRoot = root;
+      }
+    }
   }
   if (!reportedRoot && (!root || !['error', 'fatal'].includes(root.severity))
       && !['launch_requirement', 'version_mismatch', 'api_mismatch', 'missing_class', 'native_lib', 'native_crash', 'asm_parse'].includes(entities.type)
@@ -166,6 +196,82 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
     }
   }
   const rootRaw = String(root?.raw || '');
+  if (/Protected resources are unavailable with Java instrumentation/i.test(text)) {
+    const lines = splitLogLines(text);
+    const index = lines.findLastIndex((line) => /Protected resources are unavailable with Java instrumentation/i.test(line));
+    const next = { ...entities, type: 'ioexception', warningOnly: false, suspectPage: undefined,
+      finalEvidence: index >= 0 ? { id: 'instrumentation-resources', lineNo: index + 1, raw: lines[index], kind: 'exception', stage: 'mod-loading', severity: 'error', role: 'primary', exception: 'IOException' } : root };
+    if (entities.modId) { next.modId = entities.modId; next.modName = entities.modName || entities.modId; }
+    if (/com\.modrinth\.theseus\./i.test(next.finalAttributedFrame || "")) delete next.finalAttributedFrame;
+    return next;
+  }
+  // 环境要求（尤其 Java）与模组依赖同时出现时，最终证据优先落在环境要求，
+  // 依赖仍保留在 reqs/deps 中作为需要一起处理的次级问题。
+  if (entities.type === 'env_version_mismatch') {
+    const lines = splitLogLines(text);
+    const envReq = (entities.reqs || []).find((row) => /^Java$/i.test(row.target));
+    if (envReq) {
+      let index = -1;
+      for (let i = 0; i < lines.length; i += 1) {
+        if (lines[i].includes(envReq.id) && /(?:Java|java)/.test(lines[i]) && /需要|requires/i.test(lines[i])) { index = i; break; }
+      }
+      const evidence = index >= 0 ? { id: 'environment-requirement', lineNo: index + 1, raw: lines[index], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' } : root;
+      const next = { ...entities, finalEvidence: evidence, warningOnly: false };
+      for (const key of ['modId', 'modName', 'finalAttributedMod', 'target', 'expected', 'actual', 'depId', 'depRange']) delete next[key];
+      return next;
+    }
+  }
+  // coremod 已经点名无法读取的 jar 时，文件读取失败优先于后续加载器包装缺类。
+  if ((entities.type === 'coremod_library_missing' || /codechicken[./]lib[./]asm[./]ASMInit/i.test(text)) && /Unable to read the jar file\s+([^\r\n]+?\.jar)\s*-\s*ignoring/i.test(text)) {
+    const lines = splitLogLines(text);
+    const match = text.match(/Unable to read the jar file\s+([^\r\n]+?\.jar)\s*-\s*ignoring/i);
+    const index = lines.findIndex((line) => line.includes(match[1]));
+    return { ...entities, type: 'mod_file_missing', missingModFile: match[1].trim(), suspectPage: undefined,
+      finalEvidence: index >= 0 ? { id: 'unreadable-coremod-jar', lineNo: index + 1, raw: lines[index], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: 'FileNotFoundException' } : root, warningOnly: false };
+  }
+  // 无致命终态的模组元数据类型错误和资源包版本警告只跳过对应文件。
+  if (!reportedRoot && !chain.scene?.hasHsErr
+      && !/Unreported exception thrown|A fatal error has been detected/i.test(text)) {
+    const lines = splitLogLines(text);
+    const metadataAt = lines.findLastIndex((line) => /JsonSyntaxException:.*(?:Expected BEGIN_ARRAY[^\n]*\$\.authorList|authorList)/i.test(line));
+    if (metadataAt >= 0) {
+      return { ...entities, type: 'mod_metadata', metaFile: 'mcmod.info', metaAuthorListWarning: true, suspectPage: undefined, warningOnly: true,
+        finalEvidence: { id: 'mod-metadata-warning', lineNo: metadataAt + 1, raw: lines[metadataAt], kind: 'config', stage: 'mod-loading', severity: 'warning', role: 'secondary', exception: 'JsonSyntaxException' } };
+    }
+    const packAt = lines.findIndex((line) => /Error reading pack metadata, attempting fallback type/i.test(line));
+    const packDetail = lines.findIndex((line) => /Pack declares support for version newer than/i.test(line));
+    if (packAt >= 0 && packDetail >= 0) {
+      return { ...entities, type: 'resource_pack_metadata', packMetadataError: lines[packDetail], suspectPage: undefined, warningOnly: true,
+        finalEvidence: { id: 'resource-pack-metadata', lineNo: packDetail + 1, raw: lines[packDetail], kind: 'config', stage: 'render', severity: 'warning', role: 'secondary', exception: 'JsonParseException' } };
+    }
+  }
+  if (entities.reflectionFieldWarning) {
+    const lines = splitLogLines(text);
+    const index = lines.findLastIndex((line) => /java\.lang\.NoSuchFieldException:/i.test(line));
+    return { ...entities, finalEvidence: index >= 0 ? { id: 'reflection-field-warning', lineNo: index + 1, raw: lines[index], kind: 'exception', stage: 'mod-loading', severity: 'warning', role: 'secondary', exception: 'NoSuchFieldException' } : root, warningOnly: true };
+  }
+  if (/Sodium's config could not be found/i.test(text)
+      && /MagicConchItemMixin[\s\S]*?Attach error/i.test(text)
+      && /ClassNotFoundException:\s*com\.github\.alexmodguy\.alexscaves\.[\w.$]*ACEnchantmentHelper/i.test(text)) {
+    const lines = splitLogLines(text);
+    const index = lines.findLastIndex((line) => /ClassNotFoundException:\s*com\.github\.alexmodguy\.alexscaves\.[\w.$]*ACEnchantmentHelper/i.test(line));
+    const mixinConfig = text.match(/([\w.$/-]+\.json):MagicConchItemMixin\s+from mod\s+kaleidoscope_cavescookery/i)?.[1] || '';
+    return { ...entities, type: 'mixin', modId: 'kaleidoscope_cavescookery', modName: 'kaleidoscope_cavescookery', finalAttributedMod: 'kaleidoscope_cavescookery',
+      mixinConfig, mixinName: 'MagicConchItemMixin', mixinException: "ClassNotFoundException: com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentHelper",
+      finalEvidence: index >= 0 ? { id: 'mixin-missing-class', lineNo: index + 1, raw: lines[index], kind: 'mixin', stage: 'mod-loading', severity: 'error', role: 'primary', exception: 'ClassNotFoundException' } : root,
+      suspectPage: 'mixin-accessor', warningOnly: false };
+  }
+  if (/Can't find a primary monitor|glfwGetPrimaryMonitor failed|Failed to find a primary monitor/i.test(rootRaw)) {
+    return { ...entities, type: 'window_context_failed', windowContextMessage: rootRaw, finalEvidence: root, suspectPage: 'opengl-glfw', warningOnly: false };
+  }
+  if (/A required function is missing:\s*spvSoftwareVersionString/i.test(text) && /org\.lwjgl\.util\.shaderc\.SPV/i.test(text)) {
+    return { ...entities, type: 'shaderc_native_api', shadercMissingFunction: 'spvSoftwareVersionString', finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (/org\.lwjglx\.SDLException[\s\S]*?(?:eglMakeCurrent|EGL_BAD_ACCESS)/i.test(rootRaw)) {
+    const next = { ...entities, type: 'window_context_failed', windowContextMessage: rootRaw, finalEvidence: root, suspectPage: 'opengl-glfw', warningOnly: false };
+    for (const key of ['modId', 'modName', 'finalAttributedMod', 'runtimeMod', 'runtimeModName', 'mixinConfig', 'mixinMod']) delete next[key];
+    return next;
+  }
   if (/sun[./]java2d[./]SurfaceManagerFactory/i.test(entities.missingClass || '')
       && /caciocavallosilano[./]cacio[./]agent[./]CTCJavaAgent/i.test(entities.missingCallerClass || text)
       && /SurfaceManagerFactory/i.test(rootRaw)) {
@@ -186,13 +292,14 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
   const ex = String(root?.exception || '').toLowerCase();
   const finalFailure = state.outcome === 'crashed' || state.launchState === 'failed';
   // 模块解析错误只点名冲突模块/包；未点名的 jar 不能保留为业务归属。
-  if (['module_missing', 'module_name_conflict', 'module_split_package'].includes(entities.type)) {
+  if (['module_missing', 'module_name_conflict', 'module_split_package', 'env_version_mismatch'].includes(entities.type)) {
     entities = { ...entities };
     for (const key of ['modId', 'modName', 'finalAttributedMod', 'runtimeMod', 'runtimeModName', 'depId', 'depRange']) delete entities[key];
   }
   if (rootRaw && /Pack declares support for version newer than/i.test(rootRaw)
       && /Error reading pack metadata, attempting fallback type/i.test(text)
-      && !/Minecraft Crash Report|Unreported exception thrown|A fatal error has been detected/i.test(text)) {
+      && state.outcome !== 'crashed' && state.launchState !== 'failed'
+      && !/Unreported exception thrown|A fatal error has been detected/i.test(text)) {
     return { ...entities, type: 'resource_pack_metadata', packMetadataError: rootRaw, finalEvidence: root, suspectPage: undefined, warningOnly: true };
   }
   if (entities.type === 'launch_requirement') {
@@ -205,6 +312,17 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
     return next;
   }
   // 加载器已经点名的强制依赖版本冲突是启动阻塞原因；后面的缺类只是它的下游表现。
+  if (entities.type === 'version_mismatch' && ((entities.depIssues || []).length === 1 || (!(entities.depIssues || []).length && entities.modId && (entities.depId || entities.target)))) {
+    const issue = (entities.depIssues || [])[0] || { id: entities.depId || entities.target, modId: entities.modId, actual: entities.actual };
+    const lines = splitLogLines(text);
+    let index = -1;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (lines[i].includes(issue.id) && lines[i].includes(issue.modId) && /requires|需要|Requested by:|incompatible/i.test(lines[i])) { index = i; break; }
+    }
+    if (index >= 0) {
+      return { ...entities, finalEvidence: { id: 'dependency-version', lineNo: index + 1, raw: lines[index], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' }, suspectPage: undefined, warningOnly: false };
+    }
+  }
   if (entities.type === 'missing_class' && (entities.depIssues || []).some((issue) => !issue.missing && issue.range)) {
     const issue = entities.depIssues.find((row) => !row.missing && row.range);
     const lines = splitLogLines(text);
@@ -263,9 +381,9 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
     if (owner) { entities.modId = owner; entities.modName = owner; entities.finalAttributedMod = owner; }
   }
   if (reportedRoot) {
-    const registry = rootRaw.match(/Registry Object not present:\s*([\w.-]+:[\w/.-]+)/i)?.[1];
+    const registry = rootRaw.match(/(?:Registry Object not present:|Value missing:)\s*([\w.-]+:[\w/.-]+)/i)?.[1];
     const initClass = rootRaw.match(/Could not initialize class\s+([\w.$/]+)/i)?.[1]?.replace(/\//g, '.');
-    const windowFailure = /Window\$WindowInitFailed|BackendCreationException/i.test(rootRaw);
+    const windowFailure = /Window\$WindowInitFailed|BackendCreationException|primary monitor|glfwGetPrimaryMonitor/i.test(rootRaw);
     const reportScope = splitLogLines(text).slice(Math.max(0, (chain.scene.crashHeaderLine || 0)), chain.scene.crashEvidenceEndLine || undefined).join('\n');
     const preservedType = entities.type === 'keymapping_npe' && ex === 'nullpointerexception' ? entities.type
       : entities.type === 'worldgen_npe' && ex === 'nullpointerexception' ? entities.type
@@ -274,6 +392,7 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
           : entities.type === 'mod_load_failed' && /Mod Loading has failed/i.test(rootRaw) && /ModLoadingException[\s\S]{0,5000}?[\w./-]+\.jar/i.test(reportScope) ? entities.type
       : entities.type === 'mixin_compat_java' && ex === 'illegalargumentexception' ? entities.type
         : entities.type === 'ticking_entity' && ex === 'nullpointerexception' ? entities.type
+        : entities.type === 'runtime_task_npe' && ex === 'nullpointerexception' && /PositionedSoundRecord\.<init>|WorldClient\.playSound|NetHandlerPlayClient\.handleSoundEffect/i.test(text) ? entities.type
       : entities.type === 'gl_framebuffer' && /GL_FRAMEBUFFER_UNSUPPORTED/i.test(rootRaw) ? entities.type
         : entities.type === 'gl_framebuffer_attachment' && /GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT/i.test(rootRaw) ? entities.type
           : /requires an OpenGL\s+3\.3 core profile context/i.test(rootRaw) ? 'gl_context_missing'
@@ -319,9 +438,14 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
         next.regMod = registry.split(':')[0]; next.suspectPage = 'npe-registry-object-missing';
         const owner = realFrameOwner(splitLogLines(text).slice(root.lineNo - 1, root.lineNo + 120).join('\n'), text);
         const frameNamespace = splitLogLines(text).slice(root.lineNo - 1, root.lineNo + 120).join('\n').match(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\./im)?.[1]?.split('.')[0];
-        const registryOwner = frameNamespace?.toLowerCase() === next.regMod.toLowerCase() ? next.regMod : '';
-        if (owner || registryOwner) {
-          next.modId = owner || registryOwner; next.modName = next.modId; next.finalAttributedMod = next.modId;
+        const registryScope = splitLogLines(text).slice(root.lineNo - 1, root.lineNo + 120).join('\n');
+        const businessRegistryFrame = Array.from(registryScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/[\w.-]+@[^/]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gim))
+          .find((m) => m[1].split('.').some((segment) => segment.toLowerCase() === next.regMod.toLowerCase()));
+        // 注册表 namespace 指向业务对象时，业务构造帧优先于 Architectury 等通用注册 API。
+        const registryOwner = businessRegistryFrame || frameNamespace?.toLowerCase() === next.regMod.toLowerCase() ? next.regMod : '';
+        if (registryOwner || owner) {
+          next.modId = registryOwner || owner; next.modName = next.modId; next.finalAttributedMod = next.modId;
+          if (businessRegistryFrame) next.finalAttributedFrame = businessRegistryFrame[0].replace(/^\s*at\s+/, '');
         }
       }
       if (targetType === 'gl_context_missing') { next.glError = ''; next.glFatalRaw = ''; next.glContextRaw = ''; }
@@ -371,8 +495,14 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
           delete next.mcef;
         }
       }
+      if (targetType === 'oom' || targetType === 'native_oom' || (ex === 'outofmemoryerror' && targetType === 'oom')) {
+        for (const key of ['modId', 'modName', 'finalAttributedMod', 'runtimeMod', 'runtimeModName']) delete next[key];
+      }
       if (['runtime_npe', 'runtime_task_npe'].includes(targetType)) {
-        const owner = realFrameOwner(stackScope(text, root), text);
+        const runtimeScope = stackScope(text, root);
+        const runtimeFrame = runtimeScope.match(/^\s*at\s+([^\n]+)/m)?.[1]?.trim() || '';
+        if (runtimeFrame) next.finalAttributedFrame = runtimeFrame;
+        const owner = realFrameOwner(runtimeScope, text);
         if (!owner && entities.modId && entities.modId !== entities.finalAttributedMod) {
           for (const key of ['modId', 'modName']) delete next[key];
         }
@@ -847,6 +977,10 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
 export function alignRootCause(chain, entities, text) {
   const nodes = chain?.nodes || [];
   if (!nodes.length && !['mixin', 'launch_requirement', 'missing_dep', 'dep_version_mismatch', 'version_mismatch', 'env_version_mismatch', 'config_parse', 'linkage', 'access_disk'].includes(entities.type)) return chain?.rootCause || null;
+  if (['resource_pack_metadata', 'mod_metadata', 'mod_file_missing'].includes(entities.type) && entities.finalEvidence) return entities.finalEvidence;
+  if (entities.type === 'runtime_task_npe' && entities.finalEvidence) return entities.finalEvidence;
+  if (entities.type === 'env_version_mismatch' && entities.finalEvidence?.id === 'environment-requirement') return entities.finalEvidence;
+  if (['version_mismatch', 'dep_version_mismatch'].includes(entities.type) && entities.finalEvidence?.id === 'dependency-version') return entities.finalEvidence;
   if (entities.type === 'missing_class' && entities.finalEvidence?.kind === 'exception'
       && (!chain.scene?.hasCrashReport || entities.finalEvidence.lineNo > chain.scene.crashHeaderLine)) return entities.finalEvidence;
   if (entities.type === 'config_parse' && entities.configError) {
@@ -857,6 +991,7 @@ export function alignRootCause(chain, entities, text) {
     }
   }
   if (entities.type === 'linkage') {
+    if (entities.reflectionFieldWarning && entities.finalEvidence) return entities.finalEvidence;
     const lines = splitLogLines(text);
     for (let i = lines.length - 1; i >= 0; i -= 1) {
       if (/NoSuchMethodError:|AbstractMethodError:/.test(lines[i])) return { id: 'linkage-evidence', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'runtime', severity: 'error', role: 'primary', exception: (lines[i].match(/NoSuchMethodError|AbstractMethodError/) || [''])[0] };
@@ -884,6 +1019,7 @@ export function alignRootCause(chain, entities, text) {
     }
   }
   // 最终 Mixin 记录已由抽取层原子更新；实体专用回选不能跨最终报告或后续配置警告找回早期记录。
+  if (entities.type === 'mixin' && entities.finalEvidence?.id === 'mixin-missing-class') return entities.finalEvidence;
   if (entities.type === 'mixin' && entities.finalEvidence && !/Server brand:/i.test(entities.finalEvidence.raw || '')
     && (!chain.scene?.hasCrashReport || entities.finalEvidence.lineNo > chain.scene.crashHeaderLine)) return entities.finalEvidence;
   if (entities.type === 'launch_requirement') {
@@ -1211,13 +1347,16 @@ export function alignRootCause(chain, entities, text) {
  */
 export function analyzeLog(model, text, entries) {
   const prepared = condenseLog(text, CONFIG.MAX_INPUT);
+  // 依赖/Fix 清单可能在压缩时被截掉；这些事实必须依据原文抽取，证据行才能回指原文。
+  const extracted = extractEntities(prepared);
+  const dependencyFacts = ['version_mismatch', 'env_version_mismatch', 'missing_dep', 'dep_version_mismatch'].includes(extracted.type)
+    ? extractEntities(String(text == null ? '' : text)) : extracted;
   const outcome = detectOutcome(text);
   const launchState = detectLaunchState(text);
   // 证据链使用原文，保证 rootCause.lineNo/raw 可回溯；压缩文本只用于规则评分。
   const classification = classifyLog(model, String(text == null ? '' : text), { outcome, limit: 300 });
-  const extracted = extractEntities(prepared);
   // 已进入世界/主界面不等于没有独立故障：保留后续认证、数据解析、缺类、Mixin 等 warning 方案。
-  const reconciled = applyFinalEvidence(extracted, { ...classification.evidenceChain, nodes: classification.evidenceNodes }, String(text == null ? '' : text), { outcome, launchState });
+  const reconciled = applyFinalEvidence(dependencyFacts, { ...classification.evidenceChain, nodes: classification.evidenceNodes }, String(text == null ? '' : text), { outcome, launchState });
   // hs_err 的 C/裸地址主帧没有业务模组信息；早期依赖或 Mixin 归属不能残留为原生崩溃根因。
   const hsRoot = classification.evidenceChain?.rootCause;
   if (reconciled.type === 'native_crash' && classification.evidenceChain?.scene?.hasHsErr

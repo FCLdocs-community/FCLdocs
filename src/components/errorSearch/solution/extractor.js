@@ -1249,6 +1249,9 @@ export function extractEntities(text) {  const t = String(text || "");
       e.suspectPage = undefined;
       e.type = "launch_requirement";
       e.reqName = req[1];
+      const reqAt = req.index || 0;
+      const reqLine = t.slice(reqAt).split(/\r?\n/)[0] || '';
+      e.reqStage = /ResourceReload|Lightspeed-Reload/.test(reqLine) || /Client resource reload complete!/i.test(t.slice(Math.max(0, reqAt - 12000), reqAt)) ? 'resource-reload' : 'startup';
       const tt = t.match(/messageTitle:\s*([^\n]+)/);
       if (tt) e.reqTitle = tt[1].trim();
       const tb = t.match(/messageBody:\s*([^\n]+)/);
@@ -1920,7 +1923,9 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // 4.6a) Fabric/Forge 的“X 及以上版本”要求（可能同时有多个目标）
-  if (!e.type) {
+  // 独立 Java 环境阻塞优先于缺前置；同时要求更换 Minecraft 时保留原依赖/Fix 路线。
+  if (!e.type || (e.type === "missing_dep" && /需要 'OpenJDK[^\n]*\(java\)/i.test(t)
+      && !/需要 'Minecraft'|depends\s+minecraft\s*@/i.test(t))) {
     const reqs = [];
     const re = /模组 '(.+?)' \(([\w.-]+)\) (\S+) 需要 (?:模组 )?'([^']+)' \(([\w.-]+)\) 的 ([\w.+-]+) 及以上版本，但已经安装了的版本 ([\w.+-]+(?:[/][\w.+-]+)*) 不对/g;
     let rm2;
@@ -2328,6 +2333,16 @@ export function extractEntities(text) {  const t = String(text || "");
     if (e.depIssues?.length) e.deps = e.depIssues.map((row) => ({ id: row.id, modId: row.modId, name: row.name, range: row.range }));
   }
 
+  // Java 运行环境不满足是所有模组共同的前置阻塞，不能归给第一个缺前置的请求方。
+  // 仅在独立 Java 环境阻塞（不混有 Minecraft 版本替换）时提升；纯 Fabric 缺前置清单保留请求方和完整 Fix。
+  if (e.javaReqs?.length && e.depIssues?.length && !e.mcMismatch?.length
+      && !/需要 'Minecraft'|depends\s+minecraft\s*@/i.test(t)
+      && ["missing_dep", "version_mismatch"].includes(e.type)) {
+    e.type = "env_version_mismatch";
+    e.reqs = e.javaReqs.map((r) => ({ ...r, target: "Java", targetId: "java", actual: r.actual || e.actual || "日志未给出" }));
+    delete e.priority; delete e.suspectPage;
+  }
+
   // 4.6c) Fabric 模组之间的版本冲突（与游戏版本无关）
   if (!e.type && !/需要 'Minecraft' \(minecraft\)/i.test(t)) {
     const conflicts = [];
@@ -2473,11 +2488,13 @@ export function extractEntities(text) {  const t = String(text || "");
   if (!e.type && /Error executing task/i.test(t) && /(?:Caused by:\s*)?(?:java\.lang\.)?NullPointerException/i.test(t)
       && !/NetHandlerPlayClient\.handleEntity\w*|SPacketEntity(?:HeadLook)?\.getEntity/i.test(t)) {
     const tasks = Array.from(t.matchAll(/Error executing task[^\n]*/gi));
-    const last = tasks[tasks.length - 1];
-    const scope = last ? t.slice(last.index, last.index + 5000) : t;
+    const scopes = tasks.map((task) => t.slice(task.index, task.index + 5000));
+    const scope = scopes.find((part) => /PositionedSoundRecord\.<init>|WorldClient\.playSound|NetHandlerPlayClient\.handleSoundEffect/.test(part)) || scopes.at(-1) || t;
     e.type = "runtime_task_npe";
     e.taskCount = tasks.length;
-    e.runtimeFrame = scope.match(/^\s*at\s+([^\n]+)/m)?.[1]?.trim() || "";
+    const soundFrame = t.match(/^\s*at\s+((?:net\.minecraft\.client\.audio\.)?PositionedSoundRecord\.<init>\([^\n]+)/m)?.[1]?.trim() || "";
+    e.runtimeFrame = soundFrame || Array.from(scope.matchAll(/^\s*at\s+([^\n]+)/gm)).map((m) => m[1].trim())
+      .find((frame) => !/^(?:java\.util\.concurrent\.(?:FutureTask|ForkJoinTask|Executors|ThreadPoolExecutor)|jdk\.internal\.|net\.minecraft\.util\.Util\.runTask|net\.minecraft\.client\.Minecraft\.(?:runGameLoop|run)\()/.test(frame)) || "";
     e.npe = scope.match(/(?:Caused by:\s*)?(?:java\.lang\.)?NullPointerException(?::\s*([^\n]*))?/i)?.[1]?.trim() || "";
   }
 
@@ -3513,7 +3530,10 @@ export function extractEntities(text) {  const t = String(text || "");
       if (improperOption) e.vmOptionError = improperOption[0].trim();
       // "Invalid maximum heap size: -Xmx8396M / The specified size exceeds the maximum representable size"
       // 不是参数名写错，而是当前 JVM 的位数（常见 32 位 Java）装不下这么大的堆
-      if (/Invalid maximum heap size/i.test(t)) e.jvmHeapInvalid = true;
+      if (/Invalid maximum heap size/i.test(t)) {
+        e.jvmHeapInvalid = true;
+        e.jvmHeapErrorRaw = (t.match(/Invalid maximum heap size:[^\n]*(?:\n[^\n]*The specified size[^\n]*)?/i) || [""])[0];
+      }
       if (/Improperly specified VM option/i.test(t)) e.jvmOptionMalformed = true;
       const experimental = t.match(/VM option\s*'([^'\n]+)'\s*is experimental and must be enabled via\s*([^.\n]+)/i);
       if (experimental) {
@@ -3839,6 +3859,9 @@ export function extractEntities(text) {  const t = String(text || "");
       if (jf) {
         const fm = jf[1].match(/((?:[a-z][\w$]*\.)+[\w$]+)(?:\+0x[0-9a-f]+)?(?:\.[\w$<>]+)?/i);
         if (fm) e.javaStackTop = fm[0];
+        const javaBlock = t.slice(jf.index, jf.index + 7000);
+        const shadercFrame = javaBlock.split(/\r?\n/).find((line) => /shaderc|Shaderc|nshaderc_compile_into_spv/i.test(line));
+        if (shadercFrame) e.nativeJavaBusinessFrame = shadercFrame.trim().replace(/^[jJvV]\s+(?:\d+\s+)?(?:c[12]\s+)?/, '');
       }
       if (pf) {
         e.nativeKind = pf[1];
@@ -5714,6 +5737,9 @@ export function extractEntities(text) {  const t = String(text || "");
       e.mixinName = cif[2];
       e.modId = (cif[3] || cif[1].replace(/\.mixins?\.json$/i, "").split(".")[0]).trim();
       e.mixinDetail = (t.slice(cif.index, cif.index + 900).match(/failed injection check[^\n]{0,140}/) || [""])[0].trim();
+      const injectionCounts = t.slice(cif.index, cif.index + 900).match(/failed injection check,\s*\((\d+)\/(\d+)\) succeeded/i);
+      e.injectionSucceeded = injectionCounts?.[1];
+      e.injectionTotal = injectionCounts?.[2];
       const fm = t.match(/Failed to create mod instance\.\s*ModID:\s*([\w.-]+)/i);
       if (fm) e.failedMod = fm[1];
       const cb = t.slice(cif.index, cif.index + 400).match(/Crit(?:ical)? injection failure:\s*Callback method\s+([\w$]+)\s*\(/i)
@@ -7072,22 +7098,26 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // 资源包里的配方 JSON 解析失败（MalformedJson / JsonParseException）
   if ((!e.type || ["config_parse", "model_parse"].includes(e.type)) && /MalformedJsonException|JsonParseException|JsonSyntaxException|Parsing error loading recipe|Couldn't parse data file/i.test(t)) {
-    const badRecipe = t.match(/Couldn't parse data file\s+([^\s]+)\s+from\s+([^\s]*recipe[^\s]*\.json)[\s\S]{0,2500}?MalformedJsonException:\s*([^\r\n]+)/i)
-      || t.match(/Parsing error loading recipe\s+([^\s:]+):?\s*[^\n]*?Json(?:Parse|Syntax)Exception:\s*([^\r\n]+)/i);
-    const recipeLine = t.match(/^(?:[^\n]*?)(?:Couldn't parse data file[^\n]*recipe[^\n]*|Parsing error loading recipe[^\n]*Json(?:Parse|Syntax)Exception[^\n]*)/im);
-    if (badRecipe && recipeLine) {
-      e.type = "recipe_parse";
-      e.suspectPage = "data-parse-recipe";
-      if (/Couldn't parse data file/i.test(badRecipe[0])) {
+    const headers = Array.from(t.matchAll(/^(?:[^\n]*?)(?:Couldn't parse data file[^\n]*recipe[^\n]*|Parsing error loading recipe[^\n]*Json(?:Parse|Syntax)Exception[^\n]*)/gim));
+    const recipeLine = headers.at(-1);
+    if (recipeLine) {
+      const recipeScope = t.slice(recipeLine.index, recipeLine.index + 2500);
+      const badRecipe = /Couldn't parse data file/i.test(recipeLine[0])
+        ? recipeScope.match(/Couldn't parse data file\s+([^\s]+)\s+from\s+([^\s]*recipe[^\s]*\.json)[\s\S]{0,2500}?MalformedJsonException:\s*([^\r\n]+)/i)
+        : recipeScope.match(/Parsing error loading recipe\s+([^\s:]+:[^\s:]+):?\s*[^\n]*?Json(?:Parse|Syntax)Exception:\s*([^\r\n]+)/i);
+      if (badRecipe) {
+        e.type = "recipe_parse";
+        e.suspectPage = "data-parse-recipe";
         e.recipeId = badRecipe[1].trim();
-        e.recipeFile = badRecipe[2].trim();
-        e.recipeError = `MalformedJsonException: ${badRecipe[3].trim().slice(0, 160)}`;
-      } else {
-        e.recipeId = badRecipe[1].trim();
-        e.recipeError = badRecipe[2].trim().slice(0, 160);
+        if (/Couldn't parse data file/i.test(badRecipe[0])) {
+          e.recipeFile = badRecipe[2].trim();
+          e.recipeError = `MalformedJsonException: ${badRecipe[3].trim().slice(0, 160)}`;
+        } else {
+          e.recipeError = badRecipe[2].trim().slice(0, 160);
+        }
+        e.recipeMod = e.recipeId.split(":")[0];
+        e.recipeRaw = recipeLine[0].trim().slice(0, 240);
       }
-      e.recipeMod = (e.recipeId || "").split(":")[0];
-      e.recipeRaw = recipeLine[0].trim().slice(0, 240);
     }
   }
 
@@ -8840,6 +8870,11 @@ export function extractEntities(text) {  const t = String(text || "");
       .filter((x) => /reload/i.test(x[3]));
     e.tickReloadMods = [...new Set(reloadFrames.map((x) => x[1] || packageMod(x[2])).filter((x) => x && !/^luaj/i.test(x)))];
     if (e.tickReloadMods.length) e.tickMod = e.tickReloadMods[0];
+    delete e.priority; delete e.suspectPage;
+  }
+  const directCme = Array.from(t.matchAll(/Unreported exception thrown![\s\S]{0,120}?java\.util\.ConcurrentModificationException\b[^\n]*/gi)).pop();
+  if (directCme && /SoundEngine\.m_|SoundManager\.m_/.test(t.slice(directCme.index, directCme.index + 6000))) {
+    e.type = "concurrent_mod"; e.concurrentSoundEngine = true;
     delete e.priority; delete e.suspectPage;
   }
   const cmeRoot = Array.from(t.matchAll(/Caused by:\s*java\.util\.ConcurrentModificationException\b[^\n]*/gi)).pop();
@@ -10776,9 +10811,13 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.priority; e.suspectPage = "forge-install-corrupted";
   }
   const missingModule = Array.from(t.matchAll(/Module\s+([\w.-]+)\s+did not load due to issue:\s*Mod with modid:\s*([\w.-]+)\s+was not found/gi)).pop();
-  if (missingModule && ["asm_parse", "zip_corrupt", "suspected_mod"].includes(e.type)) {
-    e.type = "module_missing"; e.missingModule = missingModule[1]; e.missingModId = missingModule[2];
-    delete e.priority; e.suspectPage = "resolutionexception";
+  if (missingModule) {
+    e.type = "missing_dep"; e.missingModule = missingModule[1]; e.missingModId = missingModule[2];
+    e.modId = missingModule[1]; e.depId = missingModule[2];
+    e.deps = [{ id: missingModule[2], modId: missingModule[1], range: "任意版本" }];
+    e.requiredDependencyRows = [{ id: missingModule[2], modId: missingModule[1], range: "任意版本", missing: true }];
+    delete e.priority; e.suspectPage = undefined;
+    delete e.missingModuleName;
   }
   // 核心 jar 缺失后的依赖检查只是级联结果，不能把修复方向改成安装前置模组。
   if (e.corePath && ["missing_dep", "dep_version_mismatch", "version_mismatch", "env_version_mismatch"].includes(e.type)) {
@@ -10848,6 +10887,17 @@ export function extractEntities(text) {  const t = String(text || "");
   if (e.castMixinExtras && !e.mixinCaller) {
     delete e.mixinName; delete e.mixinConfig; delete e.modId; delete e.modName; delete e.modJar;
     delete e.mixinOwner; delete e.finalAttributedMod;
+  }
+  // 初始化期间打印的反射字段警告不是最终链接错误；没有后续实质异常时只作 warning。
+  const lastCrashHeader = t.lastIndexOf("---- Minecraft Crash Report ----");
+  const crashEvidenceText = (lastCrashHeader >= 0 ? t.slice(lastCrashHeader) : finalCrash).split(/-- System Details --/)[0];
+  if (/java\.lang\.NoSuchFieldException:/i.test(t) && !/[\w$]*(?:Exception|Error)\b/.test(crashEvidenceText)
+      && !/Unreported exception thrown!|A fatal error has been detected/i.test(t)) {
+    e.reflectionFieldWarning = true;
+    e.warningOnly = true;
+    e.linkKind = "NoSuchFieldException";
+    e.member = (t.match(/java\.lang\.NoSuchFieldException:\s*([\w$]+)/i) || [])[1] || "";
+    e.hostClass = (t.match(/\[([\w.$]+):<clinit>:\d+\]:\s*java\.lang\.NoSuchFieldException:/i) || [])[1] || e.hostClass || "";
   }
   e.evidence = extractEvidence(t);
   return e;

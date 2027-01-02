@@ -153,6 +153,15 @@ function pickMatch(text, re, group = 1) {
   return m ? String(m[group] || '').trim() : '';
 }
 
+function pickVersion(text, patterns) {
+  for (const re of patterns) {
+    const value = pickMatch(text, re);
+    // “Forge Mod Loader”这类强标记只证明加载器存在，不是版本号。
+    if (/^\d/.test(value)) return value;
+  }
+  return '';
+}
+
 /** 从日志还原运行现场：启动器、加载器、版本、渲染器、模组规模、退出码等。 */
 export function extractScene(text) {
   const raw = String(text == null ? '' : text);
@@ -167,7 +176,7 @@ export function extractScene(text) {
   if (!loader) {
     // 只用加载器自身的强标记，避免把模组文件名/兼容列表里的 Forge/NeoForge 文案当加载器。
     const neoStrong = /net\.neoforged|--fml\.neoForgeVersion|neoForgeVersion=|INST_NEOFORGE=1/i.test(raw);
-    const forgeStrong = /net\.minecraftforge|--fml\.forgeVersion|forgeVersion=|INST_FORGE=1/i.test(raw);
+    const forgeStrong = /net\.minecraftforge|--fml\.forgeVersion|forgeVersion=|INST_FORGE=1|Forge Mod Loader version|Detected mod loader Forge\b/i.test(raw);
     const quiltStrong = /Quilt Loader|org\.quiltmc\.loader|quilt-loader/i.test(raw);
     const fabricStrong = /Fabric Loader|net\.fabricmc\.loader|MainClass:\s*net\.fabricmc\.loader/i.test(raw);
     if (neoStrong && !forgeStrong) loader = 'NeoForge';
@@ -179,16 +188,21 @@ export function extractScene(text) {
     else if (forgeStrong) loader = 'Forge';
   }
   const loaderVersion = loaderFull ? (loaderFull[3] || '')
-    : (loader === 'NeoForge' ? (pickMatch(raw, /Detected mod loader NeoForge\s+([\w.+-]+)/i)
-        || pickMatch(raw, /--fml\.neoForgeVersion[,\s]+([\w.+-]+)/i)
-        || pickMatch(raw, /neoForgeVersion=([\w.+-]+)/i)
-        || pickMatch(raw, /neoforge-([\w.+-]+?)(?:-universal)?\.jar/i)
-        || pickMatch(raw, /NeoForge\s+([\w.+-]+)/i))
-      : loader === 'Forge' ? (pickMatch(raw, /Detected mod loader Forge\s+([\w.+-]+)/i)
-        || pickMatch(raw, /--fml\.forgeVersion[,\s]+([\w.+-]+)/i)
-        || pickMatch(raw, /VersionInfo\[[^\]]*forgeVersion=([\w.+-]+)/i)
-        || pickMatch(raw, /Forge\s+([\w.+-]+)/i))
-        : pickMatch(raw, /(?:Fabric Loader|Quilt Loader)\s+([\w.+-]+)/i));
+    : loader === 'NeoForge' ? pickVersion(raw, [
+        /Detected mod loader NeoForge\s+([\w.+-]+)/i,
+        /--fml\.neoForgeVersion[,\s]+([\w.+-]+)/i,
+        /neoForgeVersion=([\w.+-]+)/i,
+        /neoforge-([\w.+-]+?)(?:-universal)?\.jar/i,
+        /NeoForge\s+([\w.+-]+)/i,
+      ])
+      : loader === 'Forge' ? pickVersion(raw, [
+        /Detected mod loader Forge\s+([\w.+-]+)/i,
+        /--fml\.forgeVersion[,\s]+([\w.+-]+)/i,
+        /VersionInfo\[[^\]]*forgeVersion=([\w.+-]+)/i,
+        /Forge Mod Loader version\s+([\w.+-]+)/i,
+        /Forge\s+([\w.+-]+)/i,
+      ])
+        : pickVersion(raw, [/(?:Fabric Loader|Quilt Loader)\s+([\w.+-]+)/i]);
   const exitMatch = raw.match(/OpenJDK exited with code\s*:\s*(-?\d+)|Process exited with status:\s*(?:exit code|exit status):\s*(-?\d+)|Java Exit code:\s*(-?\d+)/i);
   const exitCode = exitMatch ? Number(exitMatch[1] || exitMatch[2] || exitMatch[3]) : null;
   const renderer = pickMatch(raw, /^[^\w\n]{0,3}Renderer:\s*([^\n]+)/im);
@@ -214,7 +228,7 @@ export function extractScene(text) {
     return /-- System Details --|^(?:Caused by:\s*)?(?:[\w.$]+\.)*[\w$]*(?:Exception|Error)\b/m.test(body);
   });
   const crashHeader = completeCrashHeaders[completeCrashHeaders.length - 1] || crashHeaders[crashHeaders.length - 1];
-  const fatalMarker = raw.match(/#\s*A fatal error has been detected|^\s*#?\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*[(：:]|Problematic frame:/im);
+  const fatalMarker = raw.match(/#[ \t]*A fatal error has been detected|^[ \t]*#?[ \t]*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)[ \t]*[(：:]|Problematic frame:/im);
   const crashHeaderLine = crashHeader ? splitLogLines(raw.slice(0, crashHeader.index)).length : 0;
   const crashTail = crashHeader ? raw.slice(crashHeader.index) : '';
   const systemDetails = crashTail.match(/-- System Details --/i);
@@ -229,6 +243,7 @@ export function extractScene(text) {
     mcVersion: loaderFull ? loaderFull[1]
       : pickMatch(raw, /--fml\.mcVersion[,\t ]+([\w.+-]+)/i)
         || pickMatch(raw, /VersionInfo\[[^\]]*mcVersion=([\w.+-]+)/i)
+        || pickMatch(raw, /Forge Mod Loader version\s+[\w.+-]+\s+for Minecraft\s+([\w.+-]+)/i)
         || pickMatch(raw, /Minecraft Version:\s*([\w.+-]+)/i),
     loaderVersion,
     javaVersion,

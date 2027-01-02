@@ -227,6 +227,38 @@ describe('/error/search 页面', () => {
     expect(await screen.findByText('暂未找到可靠匹配结果')).toBeTruthy();
   });
 
+  it('模型-only 候选展示未校准参考分，不伪装成百分比匹配度', async () => {
+    loadPipeline.mockResolvedValue({
+      analyzeLog: () => ({
+        top: { id: 'runtimeexception', title: '运行时异常', url: '/error/runtimeexception', severity: 'crash', max: 0.876, fromRule: false, provisional: true, needsConfirmation: true },
+        causes: [
+          { id: 'runtimeexception', title: '运行时异常', url: '/error/runtimeexception', max: 0.876 },
+          { id: 'java-version', title: 'Java 版本不兼容', url: '/error/x', max: 0.512 },
+        ],
+        entities: { warningOnly: false },
+        solution: { fault: '模型候选（仅供参考）', evidence: 'java.lang.RuntimeException', steps: ['核对崩溃报告'], notes: ['规则证据不足'] },
+        launchState: 'unknown',
+        evidenceChain: null,
+        rootCause: { raw: 'java.lang.RuntimeException' },
+      }),
+    });
+    try {
+      render(<Page />);
+      await waitFor(() => expect(loadClassifierWithCache).toHaveBeenCalled());
+      const ta = screen.getByLabelText('错误日志');
+      fireEvent.change(ta, { target: { value: 'java.lang.UnsupportedClassVersionError: compiled by a more recent version' } });
+      const btn = screen.getByRole('button', { name: '分析日志' });
+      await waitFor(() => expect(btn).not.toBeDisabled());
+      fireEvent.click(btn);
+      expect(await screen.findByText('模型参考分 0.876（未校准）')).toBeTruthy();
+      expect(screen.queryByText(/匹配度\s*\d+%/)).toBeNull();
+      expect(screen.getByText(/模型候选（仅供参考）/)).toBeTruthy();
+      expect(screen.getByText(/参考分 0\.512（未校准）/)).toBeTruthy();
+    } finally {
+      loadPipeline.mockResolvedValue(await import('./searchPipeline'));
+    }
+  });
+
   it('空输入时搜索按钮禁用', async () => {
     render(<Page />);
     const btn = screen.getByRole('button', { name: '分析日志' });

@@ -71,7 +71,7 @@ const REPORTED_EXCEPTION_RE = /\bReported exception thrown\b|\bReportedException
 // 所有图形后端均创建失败时，窗口初始化异常才是最终结果；退出码 0 不代表启动成功。
 const WINDOW_INIT_FAILED_RE = /\bWindow(?:\.|\$)WindowInitFailed\b/;
 // hs_err 是 JVM 已终止后写出的最终报告；文件拼接顺序和此前进世界/启动标记不能把它降级为正常。
-const FATAL_JVM_REPORT_RE = /#\s*A fatal error has been detected by the Java Runtime Environment|#\s*There is insufficient memory for the Java Runtime Environment|^\s*#?\s*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)\s*[(：:]|FATAL ERROR in native method/im;
+const FATAL_JVM_REPORT_RE = /#[ \t]*A fatal error has been detected by the Java Runtime Environment|#[ \t]*There is insufficient memory for the Java Runtime Environment|^[ \t]*#?[ \t]*(?:SIGSEGV|SIGILL|SIGABRT|SIGBUS)[ \t]*[(：:]|FATAL ERROR in native method/im;
 // JVM 在进入游戏前明确终止：不能因为没有 Minecraft Crash Report 而标成 unknown。
 const JVM_CREATE_FAILURE_RE = /Could not create the Java Virtual Machine\.[\s\S]{0,300}?(?:A fatal exception has occurred|Program will exit)/i;
 const MODULE_RESOLUTION_FAILURE_RE = /(?:Error while resolving modules\.|Caused by:\s*java\.lang\.module\.ResolutionException)[\s\S]{0,1200}?(?:ModuleLayerHandler\.buildLayer|Launcher\.run|BootstrapLauncher\.run)/i;
@@ -216,14 +216,17 @@ function latestLogSession(text) {
   if (crashAt >= 0 && crashAt < last.index && crashTime && tailTimes.length && tailTimes.every((time) => time <= crashTime)) return text;
   // 某些导出先记录异常退出，再附上同一次启动的 latest.log；尾部时间不晚于
   // 退出记录时不是新会话，不能丢掉已经发生的终止异常。
-  const exitAt = text.search(/(?:Process exited with status:\s*exit (?:code|status):\s*[1-9]\d*|OpenJDK exited with code\s*:?\s*-?[1-9]\d*)/i);
+  const exitAt = text.search(/(?:Process exited with status:\s*exit (?:code|status):\s*(?:[1-9]\d*|0x[0-9a-f]+)|OpenJDK exited with code\s*:?\s*-?(?:[1-9]\d*|0x[0-9a-f]+))/i);
   const exitScope = exitAt >= 0 ? text.slice(Math.max(0, exitAt - 2000), exitAt) : '';
   const exitTime = Array.from(exitScope.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).pop()?.[1] || '';
   if (exitAt >= 0 && exitAt < last.index && exitTime && tailTimes.length && tailTimes.every((time) => time <= exitTime)) return text;
-  // 部分导出把 latest.log 重复附在退出记录后，时间戳有重叠且没有第二次启动标记。
-  // 它不是新会话，否则会丢掉已经实际发生的 main 线程终止异常。
+  // 崩溃报告之后附加的启动器/认证日志仍属于已经终止的这次运行。
+  if (crashAt >= 0 && crashAt < last.index) return text;
+  // 部分导出把 latest.log 重复附在退出记录后；只有尾部带启动标记且没有新退出记录，
+  // 才视为同次启动的重复导出。单独的后续日志片段必须独立判断状态。
   if (exitAt >= 0 && exitAt < last.index
-      && !/Loading Minecraft .*with|Setting user:|Backend library:\s*LWJGL version/i.test(tail)) return text;
+      && /Loading Minecraft .*with|Setting user:|Backend library:\s*LWJGL version|Forge Mod Loader version\s+[\w.+-]+\s+for Minecraft/i.test(tail)
+      && !/Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
   return tail;
 }
 
@@ -521,15 +524,21 @@ function finalFaultText(text) {
 // 客户端保存并暂停游戏后，启动器可能仍以非 0 码结束；只要最终会话已经进世界、
 // 保存了三个维度，且之后没有崩溃报告或未捕获异常，就不能把更早的扫描异常当终态。
 const hasSavedWorldShutdown = (raw) => {
-  const join = raw.search(/logged in with entity id|加入了游戏|joined server|Connected to a server/i);
+  const noFinalCrash = !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|Window(?:\.|\$)WindowInitFailed|Exception in thread "[^"]+"\s+[\w.$]*(?:Exception|Error):/i.test(raw);
+  // 完整登出停服序列本身证明已经进入世界；重复导出的 latest.log 尾部可能没有登录行或退出码。
+  if (noFinalCrash && /Stopping singleplayer server as player logged out/i.test(raw)
+      && /Stopping (?:singleplayer server|server)/i.test(raw)
+      && /Saving players/i.test(raw) && /Saving worlds/i.test(raw)
+      && /Holder lookups applied/i.test(raw)) return true;
+  const join = raw.search(/logged in with entity id|加入了游戏|joined server|Connected to a server|Loaded \d+ advancements/i);
   if (join < 0) return false;
   const afterJoin = raw.slice(join);
+  const hasExit = /(?:OpenJDK exited with code|Process exited with status:\s*exit (?:status|code):|Java Exit code:)\s*:?\s*-?(?:\d+|0x[0-9a-f]+)/i.test(afterJoin);
   if (!/Saving and pausing game/i.test(afterJoin)) return false;
   for (const dimension of ['Overworld', 'Nether', 'The End']) {
     if (!new RegExp(`Saving chunks for level[^\\n]*${dimension}`, 'i').test(afterJoin)) return false;
   }
-  if (!/(?:OpenJDK exited with code|Process exited with status:\s*exit (?:status|code):|Java Exit code:)\s*:?\s*-?\d+/i.test(afterJoin)) return false;
-  return !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|Reported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|Window(?:\.|\$)WindowInitFailed|Exception in thread "[^"]+"\s+[\w.$]*(?:Exception|Error):/i.test(afterJoin);
+  return noFinalCrash && hasExit;
 };
 
 /** 判断日志结果：已进入世界 / 崩溃 / 未知。 */
@@ -1397,6 +1406,21 @@ export function matchError(rawText, entries, options = {}) {
     const semaphoreEvidence =
       /waiting for VK semaphore|VK semaphore:\s*Queue/i.test(raw);
     if (wrapperOnlyEntry && !semaphoreEvidence) best = 0;
+    // ConnectException 同时用于超时与被拒；最终消息明确超时时，不能由共享异常类名
+    // 把候选抬成“连接被拒”。具体超时页面仍按自己的指纹竞争。
+    const finalNetworkFault = cfg.structuredFacts?.finalEvidence?.raw || finalFault;
+    const finalNetworkTimeout = /(?:timed?\s*out|timeout)/i.test(finalNetworkFault);
+    if (entry.id.endsWith('connection-refused') && finalNetworkTimeout) best = 0;
+    if (finalNetworkTimeout && entry.id.endsWith('classnotfoundexception')) best = 0;
+    if (cfg.structuredFacts?.type === 'net_timeout' && finalNetworkTimeout && entry.id.endsWith('sockettimeoutexception')) {
+      best = Math.max(best, 12000);
+      reasons.push('最终网络异常明确为连接超时');
+    }
+    const finalLootRule = cfg.structuredFacts?.finalEvidence?.raw || cfg.structuredFacts?.lootRuleRaw || finalFault;
+    if (/Failed to execute LootRule/i.test(finalLootRule) && entry.id.endsWith('runtimeexception')) {
+      best = Math.max(best, 16000);
+      reasons.push('最终实质错误为战利品规则执行失败');
+    }
     // 模组更新检查失败时打的 PKIX/SSL 栈只是连不上网，不能当成账号认证崩溃
     const updateCheckNoise =
       !/\b401\b|InvalidCredentials|AuthenticationException|MinecraftClientException|Yggdrasil|Realms|CertificateExpiredException|validity check failed/i.test(raw) &&

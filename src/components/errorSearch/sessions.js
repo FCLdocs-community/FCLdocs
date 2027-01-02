@@ -272,7 +272,10 @@ export function segmentSessions(text, _opts = {}) {
     // ---------- 退出后的说明行/空行留在原会话；实质内容另起会话 ----------
     if (current.closedByExit) {
       const launcherCleanupTail = /^(?:\[DEBUG\]\s*(?:Free done|Going to free args)|▷\s*游戏进程结束)/i.test(trimmed);
-      const tailOfCrash = !trimmed || /^#/.test(trimmed) || /^[-=]+/.test(trimmed) || launcherCleanupTail;
+      // JVM 的致命说明常紧跟在 OpenJDK exited 之后，仍是同一次启动的尾部证据。
+      // 若在这里切会话，会丢掉前面的 Invalid maximum heap size 等具体原因。
+      const jvmExitTail = /^Error:\s*(?:Could not create the Java Virtual Machine|A fatal exception has occurred\.?\s*Program will exit\.?)/i.test(trimmed);
+      const tailOfCrash = !trimmed || /^#/.test(trimmed) || /^[-=]+/.test(trimmed) || launcherCleanupTail || jvmExitTail;
       if (!tailOfCrash) {
         current.closedByExit = false;
         startSession(i);
@@ -382,7 +385,9 @@ export function segmentSessions(text, _opts = {}) {
           const timeProof = crashTimes.length > 0 && logTimes.length > 0
             && crashTimes.some((ct) => {
               const limit = toSeconds(ct) + 3;
-              return logTimes.every((t) => toSeconds(t) <= limit);
+              // 崩溃后的普通 ERROR 仍可能属于同一次运行；归属由不晚于崩溃的启动时间证明。
+              const launchProof = Array.from(log.launchTimes).some((time) => toSeconds(time) <= limit);
+              return logTimes.every((t) => toSeconds(t) <= limit) || launchProof;
             });
           if (pidInLog || timeProof) { changed = union(report.id, log.id) || changed; }
         }
@@ -552,7 +557,11 @@ export function sessionKeyForLine(seg, lineNo) {
 export function selectDiagnosticSession(seg) {
   const sessions = seg?.sessions || [];
   if (!sessions.length) return null;
-  return sessions[sessions.length - 1];
+  // 重复导出可能在同一 confirmed 会话范围内留下 unknown 片段；嵌套片段不是独立运行，
+  // 不能仅因数组顺序更靠后而把诊断切到缺头缺尾的片段。
+  const independent = sessions.filter((s) => s.status !== 'unknown' || !sessions.some((other) => other.id !== s.id
+    && other.startLine <= s.startLine && other.endLine >= s.endLine));
+  return independent[independent.length - 1] || sessions[sessions.length - 1];
 }
 
 /**

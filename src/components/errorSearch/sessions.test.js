@@ -193,6 +193,15 @@ describe('D4.1 进程与会话分段', () => {
     expect(readSessionAt(log, 'joined server').meta.sessionId).toBe('session-3');
   });
 
+  it('confirmed 会话范围内嵌套的 unknown 片段不能成为诊断会话', () => {
+    const seg = { sessions: [
+      { id: 'session-1', startLine: 1, endLine: 100, status: 'confirmed', hasLaunch: true },
+      { id: 'session-2', startLine: 20, endLine: 60, status: 'unknown', hasLaunch: false },
+    ] };
+    expect(selectDiagnosticSession(seg).id).toBe('session-1');
+    expect(selectDiagnosticSession({ sessions: [seg.sessions[1]] }).id).toBe('session-2');
+  });
+
   it('退出码后同启动时间的重复导出合并为同一会话，不制造假重启', () => {
     const log = [
       '===== launcher_log.txt =====',

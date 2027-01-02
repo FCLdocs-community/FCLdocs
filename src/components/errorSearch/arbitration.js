@@ -49,7 +49,9 @@ export function arbitrateResults({ ruleResults = [], modelResults = [], entities
   let modelAssist = null;
 
   // 只有多个规则候选强度接近时才允许模型辅助排序；规则候选分数本身不改。
-  if (topRuleBeforeAssist && secondRule && topModel?.id) {
+  const topModelScore = Number(topModel?.max ?? topModel?.score ?? 0);
+  // 未校准分数达到 0.85 时已明显饱和，不能越过规则链首选；冲突只记录、不重排。
+  if (topRuleBeforeAssist && secondRule && topModel?.id && topModelScore < 0.85) {
     const tolerance = Math.max(20, Math.abs(topRuleScore) * 0.1);
     const closeRules = rules.filter((r) => Math.abs(topRuleScore - Number(r.score || 0)) <= tolerance);
     if (closeRules.length >= 2 && Math.abs(topRuleScore - secondScore) <= tolerance) {

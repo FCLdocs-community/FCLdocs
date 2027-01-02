@@ -1513,6 +1513,27 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "array_index_bounds") {
+    const owner = e.chunkGenMod || e.arrayOwner || e.finalAttributedMod || e.modId || "";
+    const biome = /Biome/i.test(e.chunkGenDesc || '') || /Biome decoration|Biome\.decorate|\bBiome\b/i.test(e.finalEvidence?.raw || "");
+    return {
+      fault: biome
+        ? `${owner ? `${owner} 在` : ""}群系装饰阶段触发数组索引越界`
+        : `${owner ? `${owner} 触发` : "运行时发生"}数组索引越界`,
+      evidence: A([
+        e.finalEvidence?.raw ? `最终异常：${e.finalEvidence.raw}` : "最终异常为 IndexOutOfBoundsException",
+        biome ? "；崩溃描述为 Biome decoration，故障发生在世界生成/群系装饰路径" : "",
+        owner ? `；可归属调用方为 ${owner}` : "；日志没有可确认的业务模组调用方",
+      ]).join(""),
+      steps: [
+        biome ? "先用备份存档在新世界复现，区分世界生成数据问题与进世界后的装饰问题" : "保留完整崩溃报告与复现操作，确认越界发生前的最后一个动作",
+        owner ? `把 ${owner} 更新到与当前 Minecraft、加载器及世界生成组件匹配的构建；若最近才出现，用更新前版本做对照` : "用最近改动前后的模组组合做对照，不要仅凭异常类名点名模组",
+        "不要通过扩大数组或修改存档来绕过；若更新后仍复现，附上 Description、首个 Caused by 和完整调用栈反馈给对应组件",
+      ],
+      notes: ["索引越界不是 Java 堆内存不足；最终报告之外的后置异常不能覆盖这个根因"],
+    };
+  }
+
   if (e.type === "suspected_mod") {
     if (/maximum value must be greater than the minimum value/i.test(e.exceptionMsg || e.finalEvidence?.raw || '')
         && /SliderControl|FullscreenResolutionHelper/.test(e.finalAttributedFrame || e.frameModClass || '')) {
@@ -1537,8 +1558,8 @@ function buildSolutionRaw(fault, entities) {
         e.multiSuspected)
         ? e.frameMod
         : "";
-    const mod = frameOverride || e.modId;
-    const callee = frameOverride && e.frameModCallee && e.frameModCallee !== mod ? e.frameModCallee : "";
+    const mod = (e.renderTargetLifecycle && e.frameMod) || frameOverride || (e.multiSuspected ? e.modId : e.finalAttributedMod || e.modId);
+    const callee = ((frameOverride || e.renderTargetLifecycle) && e.frameModCallee && e.frameModCallee !== mod) ? e.frameModCallee : "";
     // 事件分发库 / 加载器不可能是“被调用方”，它只是把事件派发给了真正的模组
     const calleeIsBus = !!callee && /^(?:architectury|forge|neoforge|eventbus|minecraft)$/i.test(callee);
     const callerCls = e.frameModClass ? e.frameModClass.split(".").slice(-2).join(".") : "";
@@ -1565,9 +1586,9 @@ function buildSolutionRaw(fault, entities) {
           ? `模组 ${mod} 崩溃：${e.exceptionType}${e.rootCauseMsg ? `（根本原因：${e.rootCauseMsg}）` : ""}`
           : `模组 ${mod} 崩溃`,
       evidence: A([
-        e.finalFrameAttribution
+        e.finalFrameAttribution && !frameOverride
           ? `最终崩溃报告的调用帧属于 ${mod} ${cleanVersion(e.modVersion)}，早期“跳过 jar”或依赖检查警告不能覆盖这次运行时崩溃`
-          : frameOverride
+          : (frameOverride || e.renderTargetLifecycle)
           ? callee
             ? calleeIsBus
               ? `崩溃报告同时把 ${e.modName}（${e.modId}）和 ${mod} 列为 Suspected Mod；${callee} 只是事件分发，真正抛异常的是 ${mod} 的 ${callerCls ? `${callerCls} 方法` : "代码"}`
@@ -2690,14 +2711,14 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "runtime_task_npe") {
     if (/PositionedSoundRecord\.<init>|WorldClient\.playSound|NetHandlerPlayClient\.handleSoundEffect/i.test(e.runtimeFrame || "")) {
       return {
-        fault: "客户端播放音效时声音资源或声音事件无效，触发空指针",
+        fault: "客户端处理音效播放任务时触发空指针，日志未确认缺失文件或无效声音事件",
         evidence: A(["Error executing task", e.finalEvidence?.raw || "NullPointerException", e.runtimeFrame ? `；代表调用帧 ${e.runtimeFrame}` : ""].filter(Boolean)).join(""),
         steps: [
-          "检查最近更换的资源包和 sounds.json，核对 sounds_event 与对应音效文件是否存在、路径是否有效",
-          "在测试副本中暂时移出最近加入的声音资源包，再逐个启用定位问题资源",
-          "保留完整声音播放异常栈；当前栈只有原版音效帧，不能确定具体模组，也不要直接要求更新模组版本",
+          "检查完整日志中是否另有 Missing sound、FileNotFoundException 或具体声音事件 ID；有这些证据时才核对该事件的 sounds.json 和音效文件",
+          "没有缺失文件证据时，先保留异常栈并对照最近更换的资源包、声音模组和游戏版本，不要直接断言 sounds.json 损坏",
+          "在测试副本中临时移出最近加入的声音资源包做对照；仍复现时沿真实调用帧定位组件，不要仅凭原版音效帧点名模组",
         ],
-        notes: ["调用栈证明故障发生在音效资源加载/播放路径，未点名具体模组；FutureTask 和 runGameLoop 只是任务包装帧"],
+        notes: ["调用栈只证明故障发生在音效处理/播放路径，未证明具体资源缺失或哪个模组有错；FutureTask 和 runGameLoop 只是任务包装帧"],
       };
     }
     return {
@@ -2710,7 +2731,7 @@ function buildSolutionRaw(fault, entities) {
       steps: [
         "先备份当前实例，暂时移出最近更新的客户端模组后重启，确认任务循环空指针是否仍出现",
         e.runtimeFrame ? `保留包含 ${e.runtimeFrame} 的完整日志，按该帧所属模组核对当前 Minecraft 与加载器兼容构建` : "保留完整任务异常栈，按首个真实模组调用帧核对兼容构建",
-        "调用栈只证明客户端处理音效包时出错；音效来源未点名具体模组，不要仅凭 FutureTask 包装帧认定版本冲突",
+        "调用栈只证明客户端任务执行阶段出错；未点名具体模组，不要仅凭 FutureTask 包装帧认定版本冲突",
         "修复后连续进入世界和切换维度，确认不再出现 Error executing task",
       ],
       notes: ["这是任务执行阶段的真实故障；已经进入世界或最后显示 Stopping 都不能把它当作无故障正常日志"],
@@ -4679,8 +4700,34 @@ function buildSolutionRaw(fault, entities) {
         groups.set(key, [...(groups.get(key) || []), x.requester]);
         return groups;
       }, new Map()).entries());
+      const dependencyActions = Array.from(remaining.filter((x) => !envTargets.test(x.target) && x.relation === "requires" && (x.actual === "[MISSING]" || !replacedRequesters.has(x.requester)))
+        .reduce((groups, x) => {
+          const key = `${x.target}|${x.actual}`;
+          const row = groups.get(key) || { target: x.target, targetName: x.targetName, actual: x.actual, ranges: [], requesters: [] };
+          if (!row.ranges.includes(x.range)) row.ranges.push(x.range);
+          if (!row.requesters.includes(x.requesterName || x.requester)) row.requesters.push(x.requesterName || x.requester);
+          groups.set(key, row);
+          return groups;
+        }, new Map()).values()).map((row) => {
+          const target = row.targetName || row.target;
+          const requirement = summarizeConstraints(row.ranges);
+          const fixes = (Array.isArray(e.fixAdd) ? e.fixAdd : []).flatMap((entry) => {
+            const match = String(entry).match(/^([\w.+-]+)\s+([\w.+/-]+)$/);
+            return match && match[1] === row.target ? [{ id: match[1], version: match[2] }] : [];
+          });
+          const satisfyingFix = fixes.find((fix) => row.ranges.every((range) => rangePosition(range, fix.version) === "in"));
+          if (satisfyingFix) return `按日志 Fix 安装 ${target} ${satisfyingFix.version}，同时满足 ${row.requesters.join("、")} 的全部约束；同一前置只保留一个 jar`;
+          if (fixes.length) return `日志 Fix 为 ${target} 给出的 ${fixes.map((fix) => fix.version).join("、")} 不满足合并约束 ${requirement}，不能照抄安装；请核对请求方构建或选择同时满足全部约束的版本`;
+          return maskedVersion(requirement)
+            ? `安装 ${target}（与 ${row.requesters.join("、")} 当前构建兼容；日志中的版本号已脱敏，按该发布页要求选择）`
+            : row.actual === "[MISSING]" ? `安装 ${target} 的 ${requirement} 构建，同时满足 ${row.requesters.join("、")} 的要求` : `把 ${target} 从 ${visibleVersion(row.actual)} 调整为满足合并约束 ${requirement} 的版本`;
+        });
+      const hasContradiction = replacements.some((x) => fixContradictions(x).length)
+        || dependencyActions.some((action) => action.includes("不满足合并约束"));
       return {
-        fault: `实例存在多组件版本约束冲突（${Array.from(new Set(issues.flatMap((x) => [x.requester, x.target]))).join("、")}），Fix 不能只执行其中一项`,
+        fault: hasContradiction
+          ? `实例存在多组件版本约束冲突（${Array.from(new Set(issues.flatMap((x) => [x.requester, x.target]))).join("、")}），Fix 不能只执行其中一项`
+          : `实例存在多项依赖版本未满足（${Array.from(new Set(issues.flatMap((x) => [x.requester, x.target]))).join("、")}），需要按合并约束一起修复`,
         evidence: A([
           ...issues.map((x) => x.relation === "breaks"
             ? `${x.requesterName || x.requester} 声明排除 ${x.targetName || x.target} 的 ${visibleRequirement(x.range)}，当前安装 ${visibleVersion(x.actual)}`
@@ -4716,10 +4763,7 @@ function buildSolutionRaw(fault, entities) {
             .map((x) => /^java$/i.test(x.target)
               ? `把 Java 从 ${visibleVersion(x.actual)} 调整为满足 ${visibleRequirement(x.range)} 的运行时`
               : `把 ${x.targetName || x.target} 从 ${visibleVersion(x.actual)} 调整为满足 ${visibleRequirement(x.range)} 的版本，或更换不再要求低版本 ${x.targetName || x.target} 的请求方构建；两条路线二选一`),
-          ...Array.from(new Map(remaining.filter((x) => !envTargets.test(x.target) && x.relation === "requires" && (x.actual === "[MISSING]" || !replacedRequesters.has(x.requester))).map((x) => [`${x.target}|${x.range}`, x])).values())
-            .map((x) => maskedVersion(x.range)
-              ? `安装 ${x.targetName || x.target}（与 ${x.requesterName || x.requester} 当前构建兼容；日志中的版本号已脱敏，按该发布页要求选择）`
-              : x.actual === "[MISSING]" ? `安装 ${x.targetName || x.target} 的 ${x.range} 构建` : `把 ${x.targetName || x.target} 从 ${visibleVersion(x.actual)} 调整为满足 ${x.range} 的版本`),
+          ...dependencyActions,
           ...Array.from(new Map(remaining.filter((x) => x.relation === "breaks" && !replacements.some((r) => r.id === x.requester)).map((x) => [`${x.requester}:${x.target}`, x])).values())
             .map((x) => `解除 ${x.requesterName || x.requester} 与 ${x.targetName || x.target} 的已声明互斥：优先更换不再排除当前 ${visibleVersion(x.actual)} 的构建，找不到时再临时移出一方`),
           ...mcGroups.map(([key, ids]) => {
@@ -6212,6 +6256,45 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "loot_rule") {
+    return {
+      fault: "Apotheosis 战利品词缀规则执行失败",
+      evidence: e.finalEvidence?.raw || e.lootRuleRaw,
+      steps: [
+        "核对日志点名的战利品规则及其物品、词缀池和稀有度定义，优先检查 Apotheosis 与整合包附带的战利品数据是否配套",
+        "备份后临时移出最近修改的战利品数据包或 Apotheosis 附属做单项对照，确认是哪一份规则引入不兼容词缀",
+        "仍复现时保留完整 LootRule 原文和其后 Failed to locate any affixes 栈，反馈整合包或 Apotheosis 维护者",
+      ],
+      notes: ["最终错误是 LootRule 执行失败；更早的配方 IndexOutOfBounds 是独立问题，不能替代这次故障方案"],
+    };
+  }
+
+  if (e.type === "shader_uniform") {
+    return {
+      fault: `Iris 光影 uniform${e.shaderUniform ? ` ${e.shaderUniform}` : ""}表达式引用未知变量${e.shaderUnknownVariable ? ` ${e.shaderUnknownVariable}` : ""}`,
+      evidence: A([e.shaderUniformRaw, e.finalEvidence?.raw].filter(Boolean)).join("；"),
+      steps: [
+        "检查当前启用的光影包：修正 uniform 表达式中的变量名，或换用与当前 Iris、Minecraft 配套的光影包构建",
+        "对照光影包文档确认该变量是否由当前版本提供；不要把它当成 KubeJS 脚本或数据包变量修改",
+        "备份后只保留一套光影包做对照；仍失败时保留 Iris 版本、光影包版本和这段 uniform 解析栈反馈维护者",
+      ],
+      notes: ["证据来自 Iris 的 uniform 表达式解析，不是通用脚本/配置求值，也不是游戏核心着色器编译失败"],
+    };
+  }
+
+  if (e.type === "runtimeexception" && /Sodium's config could not be found/i.test(e.finalEvidence?.raw || "")) {
+    return {
+      fault: "Sodium 配置缺失，游戏已处于不完整状态；日志要求先排查更早的其它错误",
+      evidence: e.finalEvidence.raw,
+      steps: [
+        "先检查最终崩溃报告之前的 latest.log，找到导致 Sodium 配置未生成的早期实质错误；不要直接把这份后续崩溃归责于 Sodium",
+        "备份后删除 Sodium 的配置文件并重新生成；只处理配置，不要删除整个 Sodium 目录",
+        "早期错误修复后，把 Sodium 及其附属统一到整合包指定版本，再启动验证",
+      ],
+      notes: ["这条 RuntimeException 明确说明更早的其它模组错误可能破坏状态；当前证据不能断言 Sodium 本身是最初根因"],
+    };
+  }
+
   if (e.type === "runtimeexception" && e.hyphenFailure) {
     const owner = e.modId || "notalpha";
     return {
@@ -6229,7 +6312,7 @@ function buildSolutionRaw(fault, entities) {
   if (e.type === "runtimeexception" && e.runtimeConfigRaw) {
     return {
       fault: "脚本或配置运行时引用了未知变量",
-      evidence: e.runtimeConfigRaw,
+      evidence: e.finalEvidence?.raw || e.runtimeConfigRaw,
       steps: [
         "按异常中的变量名检查对应脚本或数据包，修正拼写并确认变量由当前游戏版本提供",
         "把脚本、数据包和其依赖模组更新到互相配套的版本",
@@ -6262,6 +6345,19 @@ function buildSolutionRaw(fault, entities) {
         "若保留 PojavLauncher，安装整合包提供的、与该环境兼容的渲染优化构建",
       ],
       notes: ["最终异常来自 Sodium 的启动后兼容性检查，不是入口类缺失，也不是配置文件丢失"],
+    };
+  }
+
+  if (e.type === "runtimeexception") {
+    return {
+      fault: "运行时抛出 RuntimeException，具体原因需按最终异常消息和调用栈确认",
+      evidence: e.finalEvidence?.raw || e.runtimeConfigRaw || "日志未给出可确认的 RuntimeException 消息",
+      steps: [
+        "保留最终异常及其 Caused by，优先处理消息中点名的具体资源、配置或运行库",
+        "沿最终调用帧核对对应模组与当前 Minecraft、加载器版本；没有业务帧时不要凭异常类名点名模组",
+        "用备份实例回退最近改动并做单项对照；仍复现时附完整崩溃报告向对应维护者反馈",
+      ],
+      notes: ["RuntimeException 是包装类型，不能仅凭页面标题断言为着色器、配置或模组版本问题"],
     };
   }
 
@@ -6314,8 +6410,25 @@ function buildSolutionRaw(fault, entities) {
         notes: ["日志已证明进程继续运行，这是可选原生功能故障，不是游戏崩溃或缺少 Java 类"],
       };
     }
+    if (e.libDlopenMissing && e.libMissing && /JNA/i.test(e.libMod || "")) {
+      return {
+        fault: `启动器 JNA 运行时无法加载本地依赖 ${e.libMissing}`,
+        evidence: A([
+          e.libDynError || `dlopen failed: library "${e.libMissing}" not found`,
+          e.nativeCallerFrame ? `；真实调用帧 ${e.nativeCallerFrame}` : "",
+          "；失败发生在 JNA 临时原生库加载链，日志没有指向业务模组",
+        ]).filter(Boolean).join(""),
+        steps: [
+          "更新启动器及其 JNA 运行时到明确支持当前 Android 系统的构建，或换用启动器提供的完整运行时做对照",
+          "在启动器中清理 JNA/natives 缓存后重新解压；不要从桌面 Linux 包复制 libc.so.6 或其它动态库到手机目录",
+          "确认实例没有注入需要桌面原生库的组件；若日志另有业务模组调用帧，再单独核对该组件",
+          "保留完整 UnsatisfiedLinkError、调用帧和启动器版本反馈启动器维护者",
+        ],
+        notes: [`最终证据是 ${e.libMissing} 加载失败；JNA 属于启动器运行时，不能按业务模组缺失处理`],
+      };
+    }
     if (e.libDlopenMissing && e.libMissing) {
-      const owner = e.libMod || "日志中的调用组件";
+      const owner = e.libMod || "本地库调用方（日志未确认）";
       return {
         fault: `${owner} 初始化时无法加载本地依赖 ${e.libMissing}`,
         evidence: A([
@@ -6673,7 +6786,7 @@ function buildSolutionRaw(fault, entities) {
         notes: ["日志是服务端 500 与连接超时，不是 401；游戏已继续运行，不能把这项后台联网失败说成账号认证失败或游戏崩溃"],
       };
     }
-    if (e.multiplayerDisconnect) {
+    if (e.multiplayerDisconnect && /Connection reset/i.test(`${e.finalEvidence?.raw || ""} ${e.netMessage || ""}`)) {
       return {
         fault: "多人连接被重置（SocketException: Connection reset）",
         evidence: A([
@@ -6726,7 +6839,7 @@ function buildSolutionRaw(fault, entities) {
       };
     }
     return {
-      fault: `网络连接失败（${e.netError}）`,
+      fault: `网络连接失败（${e.netMessage || e.netError || "连接超时"}）`,
       evidence: e.finalEvidence?.raw || `${e.netError}: ${e.netMessage || "连接超时"}${target}${file}`,
       steps: A([
         "检查网络连接，必要时换一个网络对照测试",
@@ -6922,6 +7035,24 @@ function buildSolutionRaw(fault, entities) {
           "仍然报错时，确认当前 Java 版本支持该实验参数；不要用升级模组的方式处理",
         ],
         notes: ["JVM 在加载游戏之前就拒绝了参数，和模组、存档及显卡无关"],
+      };
+    }
+    if (e.jvmHeapInitial) {
+      const opt = e.jvmOption || "-Xms";
+      return {
+        fault: `JVM 拒绝初始堆大小参数 ${opt}`,
+        evidence: A([
+          e.jvmHeapErrorRaw || `Invalid initial heap size: ${opt}`,
+          e.javaVersion ? `；当前 Java 是 ${e.javaVersion}` : "",
+          "；随后 JVM 提示无法创建虚拟机，日志没有证明是模组或显卡问题",
+        ]).join(""),
+        steps: A([
+          `在启动器版本设置中核对 ${opt} 的数值、单位及参数拼接，临时恢复默认内存设置后重启`,
+          "确认初始堆 -Xms 为正数且不超过最大堆 -Xmx；两者应使用一致、明确的单位",
+          "若默认设置仍复现，记录完整 JVM 参数并换用启动器推荐且匹配设备架构的 Java 运行时",
+          "不要通过删除模组或修改游戏文件处理；JVM 在加载游戏之前已经退出",
+        ]),
+        notes: ["Invalid initial heap size 指向初始堆参数，不是参数名称无法识别；日志未给出 -Xmx 时不要猜造其数值"],
       };
     }
     if (e.jvmHeapInvalid) {
@@ -7601,6 +7732,20 @@ function buildSolutionRaw(fault, entities) {
 
   if (e.type === "process_exit") {
     const code = String(e.exitCodeRaw || e.exitCode || "未知");
+    if (e.cleanShutdown) {
+      return {
+        fault: "游戏已完成单人世界保存并正常停止",
+        evidence: A([
+          "日志记录了进入世界、玩家登出、Stopping server、Saving players / Saving worlds 与 Holder lookups applied",
+          `；启动器最终记录退出码 ${code}，但同段没有崩溃报告或未捕获异常`,
+        ]).join(""),
+        steps: [
+          "如果这是主动退出，无需修复；下次启动确认世界与玩家数据可正常加载",
+          "若并非主动停止，保留同时刻启动器与系统日志，核对启动器是否另行结束进程；不要仅凭该退出码点名模组",
+        ],
+        notes: ["完整登出停服序列证明游戏已保存并停止；退出码本身不能覆盖这些正常收尾证据"],
+      };
+    }
     if (/^0xcfffffff$/i.test(code) && e.playedBeforeExit) {
       return {
         fault: `游戏已进入世界可游玩，但最后以非正常退出码 ${code} 结束`,
@@ -9132,22 +9277,22 @@ function buildSolutionRaw(fault, entities) {
     if (e.hostMod && /^(forge|neoforge|fmlcore|minecraftforge|bootstraplauncher)$/i.test(e.hostMod)) {
       const memName = (e.member || "").replace(/\(.*/, "").split(".").pop();
       return {
-        fault: `${e.hostMod === "fmlcore" ? "Forge 核心" : e.hostMod} 与当前游戏映射/构建不匹配${memName ? `（找不到 ${memName}）` : ""}`,
+        fault: `${e.hostMod === "fmlcore" ? "Forge 核心" : e.hostMod} 在加载器内部调用游戏方法失败${memName ? `（找不到 ${memName}）` : ""}，需核对游戏、映射与加载器构建组合`,
         evidence: A([
           `出现 ${e.linkKind || "NoSuchMethodError"}：${e.member || "未知成员"}`,
           `，调用方是加载器自己的 ${e.hostMod}`,
           e.hostClass ? `（${e.hostClass}）` : "",
-          "，日志没有给出可独立核对的模组版本冲突",
+          "，日志没有给出可独立核对的业务模组冲突方",
         ]).join(""),
         steps: A([
-          `用启动器重新安装当前游戏版本对应的 Forge，不要手动拷 universal jar`,
-          "删掉 versions 里这个实例的 Forge 版本文件再让启动器重下，避免新旧版本混在一起",
-          "确认没有把别的游戏版本的 Forge / 模组放进这个实例",
-          "不要先移除模组：报错在加载器自己的注册表扫描阶段",
+          `用启动器重新安装当前游戏版本对应的 ${e.hostMod}，不要手动拷 universal jar`,
+          "核对该构建的游戏版本、映射与安装方式是否配套，备份后移除同实例其它版本的加载器文件",
+          "记录完整异常和模组清单交给加载器维护者；若日志另有业务调用帧或 Mixin 配置，再优先核对对应模组",
+          "用备份实例逐项对照最近的游戏、加载器与模组变更，不要仅凭首帧位于加载器就认定模组无责",
         ]),
         notes: [
-          "这是加载器与游戏本体版本错位，模组只是被调用链带着崩",
-          getFact(e, "logHasModsToml", false) ? "只改 mods.toml 或重命名 jar 都无效" : "只改配置文件或重命名 jar 都无效",
+          "当前只能确认加载器内部调用与运行时接口不匹配；映射、构建或模组改写均需进一步验证",
+          getFact(e, "logHasModsToml", false) ? "不要只改 mods.toml 或重命名 jar，应核对实际构建与接口组合" : "不要只改配置文件或重命名 jar，应核对实际构建与接口组合",
         ],
       };
     }
@@ -11999,7 +12144,7 @@ function buildSolutionRaw(fault, entities) {
   if (fallback) {
     return {
       fault: fault.title,
-      evidence: summarizeEvidence(id, e.evidence) || fault.title,
+      evidence: e.finalEvidence?.raw || summarizeEvidence(id, e.evidence) || fault.title,
       steps: fallback,
       notes: id === "no-class-def-sdl-lwjgl"
         ? ["不要手动复制 libraries 里的 LWJGL，也不要混用不同启动器的运行库"]
@@ -12014,7 +12159,7 @@ function buildSolutionRaw(fault, entities) {
 
   return {
     fault: fault.title,
-    evidence: summarizeEvidence(id, e.evidence) || "日志没有提供更具体的异常信息",
+    evidence: e.finalEvidence?.raw || summarizeEvidence(id, e.evidence) || "日志没有提供更具体的异常信息",
     steps: [
       "查看崩溃报告中的异常栈，沿 Caused by 查找底层异常及涉及模组",
       "结合异常发生前的日志，对照对应错误页排查",

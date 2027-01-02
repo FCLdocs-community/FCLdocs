@@ -610,7 +610,7 @@ export default function ErrorSearchPanel() {
                   <span className={styles.modelConfidence}>
                     {modelResult.top.fromRule || modelResult.entities.type
                       ? '规则定位'
-                      : `匹配度 ${Math.min(100, Math.round(modelResult.top.max * 100))}%`}
+                      : `模型参考分 ${modelResult.top.max.toFixed(3)}（未校准）`}
                   </span>
                 )}
                 {modelResult.top && (
@@ -691,7 +691,7 @@ export default function ErrorSearchPanel() {
                         <a href={a.url}>{a.title}</a>
                         <span className={styles.modelAltMeta}>
                           {a.source}
-                          {a.p != null && a.source === '模型' ? ` · ${Math.min(100, Math.round(a.p * 100))}%` : ''}
+                          {a.p != null && a.source === '模型' ? ` · 参考分 ${a.p.toFixed(3)}（未校准）` : ''}
                         </span>
                       </li>
                     ))}

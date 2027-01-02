@@ -118,6 +118,24 @@ describe('D4.6 Facts Schema 层间事实接口', () => {
     expect(sheet.sessions.map((s) => s.status)).toEqual(['ambiguous', 'ambiguous']);
   });
 
+  it('诊断事实接口过滤前会话证据块并保留会话归属字段', () => {
+    const log = [
+      '[09:00:00] [main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.14.21',
+      '[09:00:01] [main/ERROR]: java.lang.InvalidCredentialsException: 401',
+      '\tat org.example.Auth.login(Auth.java:1)',
+      'OpenJDK exited with code : 1',
+      '===== latest.log =====',
+      '[09:05:00] [main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.14.21',
+      '[09:05:01] [Render thread/INFO]: Setting user: demo',
+      '[09:05:02] [Render thread/INFO]: logged in with entity id 1',
+    ].join('\n');
+    const c = analyzeLog(modelStub, log, entries);
+    const sheet = c.entities.factInterface;
+    expect(sheet.evidence.every((row) => row.sessionKey === 'session-2')).toBe(true);
+    expect(sheet.evidence.every((row) => ['sessionKey', 'sessionId', 'sessionStatus', 'sessionCandidates'].every((key) => Object.hasOwn(row, key)))).toBe(true);
+    expect(JSON.stringify(sheet.evidence)).not.toContain('InvalidCredentialsException');
+  });
+
   it('analyzeLog 输出的 entities.factInterface 含当前会话证据与关系', () => {
     const log = [
       'Loading Minecraft 1.20.1 with Fabric Loader 0.19.5',

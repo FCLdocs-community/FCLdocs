@@ -720,9 +720,10 @@ describe('日志审计第 7 批回归', () => {
       '\tat net.neoforged.fml.startup.Client.main(Client.java:1)',
     ].join('\n');
     const c = analyzeLog(model, log, entries);
-    expect(c.entities.type).toBe('native_lib');
-    expect(c.entities.libMod).toBe('启动器 JNA 运行时');
-    expect(c.solution.fault).toContain('启动器 JNA 运行时');
+    expect(c.entities.type).toBe('mobile_libc_jna');
+    expect(c.entities.jnaLib).toBe('libc.so.6');
+    expect(c.entities.libMod).toBeUndefined();
+    expect(c.solution.fault).toContain('JNA');
     expect(c.solution.fault).not.toContain('入口模组');
   });
 
@@ -1450,5 +1451,421 @@ describe('日志审计第 7 批回归', () => {
     const s = buildSolution({}, e);
     expect(s.steps.join('')).toContain('语言提供方 KotlinForForge');
     expect(s.steps.join('')).toContain('当前 3.12');
+  });
+
+  it('第 10 批：最终反射崩溃不能被早期可恢复 NoSuchField 警告覆盖', () => {
+    const log = [
+      '[main/WARN]: java.lang.NoSuchFieldException: old field',
+      '---- Minecraft Crash Report ----',
+      'java.lang.NullPointerException: final failure',
+      '\tat net.minecraft.client.Minecraft.tick(Minecraft.java:10)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.entities.warningOnly).toBe(false);
+    expect(c.rootCause.raw).toContain('final failure');
+  });
+
+  it('第 10 批：最终异常切换家族时清理旧缺类、配置和模组归属', () => {
+    const log = [
+      '[main/ERROR]: ClassNotFoundException: old.missing.Class',
+      '---- Minecraft Crash Report ----',
+      'Caused by: com.google.gson.JsonSyntaxException: Expected name to be an item',
+      '\tat com.google.gson.Gson.fromJson(Gson.java:10)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('data_parse_general');
+    expect(c.entities.missingClass).toBeUndefined();
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.solution.evidence).toContain('Expected name to be an item');
+    expect(c.solution.evidence).not.toContain('old.missing.Class');
+  });
+
+  it('第 10 批：最终缺类采用报告中的类名而不是早期缺类', () => {
+    const log = [
+      '[main/ERROR]: ClassNotFoundException: early.missing.Class',
+      '---- Minecraft Crash Report ----',
+      'Caused by: java.lang.ClassNotFoundException: org.lwjgl.sdl.SDL',
+      '\tat org.lwjgl.NativeLibrariesBootstrap.load(NativeLibrariesBootstrap.java:10)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.entities.missingClass).toBe('org.lwjgl.sdl.SDL');
+    expect(c.solution.evidence).toContain('org.lwjgl.sdl.SDL');
+    expect(c.solution.evidence).not.toContain('early.missing.Class');
+  });
+
+  it('第 10 批：最终 EGL 建窗失败使用窗口方案而非早期 NPE', () => {
+    const log = [
+      '[main/ERROR]: java.lang.NullPointerException: early render state',
+      '---- Minecraft Crash Report ----',
+      'Caused by: java.lang.RuntimeException: Could not create the Display window: unable to create an EGL window surface (call to eglCreateWindowSurface failed)',
+      '\tat org.lwjgl.opengl.GL.create(GL.java:10)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('window_context_failed');
+    expect(c.entities.npe).toBeUndefined();
+    expect(c.solution.fault).toContain('图形窗口');
+  });
+
+  it('第 10 批：JVM 退出码后的致命说明不切断具体堆参数证据', () => {
+    const c = analyzeLog(model, [
+      'Java argument: -Xmx2048m',
+      'Invalid maximum heap size: -Xmx2048m',
+      'OpenJDK exited with code : 1',
+      'Error: Could not create the Java Virtual Machine.',
+      'Error: A fatal exception has occurred. Program will exit.',
+    ].join('\n'), entries);
+    expect(c.evidenceChain.sessions).toHaveLength(1);
+    expect(c.entities.type).toBe('jvm_option_invalid');
+    expect(c.entities.jvmOption).toBe('-Xmx2048m');
+    expect(c.rootCause.raw).toContain('Invalid maximum heap size');
+    expect(c.solution.evidence).toContain('-Xmx2048m');
+    expect(c.solution.evidence).not.toContain('The specified size exceeds');
+  });
+
+  it('第 10 批：进入游戏后的实质网络错误仍展示方案，且超时不判连接被拒', () => {
+    const log = [
+      '[Render thread/INFO]: Sound engine started',
+      'Caused by: java.net.HttpConnectTimeoutException: HTTP connect timed out',
+      'Caused by: java.net.ConnectException: HTTP connect timed out',
+    ].join('\n');
+    const netEntries = [{ id: '/error/错误码/connection-refused', title: '连接被拒', url: '/refused', severity: 'degraded', fingerprints: ['java.net.ConnectException: Connection refused'], aliases: [], keywords: [], exceptionClasses: ['ConnectException', 'SocketException'] }];
+    const c = analyzeLog(model, log, netEntries);
+    expect(c.top?.id).not.toBe('connection-refused');
+    expect(c.solution.fault).not.toBe('');
+    expect(c.solution.evidence).toContain('HTTP connect timed out');
+  });
+
+  it('第 10 批：RuntimeException 页面标题不能替代真实最终证据', () => {
+    const e = extractEntities('Caused by: java.lang.RuntimeException: Unexpected registry state');
+    e.type = 'runtimeexception';
+    e.finalEvidence = { raw: 'Caused by: java.lang.RuntimeException: Unexpected registry state' };
+    const s = buildSolution({ id: 'runtimeexception', title: '启动时必需着色器程序缺失（Failed to load required shader programs）' }, e);
+    expect(s.fault).toContain('具体原因');
+    expect(s.fault).not.toContain('着色器');
+    expect(s.evidence).toContain('Unexpected registry state');
+  });
+
+  it('第 10 批：Sodium 配置缺失优先排查更早错误，不把包装异常归责 Sodium', () => {
+    const e = extractEntities("Caused by: java.lang.RuntimeException: Sodium's config could not be found");
+    e.type = 'runtimeexception';
+    e.finalEvidence = { raw: "Caused by: java.lang.RuntimeException: Sodium's config could not be found" };
+    const s = buildSolution({ id: 'runtimeexception', title: '启动时必需着色器程序缺失' }, e);
+    expect(s.fault).toContain('先排查更早');
+    expect(s.fault).not.toContain('着色器');
+    expect(s.steps.join('')).toContain('不要直接把这份后续崩溃归责于 Sodium');
+  });
+
+  it('第 10 批：最终 LootRule 失败不被更早的配方越界抢占分类和方案', () => {
+    const log = [
+      '[Render thread/ERROR]: Found a broken recipe, failed to setRecipe with RecipeLayoutBuilder:',
+      'java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0',
+      '[Render thread/ERROR]: Failed to execute LootRule minecraft:diamond_sword/apotheosis:common/STAT/1.0!',
+      'java.lang.RuntimeException: Failed to locate any affixes for diamond_sword with category LootCategory[sword]',
+    ].join('\n');
+    const runtimeEntries = [{ id: '/error/错误码/runtimeexception', title: '运行时异常', url: '/runtime', severity: 'crash', fingerprints: ['java.lang.RuntimeException'], aliases: [], keywords: [], exceptionClasses: ['RuntimeException'] }];
+    const c = analyzeLog(model, log, runtimeEntries);
+    expect(c.entities.type).toBe('loot_rule');
+    expect(c.top?.id).toBe('runtimeexception');
+    expect(c.rootCause.raw).toContain('Failed to execute LootRule');
+    expect(c.solution.fault).toContain('战利品词缀规则');
+    expect(c.solution.evidence).not.toContain('Index 0 out of bounds');
+  });
+
+  it('第 10 批：Iris uniform 未知变量按光影表达式处理，不冒充脚本或数据包', () => {
+    const log = [
+      '[Render thread/WARN] [Iris/]: Failed to resolve uniform endFlashFactor0, reason: Unknown variable: endFlashIntensity',
+      'java.lang.RuntimeException: Unknown variable: endFlashIntensity',
+      '\\tat TRANSFORMER/iris@1.8.12/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:225)',
+    ].join('\n');
+    const c = analyzeLog(model, log, entries);
+    expect(c.entities.type).toBe('shader_uniform');
+    expect(c.entities.modId).toBe('iris');
+    expect(c.solution.fault).toContain('uniform');
+    expect(c.solution.fault).toContain('endFlashIntensity');
+    expect(c.solution.steps.join('')).toContain('光影包');
+    expect(c.solution.steps.join('')).not.toContain('脚本或配置运行时');
+    expect(c.solution.steps.join('')).not.toContain('把脚本、数据包');
+  });
+
+  it('第 10 批：JNA 专用 libc 实体经过最终异常映射仍保留', () => {
+    const nativeEntries = [{ id: '/error/native-link-libc-so', title: 'libc', url: '/native', severity: 'crash', fingerprints: [], aliases: [], keywords: [], exceptionClasses: [] }];
+    for (const id of ['UuwjRj', 'IKbKy7']) {
+      const c = analyzeLog(model, readBundle(id), nativeEntries);
+      expect(c.entities.type).toBe('mobile_libc_jna');
+      expect(c.entities.suspectPage).toBe('native-link-libc-so');
+      expect(c.top?.id).toBe('native-link-libc-so');
+      expect(c.solution.fault).toContain('JNA');
+      expect(c.solution.fault).toContain('libc.so.6');
+      expect(JSON.stringify(c.solution)).not.toMatch(/日志未确认|日志中的调用组件/);
+    }
+  });
+
+  it('第 10 批：shaderc 缺函数保留专用方案并选 NPE 页面', () => {
+    const npeEntries = [{ id: '/error/null-pointer-exception', title: 'NPE', url: '/npe', severity: 'crash', fingerprints: [], aliases: [], keywords: [], exceptionClasses: [] }];
+    const c = analyzeLog(model, readBundle('0xuaq0'), npeEntries);
+    expect(c.entities.type).toBe('shaderc_native_api');
+    expect(c.entities.shadercMissingFunction).toBe('spvSoftwareVersionString');
+    expect(c.top?.id).toBe('null-pointer-exception');
+    expect(c.rootCause.raw).toContain('spvSoftwareVersionString');
+    expect(c.solution.fault).toContain('shaderc/SPIR-V');
+  });
+
+  it('第 10 批：配置 JSON 根节点错误清除早期其他模组归属', () => {
+    for (const id of ['GFdH30', 'XOvUsY']) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.entities.type).toBe('config_parse');
+      expect(c.entities.modId).toBe('alltheleaks');
+      expect(c.entities.modId).not.toBe('sodium_extra');
+      expect(c.solution.fault).toContain('All The Leaks');
+    }
+  });
+
+  it('第 10 批：销毁渲染目标按 Voxy 调用光影目标归因，不误责 Embeddium', () => {
+    const c = analyzeLog(model, readBundle('Y5cxw6'), []);
+    expect(c.rootCause.lineNo).toBe(18);
+    expect(c.entities.frameMod).toBe('voxy');
+    expect(c.entities.frameModCallee).toBe('oculus');
+    expect(c.solution.fault).toContain('voxy');
+    expect(c.solution.fault).toContain('oculus');
+    expect(c.solution.fault).not.toContain('embeddium');
+  });
+
+  it('第 10 批：同一 Kotlin 依赖按 Fix 合并为一次安装', () => {
+    const c = analyzeLog(model, readBundle('A4aYFm'), []);
+    const installs = c.solution.steps.filter((step) => /安装\s+fabric-language-kotlin/i.test(step));
+    expect(installs).toHaveLength(1);
+    expect(installs[0]).toContain('1.13.10+kotlin.2.3.20');
+    expect(installs[0]).toContain('全部约束');
+    expect(c.solution.evidence).toContain('Inventory Profiles Next');
+    expect(c.solution.evidence).toContain('Zoomify');
+    expect(c.solution.fault).toContain('多项依赖版本未满足');
+    expect(c.solution.fault).not.toContain('约束冲突');
+  });
+
+  it('第 10 批：Fix 版本不满足全部依赖约束时不得直接安装', () => {
+    const e = {
+      type: 'dep_version_mismatch',
+      dependencyIssues: [
+        { relation: 'requires', requester: 'fabricloader', target: 'fabricloader', actual: '0.16.0', range: '>=0.20.0' },
+        { relation: 'requires', requester: 'a', target: 'fabric-language-kotlin', actual: '[MISSING]', range: '>=1.13.10+kotlin.2.3.20' },
+      ],
+      fixAdd: ['fabric-language-kotlin 1.12.0+kotlin.2.0.0'],
+      fixReplace: [{ id: 'fabricloader', from: '0.19.3', want: '0.20.1' }],
+    };
+    const s = buildSolution({}, e);
+    expect(s.steps.join('')).toContain('不满足合并约束');
+    expect(s.steps.join('')).not.toContain('按日志 Fix 安装 fabric-language-kotlin 1.12.0');
+  });
+
+  it('第 10 批：缺依赖优先于无关 access transformer 归属', () => {
+    const c = analyzeLog(model, readBundle('dovyfg'), []);
+    expect(c.entities.type).toBe('missing_dep');
+    expect(c.entities.modId).not.toBe('wdutils');
+    expect(c.entities.modName).not.toBe('wdutils');
+    expect(JSON.stringify(c.solution)).toContain('twilightforest');
+    expect(JSON.stringify(c.solution)).toContain('alexscaves');
+    expect(JSON.stringify(c.solution)).toContain('kaleidoscope_lib');
+    expect(JSON.stringify(c.solution)).not.toContain('wdutils');
+  });
+
+  it('第 10 批：Forge 内部链接错误不断言模组无责', () => {
+    const c = analyzeLog(model, readBundle('MytdPy'), []);
+    expect(c.entities.type).toBe('linkage');
+    expect(c.solution.fault).toMatch(/forge/i);
+    expect(c.solution.fault).toContain('parse');
+    expect(JSON.stringify(c.solution)).not.toContain('模组只是被调用链带着崩');
+    expect(JSON.stringify(c.solution)).not.toContain('不要先移除模组');
+  });
+
+  it('第 10 批：网络超时保留最终消息且不断言崩溃', () => {
+    const c = analyzeLog(model, readBundle('mQ5tou'), []);
+    expect(c.entities.type).toBe('net_timeout');
+    expect(c.entities.netMessage).toBe('HTTP connect timed out');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.launchState).toBe('normal');
+    expect(c.rootCause.raw).toContain('HTTP connect timed out');
+    expect(c.solution.fault).toContain('HTTP connect timed out');
+    expect(c.solution.fault).not.toContain('undefined');
+  });
+
+  it('第 10 批：palette mask 恢复完成保持非致命资源警告', () => {
+    const c = analyzeLog(model, readBundle('uZTuy7'), []);
+    expect(c.entities.type).toBe('data_parse_general');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.outcome).toBe('unknown');
+    expect(c.launchState).toBe('unknown');
+    expect(c.rootCause.raw).toContain('Palette mask');
+    expect(c.rootCause.severity).toBe('warning');
+    expect(c.rootCause.role).toBe('secondary');
+  });
+
+  it('第 10 批：palette mask 没有恢复标记或随后崩溃时不得降级', () => {
+    const palette = '[Render thread/ERROR]: fromAnimatedImage - Palette mask mod:item/a needs the same frame count';
+    const incomplete = analyzeLog(model, palette, []);
+    expect(incomplete.entities.warningOnly).not.toBe(true);
+    const crashed = analyzeLog(model, [palette, 'Finished runtime resources generation', 'Client resource reload complete!', '---- Minecraft Crash Report ----', 'Description: Ticking', 'java.lang.NullPointerException'].join('\n'), []);
+    expect(crashed.outcome).toBe('crashed');
+    expect(crashed.entities.warningOnly).not.toBe(true);
+  });
+
+  it('第 10 批：崩溃后附加日志不覆盖终止状态，JDK Reflect 不归给模组', () => {
+    const c = analyzeLog(model, readBundle('vIK581'), []);
+    expect(c.outcome).toBe('crashed');
+    expect(c.launchState).toBe('failed');
+    expect(c.entities.modId).not.toBe('Reflect');
+    expect(c.entities.modName).not.toBe('Reflect');
+    expect(JSON.stringify(c.solution)).not.toContain('Reflect 的 Unexpected error');
+  });
+
+  it('第 10 批：完整单人世界登出停服不是截断或崩溃', () => {
+    const c = analyzeLog(model, readBundle('p1gDpG'), []);
+    expect(c.entities.type).toBe('process_exit');
+    expect(c.entities.cleanShutdown).toBe(true);
+    expect(c.outcome).toBe('launched');
+    expect(c.launchState).toBe('normal');
+    expect(c.rootCause).toBeNull();
+    expect(c.entities.finalEvidence.raw).toContain('Holder lookups applied');
+    expect(c.solution.fault).toContain('正常停止');
+    expect(c.solution.fault).not.toContain('非正常退出码');
+  }, 20000);
+
+  it('第 10 批：崩溃报告后的配置异常不能串入 Biome 崩溃', () => {
+    const c = analyzeLog(model, readBundle('0kr2Rd'), []);
+    expect(c.entities.type).toBe('array_index_bounds');
+    expect(c.rootCause.raw).toContain('IndexOutOfBoundsException');
+    expect(c.rootCause.raw).not.toContain('Cannot get config value');
+    expect(c.entities.modId).toBe('generatoraccelerator2');
+    expect(c.entities.finalAttributedMod).toBe('generatoraccelerator2');
+    expect(c.solution.fault).toContain('群系装饰');
+    expect(c.solution.fault).toContain('generatoraccelerator2');
+    expect(JSON.stringify(c.solution)).not.toContain('winefoxs_spellbooks');
+  }, 20000);
+
+  it('第 10 批：crash handler 故障优先于早期网络超时', () => {
+    const c = analyzeLog(model, readBundle('r8byoX'), []);
+    expect(c.rootCause.raw).toContain('Negative index in crash report handler');
+    expect(c.rootCause.raw).not.toContain('WorldMap');
+    expect(c.entities.netMessage).toBe('Connection reset');
+    expect(c.entities.modId).not.toBe('pride');
+    expect(c.entities.finalAttributedMod).not.toBe('pride');
+    expect(c.solution.fault).toContain('Connection reset');
+  }, 20000);
+
+  it('第 10 批：事实接口不混入前一会话的 401 证据块', () => {
+    const c = analyzeLog(model, readBundle('Z6Cwk3'), []);
+    const evidence = c.entities.factInterface.evidence;
+    expect(JSON.stringify(evidence)).not.toContain('InvalidCredentialsException');
+    expect(evidence.filter((row) => row.kind === 'block').every((row) => row.sessionKey !== 'session-1')).toBe(true);
+    expect(evidence.every((row) => Object.hasOwn(row, 'sessionKey'))).toBe(true);
+  }, 20000);
+
+  it('第 10 批：最终 ShaderInstance NPE 不被早期 CIT 非法标识符覆盖', () => {
+    const c = analyzeLog(model, readBundle('HlOOgP'), []);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.rootCause.raw).toContain('ShaderInstance');
+    expect(c.solution.fault).not.toContain('资源标识符含非法字符');
+  }, 20000);
+
+  it('第 10 批：最终 OOM 不残留早期缺类事实', () => {
+    const c = analyzeLog(model, ['java.lang.ClassNotFoundException: example.EarlyOptionalClass', '---- Minecraft Crash Report ----', 'Description: Exception ticking world', 'java.lang.OutOfMemoryError: Java heap space'].join('\n'), []);
+    expect(c.entities.type).toBe('oom');
+    expect(c.entities.missingClass).toBeUndefined();
+    expect(c.rootCause.raw).toContain('OutOfMemoryError');
+  });
+
+  it('第 10 批：OpenGL 上下文失败不归因给启动器包名', () => {
+    const c = analyzeLog(model, readBundle('3MUsSS'), []);
+    expect(c.entities.type).toBe('gl_context_missing');
+    expect(c.entities.modId).not.toBe('gtnewhorizons');
+    expect(c.entities.finalAttributedMod).not.toBe('gtnewhorizons');
+    expect(c.solution.fault).toContain('OpenGL');
+  }, 20000);
+
+  it('第 10 批：实体状态包 NPE 不被通用任务异常覆盖', () => {
+    const entityEntries = [{ id: '/error/entity-desync-npe', title: '实体数据包空指针', url: '/entity', severity: 'crash', fingerprints: [], aliases: [], keywords: [], exceptionClasses: [] }];
+    const c = analyzeLog(model, readBundle('lY5WTD'), entityEntries);
+    expect(c.entities.type).toBe('entity_desync_npe');
+    expect(c.entities.entityPacket).toBe('SPacketEntityStatus');
+    expect(c.entities.entityHandler).toBe('handleEntityStatus');
+    expect(c.top?.id).toBe('entity-desync-npe');
+    expect(c.rootCause.raw).toContain('Caused by: java.lang.NullPointerException');
+    expect(c.solution.fault).toContain('找不到实体');
+    expect(JSON.stringify(c.solution)).not.toContain('音效包');
+    expect(c.entities.factInterface.version).toBe(1);
+  });
+
+  it('第 10 批：最终无关 NPE 不能保留早期实体同步类型', () => {
+    const c = analyzeLog(model, [
+      'Caused by: java.lang.NullPointerException',
+      '\tat net.minecraft.network.play.server.SPacketEntityStatus.getEntity(SourceFile:42)',
+      '---- Minecraft Crash Report ----',
+      'Description: Error executing task',
+      'Caused by: java.lang.NullPointerException',
+      '\tat com.example.UnrelatedTask.run(UnrelatedTask.java:10)',
+    ].join('\n'), []);
+    expect(c.entities.type).not.toBe('entity_desync_npe');
+  });
+
+  it('第 10 批：普通任务 NPE 不再误提音效包', () => {
+    const e = extractEntities('Description: Error executing task\nCaused by: java.lang.NullPointerException');
+    e.type = 'runtime_task_npe';
+    const s = buildSolution({}, e);
+    expect(s.steps.join('')).not.toContain('音效包');
+  });
+
+  it('第 10 批：网络超时方案保留消息且不出现 undefined', () => {
+    const e = extractEntities('java.net.SocketTimeoutException: Read timed out');
+    Object.assign(e, { type: 'net_timeout', netError: '', netMessage: 'Read timed out', finalEvidence: { raw: 'java.net.SocketTimeoutException: Read timed out' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('Read timed out');
+    expect(s.fault).not.toContain('undefined');
+  });
+
+  it('第 10 批：非法初始堆使用专属方案，不臆造未知 VM 选项', () => {
+    const c = analyzeLog(model, readBundle('rpMWj8'), []);
+    expect(c.entities.type).toBe('jvm_option_invalid');
+    expect(c.entities.jvmOption).toBe('-Xms400m');
+    expect(c.entities.jvmHeapInitial).toBe(true);
+    expect(c.entities.jvmHeapInvalid).toBeUndefined();
+    expect(c.rootCause.raw).toContain('Invalid initial heap size');
+    expect(c.solution.evidence).toContain('Invalid initial heap size');
+    expect(c.solution.steps.join('')).toContain('-Xms');
+    expect(c.solution.steps.join('')).toContain('-Xmx');
+    expect(JSON.stringify(c.solution)).not.toContain('Missing +/- setting');
+    expect(JSON.stringify(c.solution)).not.toContain('-XX:+');
+  });
+
+  it('第 10 批：最终 Mixin 无计数时不串用早先失败计数', () => {
+    const e = extractEntities([
+      'Critical injection failure: in old.mixins.json:OldMixin failed injection check, (0/1) succeeded.',
+      'Critical injection failure: in final.mixins.json:FinalMixin failed injection check, Scanned 0 target(s).',
+    ].join('\n'));
+    expect(e.type).toBe('mixin');
+    expect(e.mixinConfig).toBe('final.mixins.json');
+    expect(e.injectionSucceeded).toBeUndefined();
+    expect(e.injectionTotal).toBeUndefined();
+    expect(e.mixinDetail).toContain('Scanned 0 target(s)');
+  });
+
+  it('第 10 批：长签名 Mixin 回调仍抽取真实注入计数', () => {
+    const e = extractEntities(readBundle('UdVkGZ'));
+    expect(e.type).toBe('mixin');
+    expect(e.injectionSucceeded).toBe('0');
+    expect(e.injectionTotal).toBe('1');
+    expect(e.mixinDetail).toContain('(0/1) succeeded');
+    const s = buildSolution({}, e);
+    expect(JSON.stringify(s)).toContain('0/1');
+    expect(JSON.stringify(s)).not.toContain('0/0');
+  }, 20000);
+
+  it('第 10 批：JNA 临时库方案不把启动器当业务模组', () => {
+    const e = extractEntities('Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libc.so.6" not found\n\tat com.sun.jna.Native.load(Native.java:10)\n\tat /data/data/com.sun.jna/tmp/jna-1/jnidispatch.so');
+    Object.assign(e, { type: 'native_lib', libMod: '启动器 JNA 运行时', libName: 'JNA 临时原生库', libMissing: 'libc.so.6', libDlopenMissing: true, finalEvidence: { raw: 'dlopen failed: library "libc.so.6" not found' } });
+    const s = buildSolution({}, e);
+    expect(s.fault).toContain('启动器 JNA');
+    expect(s.fault).not.toContain('日志中的调用组件');
+    expect(s.steps.join('')).not.toContain('更新 启动器 JNA 运行时 到明确支持当前 Minecraft');
   });
 });

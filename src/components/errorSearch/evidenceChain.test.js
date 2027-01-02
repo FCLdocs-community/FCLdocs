@@ -10,6 +10,21 @@ function loadTestModel() {
 }
 
 describe('证据链小模型', () => {
+  it('多会话裁剪后的大量空行不会拖慢现场识别', () => {
+    const log = [
+      'Loading Minecraft 1.19.2 with Fabric Loader 0.14.21',
+      'OpenJDK exited with code : 1',
+      ...Array.from({ length: 8000 }, () => ''),
+      '===== latest.log =====',
+      'Loading Minecraft 1.20.1 with Fabric Loader 0.19.5',
+      '[Render thread/INFO]: Setting user: demo',
+      '[Render thread/INFO]: logged in with entity id 1',
+    ].join('\n');
+    const chain = buildEvidenceChain(log);
+    expect(chain.scene.mcVersion).toBe('1.20.1');
+    expect(chain.sessionSegmentation.diagnosticSessionId).toBe('session-2');
+  });
+
   it('从日志还原现场并沿 Caused by 选出根因节点', () => {
     const { model } = loadTestModel();
     const log = [
@@ -430,6 +445,19 @@ describe('动态实体：版本与加载器提取', () => {
     expect(scene.loader).toBe('NeoForge');
     expect(scene.loaderVersion).toBe('21.1.264');
     expect(scene.mcVersion).toBe('1.21.1');
+  });
+
+  it('Forge Mod Loader 文案不能伪装成 Forge 版本号', () => {
+    const scene = extractScene([
+      '[main/INFO]: Forge Mod Loader version 14.23.5.2860 for Minecraft 1.12.2 loading',
+      '[main/INFO]: Forge Mod Loader',
+      '[main/INFO]: Detected mod loader Forge 47.2.0',
+    ].join('\n'));
+    expect(scene.loader).toBe('Forge');
+    expect(scene.loaderVersion).toBe('47.2.0');
+    expect(extractScene('[main/INFO]: Forge Mod Loader version 14.23.5.2860 for Minecraft 1.12.2 loading')).toMatchObject({
+      loader: 'Forge', loaderVersion: '14.23.5.2860', mcVersion: '1.12.2',
+    });
   });
 
   it('仅凭 --fml.forgeVersion / net.minecraftforge 不误判为 NeoForge', () => {

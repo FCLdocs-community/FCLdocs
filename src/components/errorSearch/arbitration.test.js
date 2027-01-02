@@ -119,6 +119,19 @@ describe('规则与模型冲突仲裁', () => {
     expect(results.map((r) => r.id)).toEqual(['rule-page', 'model-page']);
   });
 
+  it('第 10 批：模型未校准分数达到 0.85 时不得辅助重排相近规则', () => {
+    const ruleResults = [
+      { entry: entries[0], score: 123, confidence: 'high', severity: 'crash', reasons: ['原文命中'] },
+      { entry: entries[1], score: 115, confidence: 'medium', severity: 'crash', reasons: ['相近证据'] },
+    ];
+    const modelResults = [{ id: 'evidence-page', title: '证据页', max: 0.85, severity: 'crash' }];
+    const { top, modelAssist, conflicts } = arbitrateResults({ ruleResults, modelResults, entries });
+    expect(top.id).toBe('rule-page');
+    expect(modelAssist).toBeNull();
+    expect(conflicts.resolvedBy).toBe('rule');
+    expect(top.needsConfirmation).toBe(true);
+  });
+
   it('模型分数不够强时不推翻中置信规则，仅保留冲突标记', () => {
     const ruleResults = [{ entry: entries[0], score: 440, confidence: 'medium', severity: 'crash', reasons: ['关键词组合：demo'] }];
     const modelResults = [{ id: 'model-page', title: '模型页', max: 0.6, severity: 'crash' }];

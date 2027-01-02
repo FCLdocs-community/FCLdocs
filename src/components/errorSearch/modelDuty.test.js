@@ -57,7 +57,7 @@ describe('D4.5 模型职责调整', () => {
       { entry: entries[0], score: 1000, confidence: 'medium', severity: 'crash', reasons: ['关键词组合'] },
       { entry: entries[1], score: 950, confidence: 'medium', severity: 'crash', reasons: ['关键词组合'] },
     ];
-    const modelResults = [{ id: 'rule-page-b', title: '规则页 B', max: 0.91, severity: 'crash' }];
+    const modelResults = [{ id: 'rule-page-b', title: '规则页 B', max: 0.84, severity: 'crash' }];
     const r = arbitrateResults({ ruleResults, modelResults, entries });
     expect(r.top.id).toBe('rule-page-b');
     expect(r.top.source).toBe('rule');

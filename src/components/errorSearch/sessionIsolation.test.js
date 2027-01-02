@@ -17,6 +17,25 @@ const entries = [
 describe('D4.1 session 隔离进入证据链与流水线', () => {
   const model = loadTestModel();
 
+  it('崩溃时间可由不晚于它的启动时间证明归属，崩溃后的 ERROR 仍归同一会话', () => {
+    const log = [
+      '---- Minecraft Crash Report ----',
+      'Time: 2026-12-10 20:39:28',
+      'Description: Biome decoration',
+      'java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 84',
+      '\tat org.example.Biome.place(Biome.java:10)',
+      '-- System Details --',
+      '===== latest.log =====',
+      '[20:39:20] [main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.14.21',
+      '[20:39:21] [Render thread/INFO]: logged in with entity id 1',
+      '[20:39:29] [Render thread/ERROR]: Cannot get config value before config is loaded.',
+    ].join('\n');
+    const chain = buildEvidenceChain(log);
+    expect(chain.sessions).toHaveLength(1);
+    expect(chain.rootCause.raw).toContain('IndexOutOfBoundsException');
+    expect(chain.rootCause.raw).not.toContain('config value');
+  });
+
   it('旧 session 的 fatal 不会覆盖新 session 的根因选择', () => {
     const log = [
       '# A fatal error has been detected by the Java Runtime Environment:',

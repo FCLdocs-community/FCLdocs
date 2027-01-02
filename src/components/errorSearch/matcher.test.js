@@ -10,6 +10,7 @@ import {
   condenseLog,
   CONFIG,
 } from './matcher.js';
+import { extractEntities } from './solution/extractor.js';
 
 const entries = [
   {
@@ -524,6 +525,18 @@ describe('Vulkan 特性/枚举分层', () => {
     expect(matchError(text, local)[0].entry.id).toBe('vulkan-missing-feature');
   });
 });
+describe('会话裁剪后的实体抽取', () => {
+  it('大量空行不会让行首致命标记正则回溯', () => {
+    const prepared = condenseLog([
+      '[09:41:49] [Client thread/INFO]: Setting user: demo',
+      ...Array.from({ length: 8000 }, () => ''),
+      '[09:42:00] [Client thread/INFO]: Stopping!',
+    ].join('\n'));
+    expect(prepared.split('\n').filter((line) => !line).length).toBeGreaterThan(7000);
+    expect(() => extractEntities(prepared)).not.toThrow();
+  }, 3000);
+});
+
 describe('压缩日志保留内存参数', () => {
   it('超出头部窗口的 -Xmx 仍然保留', () => {
     const filler = Array.from({ length: 400 }, (_, i) => `[INFO] mod list ${i}`).join('\n');
@@ -781,6 +794,24 @@ describe('class 版本报错的 Fabric / Java 消歧', () => {
       expect(r.confidence).not.toBe('high');
       expect(r.reasons.join(' ')).toContain('无法区分 Fabric Loader 与 Java 版本问题');
     }
+  });
+
+  it('完整单人世界登出停服即使退出码非零也保持正常状态', () => {
+    const shutdown = [
+      '[Server thread/INFO]: Loaded 355 advancements',
+      '[Server thread/INFO]: Player logged out',
+      '[Server thread/INFO]: Stopping singleplayer server as player logged out',
+      '[Server thread/INFO]: Stopping server',
+      '[Server thread/INFO]: Saving players',
+      '[Server thread/INFO]: Saving worlds',
+      '[Server thread/INFO]: Saving chunks for level',
+      '[Server thread/INFO]: Holder lookups applied',
+      'Process exited with status: exit code: 0xcfffffff',
+    ].join('\n');
+    expect(detectOutcome(shutdown)).toBe('launched');
+    expect(detectLaunchState(shutdown)).toBe('normal');
+    expect(detectLaunchState(shutdown.replace('Holder lookups applied', 'Saving chunks pending'))).not.toBe('normal');
+    expect(detectOutcome(`${shutdown}\n[main/FATAL]: Unreported exception thrown!`)).toBe('crashed');
   });
 
   it('两种上下文同时出现时两个候选都保留，不屏蔽任何一方', () => {

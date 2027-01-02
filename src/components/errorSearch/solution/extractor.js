@@ -53,14 +53,14 @@ const findRealMissingCaller = (t, missingClass) => {
   const rows = Array.from(t.matchAll(/(?:ClassNotFoundException|NoClassDefFoundError):\s*(?:java\.lang\.)?([\w.$/]+)/gi))
     .filter((m) => m[1].replace(/\//g, ".").toLowerCase() === wanted);
   for (const row of rows.reverse()) {
-    const frames = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
+    const frames = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
     const real = frames.find((fr) => !/^(?:minecraft|forge|neoforge|fml|fmlloader|modlauncher|securejarhandler|bootstraplauncher|eventbus)$/i.test(fr[1])
       && !/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i.test(fr[3]));
     if (real) return real;
     const listed = parseModList(t);
     // Forge 普通帧常把真实 jar 写在同一行；只有该 jar 确实出现在模组清单中才归属，
     // 避免把实例目录、Minecraft 本体或启动器包装 jar 当成调用方。
-    const jarFrame = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^\s*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\([^\n]*~\[([^\]\n]+\.jar)(?::|\])/gm))
+    const jarFrame = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^[ \t]*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\([^\n]*~\[([^\]\n]+\.jar)(?::|\])/gm))
       .find((fr) => {
         const cls = fr[1];
         if (/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty|mio)\./i.test(cls)) return false;
@@ -72,7 +72,7 @@ const findRealMissingCaller = (t, missingClass) => {
       const mod = listed.find((item) => String(item.jar || "").split(/[\\/]/).pop() === jarName);
       return [jarFrame[0], mod.id, mod.version || "", jarFrame[1], jarFrame[2]];
     }
-    const knot = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^\s*at\s+(?:knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm))
+    const knot = Array.from(t.slice(row.index, row.index + 6000).matchAll(/^[ \t]*at\s+(?:knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm))
       .find((fr) => {
         if (/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty|mio)\./i.test(fr[1])) return false;
         return fr[1].split(".").some((part) => listed.some((r) => r.id?.toLowerCase() === part.toLowerCase()));
@@ -96,7 +96,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 启动器会写成 “▷ Renderer: MobileGlues” 或 “Renderer: Krypton Wrapper”，前缀符号不能卡住
   const rm = t.match(/^[^\w\n]{0,3}Renderer:\s*([^\n]+)/im);
   if (rm) e.renderer = rm[1].trim();
-  e.mobile = /\bAndroid\b|FCL Version Code|Build version:|^\s*Device:\s*\S+|^\s*设备[:：]\s*\S+/im.test(t);
+  e.mobile = /\bAndroid\b|FCL Version Code|Build version:|^[ \t]*Device:\s*\S+|^[ \t]*设备[:：]\s*\S+/im.test(t);
   // 类转换器（TransformationService / Tweaker / INST_<X>=1）：会改写原版类，名字一律从日志里抽
   e.classTransformers = detectClassTransformers(t);
   if (e.classTransformers.length) {
@@ -167,13 +167,24 @@ export function extractEntities(text) {  const t = String(text || "");
     e.warningOnly = true;
   }
 
+  // palette mask 可恢复错误：后续明确完成资源生成/重载且没有致命终止时只是资源警告。
+  if (!e.type && /fromAnimatedImage\s*-\s*Palette mask/i.test(t)
+      && /Finished runtime resources generation|Client resource reload complete!/i.test(t)
+      && !/---- Minecraft Crash Report ----|#\s*A fatal error has been detected|\[(?:main\/)?FATAL\]|Process exited with status:\s*exit (?:code|status):\s*[1-9]|OpenJDK exited with code\s*:?\s*[1-9]/i.test(t)) {
+    const paletteRaw = t.match(/[^\r\n]*fromAnimatedImage\s*-\s*Palette mask[^\r\n]*/i)?.[0].trim() || '';
+    const paletteLine = t.slice(0, t.indexOf(paletteRaw)).split(/\r?\n/).length;
+    e.type = "data_parse_general";
+    e.warningOnly = true;
+    e.finalEvidence = { id: "palette-mask-warning", lineNo: paletteLine, raw: paletteRaw, kind: "resource", stage: "resource", severity: "warning", role: "secondary", exception: "" };
+  }
+
   // ModelManager 明确报告模型 JSON 的非法字段时，不要把普通 JsonSyntaxException 当成 TOML 配置失败。
   // 但崩溃报告若是 “Mod loading failures have occurred”，模型 JSON 只是 WARN，不能抢主因。
   const depFatal = /Missing or unsupported mandatory dependencies|Mod ID:\s*'[\w.-]+',\s*Requested by:\s*'[\w.-]+',\s*Expected range:/i.test(t);
   const modLoadingCrash = /Mod loading failures have occurred|Mod loading error has occurred/i.test(t)
     || /ModLoadingCrashException:\s*Mod loading has failed/i.test(t);
   const accessTransformerMissing = t.match(/Access transformer file\s+(\S+)\s+provided by mod\s+([\w.-]+)\s+does not exist/i);
-  if (accessTransformerMissing) {
+  if (accessTransformerMissing && !depFatal) {
     e.type = "access_transformer_missing";
     e.modId = accessTransformerMissing[2];
     e.modName = accessTransformerMissing[2];
@@ -189,12 +200,12 @@ export function extractEntities(text) {  const t = String(text || "");
     const crashIdx = t.indexOf("---- Minecraft Crash Report ----");
     const crashSeg = crashIdx >= 0 ? t.slice(crashIdx) : "";
     const crashFatal = crashIdx >= 0
-      && /^\s*(?:Caused by:\s*)?(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception):/m.test(crashSeg);
+      && /^[ \t]*(?:Caused by:\s*)?(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception):/m.test(crashSeg);
     const modelInCrash = crashIdx >= 0 && /Failed to load model\s+/.test(crashSeg);
     // 崩溃报告里是 tick / 事件循环类的 NPE，与模型 JSON 是两条独立线索：
     // 此时仍应让 model_parse 保留，由优先级决定最终主题，而不是直接丢弃
     const crashTickLike = crashIdx >= 0
-      && /^\s*java\.lang\.NullPointerException:/m.test(crashSeg)
+      && /^[ \t]*java\.lang\.NullPointerException:/m.test(crashSeg)
       && /Description:\s*(?:Unexpected error|Ticking|Exception in server tick loop|Initializing game)/i.test(crashSeg);
     if (modelJson && (!crashFatal || modelInCrash || crashTickLike)) {
       e.type = "model_parse";
@@ -262,7 +273,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const crashAt = t.search(/---- Minecraft Crash Report ----/);
       const scope = crashAt >= 0 ? t.slice(crashAt) : t;
       const featureScope = scope.match(/Description:\s*Feature placement[\s\S]{0,5000}/i)?.[0] || scope;
-      const frame = Array.from(featureScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/|[\w-]+\/\/?)?([\w.$]+)\.[\w$<>]+\([^\n]*?\[([\w.-]+):[\w.+-]+\]/gm))
+      const frame = Array.from(featureScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/|[\w-]+\/\/?)?([\w.$]+)\.[\w$<>]+\([^\n]*?\[([\w.-]+):[\w.+-]+\]/gm))
         .find((m) => !/^(?:minecraft|forge|neoforge|fabricloader)$/i.test(m[2]));
       if (frame && /NullPointerException/i.test(featureScope)) {
         e.type = "worldgen_npe";
@@ -352,7 +363,7 @@ export function extractEntities(text) {  const t = String(text || "");
       for (let i = segs.length - 1; i >= 0 && !e.x11Jar; i--) {
         const key = segs[i].toLowerCase();
         if (key.length < 3) continue;
-        const row = t.match(new RegExp(`(?:^|\\n)\\s*([^\\n|]*?)\\s*\\|\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\|`, "i"));
+        const row = t.match(new RegExp(`(?:^|\\n)\\s*([^\\n|]*?)\\s*\\|[ \t]*${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\|`, "i"));
         if (row) e.x11Jar = row[1].trim().split(/[\\/]/).pop();
       }
     }
@@ -466,7 +477,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const crashOwns = crashTail && /Lock is no longer valid|Failed to check session lock/i.test(crashTail);
     // 语言文件 / 模型 JSON 里的损坏只会让该文件被跳过，不影响启动
     const mjHits = Array.from(t.matchAll(/^[^\n]*MalformedJsonException[^\n]*$/gm));
-    const benignJson = (s, index) => ((/^\s+at\s/.test(s) || /Generated(?:Client)?ResourcePack|Skipped language file|Ignoring invalid|Failed to load model|Failed to load (?:blockstate|item model)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Expected \w[\w:.-]* to be|was an array|using (?:the )?defaults?/i.test(s)
+    const benignJson = (s, index) => ((/^[ \t]+at\s/.test(s) || /Generated(?:Client)?ResourcePack|Skipped language file|Ignoring invalid|Failed to load model|Failed to load (?:blockstate|item model)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Expected \w[\w:.-]* to be|was an array|using (?:the )?defaults?/i.test(s)
       // 资源包/数据包里的单个文件读不出来（动画 / 声音提示 / 配方 / 进度）只会跳过该文件
       || /Failed to load (?:sound cues|animation)|\.animation\.json|geckolib\/animations|Couldn't parse data file|Skipped .*animation|\[NoN Animation\]|\[NoN setup\]|afw_animdefs|non_entity_profiles|\[STDERR\][^\n]*JsonSyntaxException|\[STDERR\][^\n]*MalformedJson/i.test(s)) && !/resource pack/i.test(s)) || isNonFatalJsonWarning(t, index);
     const allBenign = mjHits.length > 0 && mjHits.every((m) => benignJson(m[0], m.index));
@@ -498,7 +509,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (!e.type && !depFatal && !packWarningBeforeCrash && /JsonSyntaxException/i.test(t)) {
     // 语言文件 / 模型 JSON / 资源包里的 JSON 写错只会让该文件被跳过，不影响启动，不能据此判配置解析失败
     const jsHits = Array.from(t.matchAll(/^[^\n]*JsonSyntaxException[^\n]*$/gm));
-    const benign = (s, index) => ((/^\s+at\s/.test(s) || /Generated(?:Client)?ResourcePack|Skipped language file|Ignoring invalid|Failed to load model|Failed to load (?:blockstate|item model)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Expected \w[\w:.-]* to be|was an array|was a (?:string|number|boolean)|using (?:the )?defaults?/i.test(s)
+    const benign = (s, index) => ((/^[ \t]+at\s/.test(s) || /Generated(?:Client)?ResourcePack|Skipped language file|Ignoring invalid|Failed to load model|Failed to load (?:blockstate|item model)|Failed to (?:parse|load) (?:entity custom name|block ?entity data)|Expected \w[\w:.-]* to be|was an array|was a (?:string|number|boolean)|using (?:the )?defaults?/i.test(s)
       // 资源包/数据包里的单个文件读不出来（动画 / 声音提示 / 配方 / 进度）只会跳过该文件
       || /Failed to load (?:sound cues|animation)|\.animation\.json|geckolib\/animations|Couldn't parse data file|Skipped .*animation|\[NoN Animation\]|\[NoN setup\]|afw_animdefs|non_entity_profiles|\[STDERR\][^\n]*JsonSyntaxException|\[STDERR\][^\n]*MalformedJson/i.test(s)) && !/resource pack/i.test(s)) || isNonFatalJsonWarning(t, index);
     const allSkipped = jsHits.length > 0 && jsHits.every((m) => benign(m[0], m.index));
@@ -524,7 +535,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 数据包网络同步的 JSON 异常常省略行列号；保留最后一条直接异常，避免方案引用另一条数据事件。
   if (!e.type && /Failed to parse data from network/i.test(t)) {
     const rows = Array.from(t.matchAll(/^[^\r\n]*(?:JsonSyntaxException|JsonParseException):[^\r\n]*$/gim));
-    const skipped = (raw) => /^\s+at\s+|using (?:the )?defaults?|Failed to load model|Skipped language file/i.test(raw);
+    const skipped = (raw) => /^[ \t]+at\s+|using (?:the )?defaults?|Failed to load model|Skipped language file/i.test(raw);
     const direct = rows.filter((row) => !skipped(row[0])).pop();
     if (direct) {
       e.type = "config_parse";
@@ -561,7 +572,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (/Failed to load mod locator list|IModLocator[^\n]*could not be instantiated/i.test(t)) e.bwLocatorFailed = true;
     // 这个模组在 mod 表里对应的 jar 名
     if (e.bwModule) {
-      const jars = Array.from(t.matchAll(/^\s*([^\s|]+?\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|/gm), (r) => r[1]);
+      const jars = Array.from(t.matchAll(/^[ \t]*([^\s|]+?\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|/gm), (r) => r[1]);
       const own = jars.find((n) => n.toLowerCase().includes(e.bwModule.toLowerCase()));
       if (own) e.bwJar = own;
     }
@@ -674,9 +685,16 @@ export function extractEntities(text) {  const t = String(text || "");
   //     同段里还可能列出 quilt_resource_loader / fabric-resource-loader-v0 的求解失败。
   if (!e.type) {
     const reqs = [];
+    // 逐行匹配依赖声明，避免跨行懒惰匹配在超长日志上产生组合回溯。
     const qre = /([^\n]*?)\s+requires\s+(any version|version\s+[^\n]{0,80}?)\s+of\s+([\w.-]+),?\s+(which is missing|but only wrong versions are present:?)/gi;
-    let qx;
-    while ((qx = qre.exec(t)) !== null) {
+    let lineOffset = 0;
+    for (const sourceLine of t.split(/(?<=\n)/)) {
+      const currentOffset = lineOffset;
+      lineOffset += sourceLine.length;
+      const line = sourceLine.replace(/[\r\n]+$/, "");
+      const qx = qre.exec(line);
+      qre.lastIndex = 0;
+      if (!qx) continue;
       const who = qx[1].trim().replace(/^[-–—]\s*/, "");
       const cnt = who.match(/^(\d+)\s+mods?$/i);
       const dep = {
@@ -685,10 +703,10 @@ export function extractEntities(text) {  const t = String(text || "");
         range: qx[2].replace(/^any version$/i, "任意版本").replace(/^version\s+/i, "").trim(),
       };
       if (/wrong versions/i.test(qx[4])) {
-        const after = t.slice(qx.index + qx[0].length, qx.index + qx[0].length + 800);
+        const after = t.slice(currentOffset + sourceLine.length, currentOffset + sourceLine.length + 800);
         const block = after.split(/\n\s*\n/)[0] || after;
         const wrong = [];
-        for (const wm of block.matchAll(/-\s*version\s+([\w.+-]+)\s+provided by\s+([^\n]+?)(?:\s+from\s+[^\n]+)?\s*$/gim)) {
+        for (const wm of block.matchAll(/-\s*version\s+([\w.+-]+)\s+provided by\s+([^\n]+?)(?:\s+from\s+[^\n]+)?[ \t]*$/gim)) {
           wrong.push({ version: wm[1].trim(), provider: wm[2].trim() });
         }
         dep.wrong = wrong.length ? wrong : [{ version: "", provider: "" }];
@@ -714,7 +732,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // Quilt Loader 启动 NeoForge/Forge 整合包时只认得 QUILT 模组，会把其余模组全当成未安装。
       if (ql) {
         const tableRows = [];
-        for (const row of t.matchAll(/^([^\n|]+?)\s*\|\s*([\w.-]+)\s*\|\s*([^|\n]*?)\s*\|\s*(NEO_FORGED|FORGE|QUILT|FABRIC)\s*$/gm)) {
+        for (const row of t.matchAll(/^([^\n|]+?)\s*\|\s*([\w.-]+)\s*\|\s*([^|\n]*?)\s*\|\s*(NEO_FORGED|FORGE|QUILT|FABRIC)[ \t]*$/gm)) {
           tableRows.push({ jar: row[1].trim(), id: row[2].trim().toLowerCase(), version: row[3].trim(), type: row[4] });
         }
         const forgeRows = tableRows.filter((r) => r.type === "NEO_FORGED" || r.type === "FORGE");
@@ -799,7 +817,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 同一份 Fix 里还可能要求替换相关模组（如 Sodium 与 Iris 不兼容要换版本）
       const rep = t.match(/将\s*模组\s*'(.+?)'\s*\(([\w.-]+)\)\s*([\w.+-]+)\s*替换为与这一模组兼容的\s*([^\n：]{1,40}?)：\s*\n?\s*-\s*([\w.+-]+)/);
       if (rep) {
-        const envs = Array.from(new Set(Array.from(t.matchAll(/^\s*-\s*(minecraft|java)\s+([\w.+-]+)\s*$/gim)).map((x) => `${x[1].toLowerCase()} ${x[2]}`)));
+        const envs = Array.from(new Set(Array.from(t.matchAll(/^[ \t]*-\s*(minecraft|java)\s+([\w.+-]+)[ \t]*$/gim)).map((x) => `${x[1].toLowerCase()} ${x[2]}`)));
         e.replaceMod = { name: rep[1], id: rep[2], version: rep[3], want: /^任意(?:版本)?$/.test(rep[4].trim()) ? "" : rep[4].trim(), peer: rep[5], envs };
       }
       const nx = t.match(/模组 '(.+?)' \(([\w.-]+)\)\s*([\w.+-]+)\s*与\s*(?:模组 '(.+?)' \(([\w.-]+)\)|(Minecraft|Java|Forge|NeoForge|Fabric Loader))\s*的\s*([^\n，。]{1,40}?)\s*不兼容，但已经安装了的版本是\s*([\w.+-]+)/);
@@ -946,7 +964,7 @@ export function extractEntities(text) {  const t = String(text || "");
           // “Actual version: '**.**.**.**'” 被脱敏时，用同一份日志里 “Currently, X is 1.2.3” 的真实版本补回来
           if (!x.missing && /\*/.test(actual)) {
             const id = x.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            const cy = t.match(new RegExp(`Currently,\\s*§?[\\w]*§?\\s*${id}§?[\\w]*§?[^\\n]{0,10}?is[^\\d\\n]{0,12}(\\d[\\w.+-]*)`, "i"));
+            const cy = t.match(new RegExp(`Currently,\\s*§?[\\w]*§?[ \t]*${id}§?[\\w]*§?[^\\n]{0,10}?is[^\\d\\n]{0,12}(\\d[\\w.+-]*)`, "i"));
             if (cy) actual = cy[1].replace(/[.,;]+$/, "");
           }
           return { id: x.id, modId: x.modId, range: x.range, actual, missing: x.missing };
@@ -1052,11 +1070,11 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "ferrite_radium";
     const fr = t.match(/^.*(?:CrashNeighborTable[^\n]*|populateNeighborTable[^\n]*).*$/im);
     if (fr) e.ferriteRaw = fr[0].trim().slice(0, 220);
-    for (const m2 of t.matchAll(/^\s*([^\s|]+)\s*\|\s*(ferritecore|radium)\s*\|\s*([^|]+)\|/gim)) {
+    for (const m2 of t.matchAll(/^[ \t]*([^\s|]+)\s*\|\s*(ferritecore|radium)\s*\|\s*([^|]+)\|/gim)) {
       if (m2[2].toLowerCase() === "ferritecore") e.ferriteVer = m2[3].trim();
       else e.radiumVer = m2[3].trim();
     }
-    for (const m2 of t.matchAll(/^\s*-\s*(ferritecore|radium)\s+([\w.+-]+)/gim)) {
+    for (const m2 of t.matchAll(/^[ \t]*-\s*(ferritecore|radium)\s+([\w.+-]+)/gim)) {
       if (m2[1].toLowerCase() === "ferritecore") e.ferriteVer = e.ferriteVer || m2[2];
       else e.radiumVer = e.radiumVer || m2[2];
     }
@@ -1109,13 +1127,13 @@ export function extractEntities(text) {  const t = String(text || "");
     e.mixinConfig = mc2[1];
     e.conflictMods = [mc2[2], mc2[3]];
     e.conflictVersions = e.conflictMods.map((id) => {
-      const vm = t.match(new RegExp(`^\\s*-\\s*${id}\\s+([\\w.+-]+)`, "m"));
+      const vm = t.match(new RegExp(`^\\s*-[ \t]*${id}\\s+([\\w.+-]+)`, "m"));
       return vm ? vm[1] : "";
     });
   }
 
   // 同一 Mod ID 多份 jar：先于“找不到 system mod minecraft”，后者只是连带结果
-  const listedModRows = Array.from(t.matchAll(/^\s*([^\s|]+)\s*\|\s*([\w.-]+)\s*\|\s*([\w.*+~-]+)\s*\|\s*(FORGE|NEO_FORGED|FABRIC)\s*$/gim))
+  const listedModRows = Array.from(t.matchAll(/^[ \t]*([^\s|]+)\s*\|\s*([\w.-]+)\s*\|\s*([\w.*+~-]+)\s*\|\s*(FORGE|NEO_FORGED|FABRIC)[ \t]*$/gim))
     .map((m) => ({ id: m[2], jar: m[1], loader: m[4].toUpperCase(), version: m[3] }));
   const listedDuplicates = Array.from(listedModRows.reduce((m, row) => {
     const key = String(row.id || "").toLowerCase();
@@ -1202,7 +1220,7 @@ export function extractEntities(text) {  const t = String(text || "");
       e.accessPath = ad[1] && /[\\/]/.test(ad[1]) ? ad[1] : "";
       const tickStack = /at\s+net\.minecraft\.client\.Minecraft\.(?:handler\$\w+\$onPreTick|m_91383_|m_91374_)\(/i.test(t);
       if (tickStack) e.accessStage = "tick";
-      if (/[\\/]config[\\/]fml\.toml\s*$/i.test(e.accessPath || "") && /nightconfig.*ConfigWriter\.write|ConfigWriter\.write/i.test(t)) e.accessConfigWrite = true;
+      if (/[\\/]config[\\/]fml\.toml[ \t]*$/i.test(e.accessPath || "") && /nightconfig.*ConfigWriter\.write|ConfigWriter\.write/i.test(t)) e.accessConfigWrite = true;
       e.accessErr = fpnf && ad === fpnf
         ? `FileNotFoundException: ${ad[1].trim()} (Permission denied)`.slice(0, 300)
         : /AccessDeniedException/i.test(ad[0])
@@ -1384,7 +1402,7 @@ export function extractEntities(text) {  const t = String(text || "");
         e.regInGame = !!desc && !/Initializing game|Loading Minecraft|mod loading|Mod loading|Render thread|startup/i.test(desc);
       }
       for (const line of t.split("\n")) {
-        if (!/^\s+at\s/.test(line)) continue;
+        if (!/^[ \t]+at\s/.test(line)) continue;
         // 兼容 ModLauncher 的 TRANSFORMER/modid@ver/Class(File.java:12) ~[xxx.jar!/:?] 和普通栈帧
         const fm = line.match(/at\s+(?:TRANSFORMER\/([\w-]+)@[\w.+-]+\/)?((?:com|net|org|io|dev)\.[\w.$]+)\([^)]*\)/)
           || line.match(/at\s+(?:TRANSFORMER\/([\w-]+)@[\w.+-]+\/)?([\w.$]+)\([^)]*\)/);
@@ -1442,7 +1460,10 @@ export function extractEntities(text) {  const t = String(text || "");
     // 日志末尾可能重复打印报告标题；只有后面确实带有 Description 和异常才算一份完整报告。
     if (/Description:[^\n]*\n[\s\S]{0,6000}?(?:[\w$]+\.)*(?:Exception|Error)\b/i.test(candidate)) finalCrashIdx = m.index;
   }
-  const finalCrash = finalCrashIdx >= 0 ? t.slice(finalCrashIdx) : "";
+  const finalCrashTail = finalCrashIdx >= 0 ? t.slice(finalCrashIdx) : "";
+  // System Details 之后可能拼接同次运行的其他日志；它们不属于最终异常树。
+  const finalDetailsAt = finalCrashTail.search(/^-- System Details --/im);
+  const finalCrash = finalDetailsAt >= 0 ? finalCrashTail.slice(0, finalDetailsAt) : finalCrashTail;
   const kubeScriptError = Array.from(t.matchAll(/(src\/[^\s]+\.js)#(\d+)[^\n]*IndexOutOfBoundsException:\s*([^\n]+)/gi)).pop();
   if (kubeScriptError && /KubeJSClientEventHandler\.itemTooltip/.test(t) && !finalCrash
       && !/Exception in thread|Unreported exception thrown|OpenJDK exited with code\s*:?\s*-?[1-9]/i.test(t)) {
@@ -1474,7 +1495,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const pathText = finalCrash || t;
     const pathAnchor = pathText.match(/java\.lang\.IllegalArgumentException:\s*Illegal character in path at index \d+:\s*\S+\.jar/i) || illegalUriPath;
     const pathScope = pathText.slice(pathAnchor.index || 0);
-    const pathFrames = Array.from(pathScope.matchAll(/^\s*at\s+(?:[\w.$@+-]+\/)*([\w.$]+)\.[\w$<>]+\(/gm))
+    const pathFrames = Array.from(pathScope.matchAll(/^[ \t]*at\s+(?:[\w.$@+-]+\/)*([\w.$]+)\.[\w$<>]+\(/gm))
       .filter((frame) => !/^(?:java|javax|jdk|sun)\./i.test(frame[1]));
     const pathFrame = pathFrames.find((frame) => /Discoverer\.visitFile\(/.test(frame[0])) || pathFrames[0];
     e.invalidPathCaller = pathFrame?.[1] || "";
@@ -1488,7 +1509,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.invalidPathRaw = ip ? ip[0].trim().slice(0, 300) : "InvalidPathException: Illegal char";
     e.invalidPathMessage = ip ? ip[1].trim().slice(0, 240) : "Illegal char";
     const pathScope = (finalCrash || t).slice(ip?.index || 0);
-    const pathFrame = pathScope.match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
+    const pathFrame = pathScope.match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
     e.invalidPathCaller = pathFrame?.[1] || "";
     const pathInstalled = parseModList(t).find((row) => {
       const id = row.id.toLowerCase();
@@ -1503,7 +1524,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (!e.type && finalCrash && /InaccessibleObjectException:\s*Unable to make[^\n]*does not "opens [\w.]+"/i.test(finalCrash)) {
     const ia = finalCrash.match(/InaccessibleObjectException:\s*([^\r\n]+)/i);
     const opens = ia && ia[1].match(/does not "opens ([\w.]+)"/i);
-    const caller = Array.from(finalCrash.matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
+    const caller = Array.from(finalCrash.matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .find((fm) => !/^(?:java|javax|jdk|sun|com\.google\.gson)\./.test(fm[1]));
     e.type = "reflection_access";
     e.reflectionRaw = ia ? ia[0].trim().slice(0, 320) : "";
@@ -1616,12 +1637,12 @@ export function extractEntities(text) {  const t = String(text || "");
       const err = { type: linkMatch[1], message: linkMatch[2].trim().slice(0, 220) };
       let foundCaller = false;
       for (const line of afterErr.split(/\r?\n/)) {
-        if (!/^\s+at\s+/.test(line)) {
+        if (!/^[ \t]+at\s+/.test(line)) {
           if (/\S/.test(line)) break;
           continue;
         }
         const tr = line.match(/TRANSFORMER\/([\w.-]+)@([\w.+*-]+)\//);
-        const fm = line.match(/^\s+at\s+(?:TRANSFORMER\/[\w.@+*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>-]+)\(/);
+        const fm = line.match(/^[ \t]+at\s+(?:TRANSFORMER\/[\w.@+*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>-]+)\(/);
         if (!fm) continue;
         const embed = fm[2].match(/localvar\$\w+\$([\w.-]+)\$/i);
         if (skipCls.test(fm[1]) && !embed) continue;
@@ -1728,7 +1749,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (!e.tickClass) {
       const skip = /^(?:net\.minecraft|net\.minecraftforge|net\.neoforged|com\.mojang|cpw\.|org\.spongepowered|java\.|javax\.|jdk\.|sun\.|com\.google\.|org\.apache\.|org\.lwjgl|io\.netty\.|it\.unimi\.)/;
       for (const line of (tickScope || t).split(/\r?\n/)) {
-        const fm = line.match(/^\s+at\s+((?:[a-z][\w$]*\.)+[A-Z][\w$]*)(?:\.[\w$]+)?\(/);
+        const fm = line.match(/^[ \t]+at\s+((?:[a-z][\w$]*\.)+[A-Z][\w$]*)(?:\.[\w$]+)?\(/);
         if (!fm || skip.test(fm[1])) continue;
         e.tickClass = fm[1];
         break;
@@ -1743,7 +1764,7 @@ export function extractEntities(text) {  const t = String(text || "");
       }
       if (e.tickMod && e.tickClass) {
         const pkg = e.tickClass.split(".").slice(0, 3).join(".");
-        const row = t.split(/\r?\n/).find((l) => new RegExp(`\\|\\s*${e.tickMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\|`, "i").test(l) && /\.jar\b/.test(l));
+        const row = t.split(/\r?\n/).find((l) => new RegExp(`\\|[ \t]*${e.tickMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\|`, "i").test(l) && /\.jar\b/.test(l));
         const jm = row && row.match(/\|\s*([^\s|]+\.jar)\s*\|/g);
         if (jm && jm.length) e.tickJar = jm[jm.length - 1].replace(/\|/g, "").trim();
         e.tickPkg = pkg;
@@ -1758,7 +1779,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const stAt = t.search(/Description:\s*Exception in server tick loop/i);
     const stSeg = stAt >= 0 ? t.slice(stAt, stAt + 12000) : t;
     const stNpe = stSeg.match(/(?:^|\s)java\.lang\.NullPointerException(?::\s*([^\r\n]+))?/m);
-    const stFrameRe = /^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+-]+)\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^)]*)\)/;
+    const stFrameRe = /^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+-]+)\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^)]*)\)/;
     const stFw = /^(?:net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|cpw\.|java\.|javax\.|jdk\.|sun\.|com\.mojang\.)/i;
     for (const line of stSeg.split(/\r?\n/)) {
       const fm = line.match(stFrameRe);
@@ -1787,7 +1808,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 例如 codechicken.lib.* 对应 codechickenlib；不能把类名当模组名输出。
       if (!e.stMod && e.stClass) {
         const root = e.stClass.split(".")[0].toLowerCase().replace(/[^a-z0-9]/g, "");
-        for (const row of stSeg.matchAll(/^\s*\|\s*[^|\n]+\|\s*([\w.-]+)\s*\|\s*([^|\n]+)\|\s*([^|\n]+\.jar)\s*\|/gm)) {
+        for (const row of stSeg.matchAll(/^[ \t]*\|\s*[^|\n]+\|\s*([\w.-]+)\s*\|\s*([^|\n]+)\|\s*([^|\n]+\.jar)\s*\|/gm)) {
           const id = row[1].toLowerCase().replace(/[^a-z0-9]/g, "");
           if (!root || !id.startsWith(root) || !/^(?:lib|core|api|util)$/.test(id.slice(root.length))) continue;
           e.stMod = row[1];
@@ -1797,7 +1818,7 @@ export function extractEntities(text) {  const t = String(text || "");
           break;
         }
       }
-      const hm = stSeg.match(/^\s*at\s+(?:TRANSFORMER\/[^/\n]+\/)?((?:[\w$]+\.)+[\w$]+)\.(onServerTick|\w*tick)\(/im);
+      const hm = stSeg.match(/^[ \t]*at\s+(?:TRANSFORMER\/[^/\n]+\/)?((?:[\w$]+\.)+[\w$]+)\.(onServerTick|\w*tick)\(/im);
       if (hm) e.stHandler = `${hm[1]}.${hm[2]}`;
       if (!e.stJar && e.stMod) {
         const esc = e.stMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -1950,18 +1971,18 @@ export function extractEntities(text) {  const t = String(text || "");
       const cl = t.split(/\r?\n/);
       const indentLen = (s) => s.match(/^[\t ]*/)[0].replace(/\t/g, "    ").length;
       for (let i = 0; i < cl.length; i++) {
-        const cm = cl[i].match(/^\s*-\s*将\s*(?:模组\s*)?'((?:[^']|'(?!\s*\())+)'\s*\(([\w.-]+)\)\s*(\S+)\s*替换为\s*(.*)$/);
+        const cm = cl[i].match(/^[ \t]*-\s*将\s*(?:模组\s*)?'((?:[^']|'(?!\s*\())+)'\s*\(([\w.-]+)\)\s*(\S+)\s*替换为\s*(.*)$/);
         if (!cm) continue;
         const base = indentLen(cl[i]);
         const envs = [];
         for (let j = i + 1; j < cl.length; j++) {
           const ln = cl[j];
           if (!/^\s/.test(ln) || indentLen(ln) <= base) break;
-          if (!/^\s*-\s*/.test(ln)) break;
-          const sm = ln.match(/^\s*-\s*([\w.-]+)\s*[，,]?\s*([\w.+-]+)(?:\s*(?:及以上版本|及以上))?\s*$/);
+          if (!/^[ \t]*-\s*/.test(ln)) break;
+          const sm = ln.match(/^[ \t]*-\s*([\w.-]+)\s*[，,]?\s*([\w.+-]+)(?:\s*(?:及以上版本|及以上))?[ \t]*$/);
           if (sm) envs.push(`${sm[1]} ${sm[2]}`);
         }
-        const rest = cm[4].trim().replace(/[。；：:]\s*$/, "").trim();
+        const rest = cm[4].trim().replace(/[。；：:][ \t]*$/, "").trim();
         const item = { id: cm[2], name: cm[1], version: cm[3] };
         const rangeM = rest.match(/从\s*([\w.+-]+)\s*（含）\s*到\s*([\w.+-]+)\s*（不含）的任意版本/);
         if (rangeM) item.want = `从 ${rangeM[1]}（含）到 ${rangeM[2]}（不含）`;
@@ -2418,7 +2439,7 @@ export function extractEntities(text) {  const t = String(text || "");
             .slice(0, 3);
           // 尽量拿到模组显示名/版本：1.8.9 模组表行（`clickgui{1.0.0} [NeoRaven] (minecraft.jar)`）
           // 或 "Client attempting to join with N mods : id@ver,..."，用包前缀/栈帧里的类名去匹配
-          const rows = Array.from(t.matchAll(/^\s*\w*\t?\s*(\w+)\{([\d.*]+)\}\s*\[([^\]]+)\]\s*\(([^)]+)\)\s*$/gm));
+          const rows = Array.from(t.matchAll(/^[ \t]*\w*\t?\s*(\w+)\{([\d.*]+)\}\s*\[([^\]]+)\]\s*\(([^)]+)\)[ \t]*$/gm));
           const cands = rows.filter((r) => !/^(?:mcp|FML|Forge)$/i.test(r[1]));
           const pkgLeaf = toSegs[2] || "";
           for (const r of cands) {
@@ -2479,8 +2500,8 @@ export function extractEntities(text) {  const t = String(text || "");
     const scope = scopes.find((part) => /PositionedSoundRecord\.<init>|WorldClient\.playSound|NetHandlerPlayClient\.handleSoundEffect/.test(part)) || scopes.at(-1) || t;
     e.type = "runtime_task_npe";
     e.taskCount = tasks.length;
-    const soundFrame = t.match(/^\s*at\s+((?:net\.minecraft\.client\.audio\.)?PositionedSoundRecord\.<init>\([^\n]+)/m)?.[1]?.trim() || "";
-    e.runtimeFrame = soundFrame || Array.from(scope.matchAll(/^\s*at\s+([^\n]+)/gm)).map((m) => m[1].trim())
+    const soundFrame = t.match(/^[ \t]*at\s+((?:net\.minecraft\.client\.audio\.)?PositionedSoundRecord\.<init>\([^\n]+)/m)?.[1]?.trim() || "";
+    e.runtimeFrame = soundFrame || Array.from(scope.matchAll(/^[ \t]*at\s+([^\n]+)/gm)).map((m) => m[1].trim())
       .find((frame) => !/^(?:java\.util\.concurrent\.(?:FutureTask|ForkJoinTask|Executors|ThreadPoolExecutor)|jdk\.internal\.|net\.minecraft\.util\.Util\.runTask|net\.minecraft\.client\.Minecraft\.(?:runGameLoop|run)\()/.test(frame)) || "";
     e.npe = scope.match(/(?:Caused by:\s*)?(?:java\.lang\.)?NullPointerException(?::\s*([^\n]*))?/i)?.[1]?.trim() || "";
   }
@@ -2773,7 +2794,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const skip = /^(?:java|javax|jdk|sun|net\.minecraft|com\.mojang|org\.lwjgl|it\.unimi|org\.spongepowered|cpw|mio\.Wrapper)\.?/;
     const mapAt = t.search(/GlBuffer\$Direct\.map/);
     const mapSeg = mapAt >= 0 ? t.slice(mapAt, mapAt + 1200) : "";
-    for (const fr of mapSeg.matchAll(/^\s*at\s+(?:knot\/\/|TRANSFORMER\/[^\s/]+\/)?((?:[\w$]+\.)+[\w$]+)\.[\w$<>]+\(/gm)) {
+    for (const fr of mapSeg.matchAll(/^[ \t]*at\s+(?:knot\/\/|TRANSFORMER\/[^\s/]+\/)?((?:[\w$]+\.)+[\w$]+)\.[\w$<>]+\(/gm)) {
       const cls = fr[1].replace(/^\$wrapper\./, "");
       if (skip.test(cls)) continue;
       e.mapCaller = cls;
@@ -2852,14 +2873,14 @@ export function extractEntities(text) {  const t = String(text || "");
     // 或者崩溃报告/控制台里明确有 handler$<hash>$<mod>$<method> 注入帧的崩溃；
     // 只在日志里随便出现 LevelRenderer/GameRenderer 类名（比如注册事件里的 Mixin 帧）不算
     && (/(?:ReportedException|Description):\s*Render Frame/i.test(t)
-      || (/^\s*at\s+[^\n]*\.handler\$[0-9a-z]+\$[\w-]+\$[\w$]+\(/m.test(t)
+      || (/^[ \t]*at\s+[^\n]*\.handler\$[0-9a-z]+\$[\w-]+\$[\w$]+\(/m.test(t)
         && /Unreported exception thrown!|Minecraft Crash Report|Reported exception thrown!/i.test(t)))
     && !/Trying to access unbound value|Failed to create mod instance|Mod loading failures have occurred/i.test(t)) {
     // 只从“异常类型行之后”的调用栈里找注入帧，避免误取别的栈（比如后面的 mcef 加载栈）
     const npeIdx = t.search(/(?:Caused by:\s*)?java\.lang\.NullPointerException/i);
     const npeStack = npeIdx >= 0 ? t.slice(npeIdx, npeIdx + 3000) : t;
     const hf = Array.from(
-      npeStack.matchAll(/^\s*at\s+(?:[\w.-]+@[\w.+-]+\/|[\w-]+\/\/)?([\w.$]+)\.handler\$([0-9a-z]+)\$([\w-]+)\$([\w$]+)\(([^)]*)\)/gim)
+      npeStack.matchAll(/^[ \t]*at\s+(?:[\w.-]+@[\w.+-]+\/|[\w-]+\/\/)?([\w.$]+)\.handler\$([0-9a-z]+)\$([\w-]+)\$([\w$]+)\(([^)]*)\)/gim)
     );
     let hostClass = "", mixinMod = "", mixinMethod = "", mixinHandler = "";
     if (hf.length) {
@@ -2896,7 +2917,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const verOf = (id) => {
         if (!id) return "";
         const esc = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const m = t.match(new RegExp(`(?:^|\\n)\\s*-\\s*${esc}\\s+([\\w.+~-]+)`, "i"))
+        const m = t.match(new RegExp(`(?:^|\\n)\\s*-[ \t]*${esc}\\s+([\\w.+~-]+)`, "i"))
           || t.match(new RegExp(`TRANSFORMER/${esc}@([\\w.+-]+)/`, "i"));
         return m ? cleanVersion(m[1]) : "";
       };
@@ -3027,7 +3048,7 @@ export function extractEntities(text) {  const t = String(text || "");
     // 按 “-- MOD x --” / “-- Mod loading issue for: x --” 标题切块，别用固定字符窗口：
     // Forge 的 Caused by 栈帧可能很长，Failure message 距离标题超过 1500 字符也能取到，
     // 同时不会跨到下一个模模块的头去
-    const issueHeads = Array.from(t.matchAll(/^--\s*(?:Mod loading issue for:|MOD)\s*([\w.-]+)\s*--\s*$/gim));
+    const issueHeads = Array.from(t.matchAll(/^--\s*(?:Mod loading issue for:|MOD)\s*([\w.-]+)\s*--[ \t]*$/gim));
     for (let hi = 0; hi < issueHeads.length; hi++) {
       const head = issueHeads[hi];
       const blockStart = head.index + head[0].length;
@@ -3074,20 +3095,20 @@ export function extractEntities(text) {  const t = String(text || "");
           e.initCauseKind = ex[1].split(".").pop();
           e.initCauseDetail = ex[2] ? ex[2].trim().slice(0, 200) : "";
         }
-        const modFrames = Array.from(issueSection.matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[\w.+-]+\/([\w.$]+)\.([\w$<>]+)\(/gm));
+        const modFrames = Array.from(issueSection.matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[\w.+-]+\/([\w.$]+)\.([\w$<>]+)\(/gm));
         const own = modFrames.find((f) => f[1].toLowerCase() === it.mod.toLowerCase()) || modFrames[0];
         if (own) {
           e.initFrame = `${own[2]}.${own[3]}()`;
           e.initFrameMod = own[1];
         } else {
           const skipFrame = /^(?:java|javax|jdk|sun|com\.mojang|net\.minecraft|net\.minecraftforge|net\.neoforged|cpw\.|org\.spongepowered|org\.objectweb|org\.lwjgl|com\.google|it\.unimi)/;
-          const plainFrames = Array.from(issueSection.matchAll(/^\s+at\s+([\w.$]+)\.([\w$<>]+)\(([\w$]*\.java:\d+)\)[^\n]*$/gm));
+          const plainFrames = Array.from(issueSection.matchAll(/^[ \t]+at\s+([\w.$]+)\.([\w$<>]+)\(([\w$]*\.java:\d+)\)[^\n]*$/gm));
           const modLower = it.mod.toLowerCase();
           const ownPlain = plainFrames.find((f) => f[0].toLowerCase().includes(modLower) && !skipFrame.test(f[1]));
           const fr = ownPlain || plainFrames.find((f) => !skipFrame.test(f[1]));
           if (fr) e.initFrame = `${fr[1]}.${fr[2]}(${fr[3]})`;
         }
-        const mj = issueSection.match(/Mod file:\s*([^\n]*?([\w.+-]+\.jar))\s*$/im);
+        const mj = issueSection.match(/Mod file:\s*([^\n]*?([\w.+-]+\.jar))[ \t]*$/im);
         if (mj) e.modJar = mj[2];
         e.mixinApplyFailed = /Mixin apply.*failed|MixinApplyError|InvalidInjectionException/i.test(t);
         if (issues.length > 1) e.otherIssues = issues.slice(1);
@@ -3167,7 +3188,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (entries.length) {
       const pick = entries.find((m) => /corrupt zip/i.test(m[2])) || entries[0];
       e.asmEntry = pick[1];
-      e.asmJar = pick[2].replace(/\s+-\s+probably a corrupt zip\s*$/i, "").trim();
+      e.asmJar = pick[2].replace(/\s+-\s+probably a corrupt zip[ \t]*$/i, "").trim();
       e.asmEntryCorrupt = /corrupt zip/i.test(pick[2]);
     }
     const zerr = t.match(/ZipException:\s*([^\n]+)/i);
@@ -3189,13 +3210,13 @@ export function extractEntities(text) {  const t = String(text || "");
     if (e.ctMod) {
       const nested = t.match(new RegExp(`^\\s*(?:\\|--|\\\\--|-)\\s+${e.ctMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d[\\w.+-]*)`, "im"));
       if (nested) e.ctModVersion = nested[1];
-      const simple = Array.from(t.matchAll(/^\s*([^\s|]+)\s*\|\s*([\w.-]+)\s*\|\s*([^|]+)\|/gm))
+      const simple = Array.from(t.matchAll(/^[ \t]*([^\s|]+)\s*\|\s*([\w.-]+)\s*\|\s*([^|]+)\|/gm))
         .find((r) => r[2] === e.ctMod);
       if (simple) {
         e.ctJar = simple[1].split(/[\\/]/).pop();
         e.ctModVersion = simple[3].trim();
       } else {
-        const row = Array.from(t.matchAll(/^\s*([^\s|]+\.jar)\s*\|([^|]*)\|\s*([\w.-]+)\s*\|([^|]*)\|/gm))
+        const row = Array.from(t.matchAll(/^[ \t]*([^\s|]+\.jar)\s*\|([^|]*)\|\s*([\w.-]+)\s*\|([^|]*)\|/gm))
           .find((r) => r[3] === e.ctMod);
         if (row) {
           e.ctJar = row[1].split(/[\\/]/).pop();
@@ -3321,7 +3342,7 @@ export function extractEntities(text) {  const t = String(text || "");
         if (miss) e.entryMissingSo = miss[1];
         const idx2 = tail.indexOf(ul[0]);
         const after2 = idx2 >= 0 ? tail.slice(idx2, idx2 + 1200) : "";
-        const frames2 = Array.from(after2.matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^)]*\)/gm));
+        const frames2 = Array.from(after2.matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^)]*\)/gm));
         const useful = frames2.find((m) => !/^(?:java\.|javax\.|jdk\.|sun\.|com\.nativeutils\.|net\.fabricmc\.|net\.minecraft\.)/.test(m[1]));
         if (useful) e.entryNativeFrame = `${useful[1]}.${useful[2]}`;
       }
@@ -3498,11 +3519,12 @@ export function extractEntities(text) {  const t = String(text || "");
     if (xmx) e.jvmOption = `-Xmx${xmx[1]}`;
     e.suspectPage = "jvm-option-invalid";
   }
-  if (!e.type && /Unrecognized (?:VM )?option|Invalid maximum heap size|Could not create the Java Virtual Machine|is experimental and must be enabled via/i.test(t)) {
+  if (!e.type && /Unrecognized (?:VM )?option|Invalid (?:maximum|initial) heap size|Could not create the Java Virtual Machine|is experimental and must be enabled via/i.test(t)) {
     const joRaw = t.match(/Unrecognized (?:VM )?option:?\s*'?([^\s'\n]+)'?/i)
       || t.match(/Improperly specified VM option\s*'([^'\n]+)/i)
       || t.match(/VM option\s*'([^'\n]+)'\s*is experimental/i)
-      || t.match(/Invalid maximum heap size:?\s*'?([^\s'\n]+)'?/i);
+      || t.match(/Invalid maximum heap size:?\s*'?([^\s'\n]+)'?/i)
+      || t.match(/Invalid initial heap size:?\s*'?([^\s'\n]+)'?/i);
     // 参数名本身被打乱或超长时只保留可读前缀，避免把整行乱码当参数名
     const jo = joRaw;
     // 参数名里混进非 ASCII 乱码说明启动器里的参数被写坏了
@@ -3520,6 +3542,10 @@ export function extractEntities(text) {  const t = String(text || "");
       if (/Invalid maximum heap size/i.test(t)) {
         e.jvmHeapInvalid = true;
         e.jvmHeapErrorRaw = (t.match(/Invalid maximum heap size:[^\n]*(?:\n[^\n]*The specified size[^\n]*)?/i) || [""])[0];
+      }
+      if (/Invalid initial heap size/i.test(t)) {
+        e.jvmHeapInitial = true;
+        e.jvmHeapErrorRaw = (t.match(/Invalid initial heap size:[^\n]*/i) || [""])[0];
       }
       if (/Improperly specified VM option/i.test(t)) e.jvmOptionMalformed = true;
       const experimental = t.match(/VM option\s*'([^'\n]+)'\s*is experimental and must be enabled via\s*([^.\n]+)/i);
@@ -3803,7 +3829,7 @@ export function extractEntities(text) {  const t = String(text || "");
     for (const mm of t.matchAll(/Problematic frame:/gi)) {
       const blk = t.slice(mm.index, mm.index + 1200);
       const f = blk.match(/^#\s*([A-Z])\s+\[([^\]+]+?)(?:\+([^\]]+))?\](?:\s+[^\n]*)?$/m)
-        || blk.match(/^\s*\[([^\]+]+?)(?:\+([^\]]+))?\]\s*$/m);
+        || blk.match(/^[ \t]*\[([^\]+]+?)(?:\+([^\]]+))?\][ \t]*$/m);
       if (f) { pf = f[1] && f[1].length === 1 ? f : [f[0], "C", f[1], f[2] || ""]; break; }
       const bare = blk.match(/^#\s*([A-Z])\s+(0x[0-9a-f]+)(?:\s+[^\n]*)?$/mi);
       if (bare) { pf = [bare[0], bare[1], bare[2], ""]; break; }
@@ -3812,7 +3838,7 @@ export function extractEntities(text) {  const t = String(text || "");
       ? t.slice(t.match(/Problematic frame:/i).index, t.match(/Problematic frame:/i).index + 1200) : "";
     let javaFrame = null;
     if (!pf) {
-      javaFrame = pfBlock.match(/^#\s*([jJvV])\s+(.+?)\s*$/m);
+      javaFrame = pfBlock.match(/^#\s*([jJvV])\s+(.+?)[ \t]*$/m);
     }
     if (pf || javaFrame) {
       e.type = "native_crash";
@@ -3859,7 +3885,7 @@ export function extractEntities(text) {  const t = String(text || "");
         e.nativeOffset = "";
         e.javaFrame = true;
         e.javaFrameKind = javaFrame[1];
-        const jmTail = javaFrame[2].match(/\s([A-Za-z][\w.-]*)@([\w.+-]+)\s*$/);
+        const jmTail = javaFrame[2].match(/\s([A-Za-z][\w.-]*)@([\w.+-]+)[ \t]*$/);
         if (jmTail) e.javaFrameMod = `${jmTail[1]}@${jmTail[2]}`;
         // hs_err 的 “J <id> c1/c2 <类.方法>` 帧：崩溃在 JIT 编译出来的代码里，属于 JVM 编译器问题，
         // 通常由相关模组的代码在编译后被错误优化触发，模组名从帧里的类名提取
@@ -3894,7 +3920,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (lp) e.lastPcInvoke = lp[1];
       e.hsHasJavaFrames = /^Java frames:/m.test(t) || /^j\s+[\w.$]+\(/m.test(t);
       if (e.javaFrame && /^j\s+[\w.$]+\(/m.test(t)) {
-        const nativeScope = (t.match(/Native frames:[\s\S]*?(?=\n(?:VM Arguments|VM State|Internal exceptions|Event Hooks|Dynamic libraries|VM Options|Heap:|[A-Za-z ]+:\s*$))/i) || [t])[0];
+        const nativeScope = (t.match(/Native frames:[\s\S]*?(?=\n(?:VM Arguments|VM State|Internal exceptions|Event Hooks|Dynamic libraries|VM Options|Heap:|[A-Za-z ]+:[ \t]*$))/i) || [t])[0];
         const callFrames = Array.from(nativeScope.matchAll(/^j\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm)).map((m) => `${m[1]}.${m[2]}`);
         if (callFrames.length) e.jitCallStack = callFrames.slice(0, 8);
         const caller = callFrames.find((f) => !/^(?:java|javax|jdk|sun|org\.lwjgl|com\.mojang|net\.minecraft|org\.spongepowered|net\.fabricmc|org\.quiltmc|cpw|net\.minecraftforge|net\.neoforged)\./.test(f));
@@ -3937,7 +3963,7 @@ export function extractEntities(text) {  const t = String(text || "");
         const nfStart = t.search(/Native frames:/i);
         if (nfStart >= 0) {
           const nfBlk = t.slice(nfStart, nfStart + 4000);
-          for (const jf of nfBlk.matchAll(/^\s*[jJ]\s+([a-z][\w$]*(?:\.[\w$]+){2,})\./gm)) {
+          for (const jf of nfBlk.matchAll(/^[ \t]*[jJ]\s+([a-z][\w$]*(?:\.[\w$]+){2,})\./gm)) {
             if (!/^(?:org\.lwjgl|com\.mojang|net\.minecraft|java|sun|com\.mojang\.blaze3d)/.test(jf[1])) {
               e.angleCallerClass = jf[1];
               // 帧行尾部会写模组 id（如 "xaerominimap@26.4.2"），玩家能直接认出来
@@ -3976,11 +4002,11 @@ export function extractEntities(text) {  const t = String(text || "");
         if (agents.length) e.agents = Array.from(new Set(agents));
         // 崩溃栈里如果出现模组帧，说明是模组调用 JVM 插桩接口触发，不能笼统归给启动器
         for (const line of t.split("\n")) {
-          if (!/^\s*[jJ]\s+/.test(line)) continue;
-          const tail = line.match(/\s([a-z][\w.-]*)@([\w.+-]+)\s*$/);
+          if (!/^[ \t]*[jJ]\s+/.test(line)) continue;
+          const tail = line.match(/\s([a-z][\w.-]*)@([\w.+-]+)[ \t]*$/);
           if (!tail) continue;
           if (/^(?:java|jdk|sun|com\.mojang|net\.minecraft|org\.lwjgl|cpw\.mods|net\.minecraftforge)/.test(tail[1])) continue;
-          const fm = line.match(/^\s*[jJ]\s+([a-z][\w$]*(?:\.[\w$]+)+)\.([\w$<>]+)\(/);
+          const fm = line.match(/^[ \t]*[jJ]\s+([a-z][\w$]*(?:\.[\w$]+)+)\.([\w$<>]+)\(/);
           e.agentCaller = {
             id: tail[1],
             ver: tail[2],
@@ -4054,7 +4080,7 @@ export function extractEntities(text) {  const t = String(text || "");
     } else if (/fabric-renderer-api-v\d+/i.test(t)) {
       e.pluginApi = (t.match(/fabric-renderer-api-v\d+/i) || [])[0];
     }
-    const irisRow = t.match(/^\s*([^\n|]+?)\s*\|\s*(iris)\s*\|\s*([^|\n]+?)\s*\|/im);
+    const irisRow = t.match(/^[ \t]*([^\n|]+?)\s*\|\s*(iris)\s*\|\s*([^|\n]+?)\s*\|/im);
     if (irisRow) {
       e.pluginIris = irisRow[2].toLowerCase();
       e.pluginIrisVer = irisRow[3].trim();
@@ -4200,7 +4226,7 @@ export function extractEntities(text) {  const t = String(text || "");
         const frames = [];
         for (const line of t.slice(ji.index).split("\n")) {
           if (frames.length && /^\[?\d/.test(line)) break;
-          if (!/^\s+at\s/.test(line)) continue;
+          if (!/^[ \t]+at\s/.test(line)) continue;
           const fm = line.match(/at\s+(?:[\w-]+\/\/?)?((?:[\w$]+\.)+[\w$]+)\([^)]*\)[^[]*\[([^\]]+\.jar)/);
           if (!fm) continue;
           if (/^(?:java|jdk|sun|net\.minecraft|com\.mojang|net\.fabricmc|org\.spongepowered|cpw\.|mio\.)/i.test(fm[1])) continue;
@@ -4346,7 +4372,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (tf) e.libMod = tf[1];
       if (!e.libMod) {
         const known = new Set();
-        for (const x of Array.from(t.matchAll(/^\s*-\s+([\w-]+)\s+/gm))) known.add(x[1]);
+        for (const x of Array.from(t.matchAll(/^[ \t]*-\s+([\w-]+)\s+/gm))) known.add(x[1]);
         for (const x of Array.from(t.matchAll(/\|\s*([\w-]+)\s*\|\s*[\dA-Za-z]/g))) known.add(x[1]);
         for (const line of after.split(/\r?\n/).slice(0, 60)) {
           const fm = line.match(/(?:^|\s)at\s+(?:knot\/\/|app\/\/|java\.base\/\/|MC\/\/|MC-BOOTSTRAP\/\/)?((?:[\w$]+\.)+[\w$<>]+)\(/);
@@ -4361,7 +4387,7 @@ export function extractEntities(text) {  const t = String(text || "");
           if (guess) { e.libMod = guess; break; }
         }
       }
-      const nativeFrames = Array.from(after.slice(0, 5000).matchAll(/^\s*at\s+(?:knot\/\/|app\/\/)?((?:[\w$]+\.)+[\w$<>]+)\([^\n]*/gm)).map((f) => f[1]);
+      const nativeFrames = Array.from(after.slice(0, 5000).matchAll(/^[ \t]*at\s+(?:knot\/\/|app\/\/)?((?:[\w$]+\.)+[\w$<>]+)\([^\n]*/gm)).map((f) => f[1]);
       const nativeFrame = nativeFrames.find((f) => !/^(?:java|javax|jdk|sun|org\.lwjgl|net\.minecraft|net\.fabricmc|com\.mojang|cpw\.|mio\.)/i.test(f))
         || nativeFrames.find((f) => /^org\.lwjgl\.system\.Library\.loadSystem$/.test(f));
       if (nativeFrame) e.nativeCallerFrame = nativeFrame;
@@ -4457,7 +4483,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const requiredHeader = requiredLines.findIndex((line) => /Failed to load required shader programs/i.test(line));
     const requiredRows = [];
     for (let i = requiredHeader + 1; requiredHeader >= 0 && i < requiredLines.length; i++) {
-      if (!/^\s*(?:-\s*)?(?:minecraft:[\w/-]+|$)/.test(requiredLines[i])) break;
+      if (!/^[ \t]*(?:-\s*)?(?:minecraft:[\w/-]+|$)/.test(requiredLines[i])) break;
       requiredRows.push(requiredLines[i]);
     }
     const requiredBlock = requiredRows.join("\n");
@@ -4479,11 +4505,11 @@ export function extractEntities(text) {  const t = String(text || "");
     const gv = t.match(/Targeting OpenGL (\d+\.\d+)/i);
     if (gv) e.glTargetVersion = gv[1];
     // MobileGlues / SFPEW 自己打出来的图形设备信息与版本号，玩家换渲染器时要照着这些核对
-    const gd = t.match(/Graphics Device:\s*([^|\n]+?)\s*\|\s*((?:OpenGL|Vulkan)[^\n]*?)\s*$/m);
+    const gd = t.match(/Graphics Device:\s*([^|\n]+?)\s*\|\s*((?:OpenGL|Vulkan)[^\n]*?)[ \t]*$/m);
     if (gd) {
       e.gpuDevice = gd[1].trim();
       // “OpenGL ES 3.2 (SFPEW 26.11-dev)” 括号里是转译层版本，不是驱动版本，只留 GL 号
-      e.glesVersion = gd[2].trim().replace(/\s*\([^)]*\)\s*$/, "");
+      e.glesVersion = gd[2].trim().replace(/\s*\([^)]*\)[ \t]*$/, "");
     } else {
       const es = t.match(/OpenGL ES Version:\s*(OpenGL[^\n]+)/i);
       if (es) e.glesVersion = es[1].trim();
@@ -4595,6 +4621,15 @@ export function extractEntities(text) {  const t = String(text || "");
     }
   }
 
+  // Apotheosis 的战利品规则执行失败是独立内容错误，不能被更早的配方越界抢占方案。
+  if (!e.type && /Failed to execute LootRule\s+([^\r\n]+)/i.test(t)) {
+    e.type = 'loot_rule';
+    e.lootRuleRaw = (t.match(/Failed to execute LootRule\s+([^\r\n]+)/i) || [''])[0].trim();
+    e.lootRule = e.lootRuleRaw.replace(/^Failed to execute LootRule\s+/i, '').replace(/!$/, '');
+    e.modId = 'apotheosis'; e.modName = 'apotheosis';
+    e.suspectPage = 'runtimeexception';
+  }
+
   // Realms 后台认证解析失败不一定带 401；保留为认证警告，不能伪称返回了 401。
   if (!e.type && !finalCrash && !/A fatal error has been detected|Game crashed|Preparing crash report/i.test(t)
       && /Realms[^\n]*Could not authorize|Could not authorize you against Realms/i.test(t)
@@ -4641,7 +4676,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (/^mio\.Wrapper$/.test(e.mainClass) && /MioLaunchWrapper\.jar/i.test(t)) {
         e.type = "launcher_wrapper";
         e.suspectPage = "launcher-launch-failed";
-      } else if (/^\d+$/.test(mc[1])) e.suspectPage = new RegExp(`Minecraft argument:\\s*${mc[1]}\\s*$`, "m").test(t) ? "launcher-game-not-found" : "jvm-option-invalid";
+      } else if (/^\d+$/.test(mc[1])) e.suspectPage = new RegExp(`Minecraft argument:[ \t]*${mc[1]}[ \t]*$`, "m").test(t) ? "launcher-game-not-found" : "jvm-option-invalid";
     }
   }
 
@@ -4708,7 +4743,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (host) e.hostMod = modFromJar(host[1]);
       if (!e.hostMod) {
         const linkErrorAt = linkScope.indexOf(m[0]);
-        const transformerFrames = Array.from(linkScope.slice(linkErrorAt).matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([^\s/]+)/gm));
+        const transformerFrames = Array.from(linkScope.slice(linkErrorAt).matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([^\s/]+)/gm));
         const th = transformerFrames.find((row) => !/^(?:minecraft|forge|neoforge|fml|fmlloader|modlauncher|securejarhandler|bootstraplauncher)$/i.test(row[1]))
           || transformerFrames[0];
         if (th) {
@@ -4808,7 +4843,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 被调用的抽象方法属于谁：方法名里常见 "<modid>$push" 这样的扩展点前缀；
       // 用当前实例加载的模组列表来验证，不写死具体模组名
       {
-        const loadedMods = Array.from(amScope.matchAll(/^\s*-\s*([\w.-]+)\s+([\w.+§-]+)\s*$/gm)).map((x) => x[1].toLowerCase());
+        const loadedMods = Array.from(amScope.matchAll(/^[ \t]*-\s*([\w.-]+)\s+([\w.+§-]+)[ \t]*$/gm)).map((x) => x[1].toLowerCase());
         const prefix = (e.absMethod.match(/^([a-z][\w]*)\$/) || [])[1];
         const ownerHit = loadedMods.find((m) => new RegExp(`(?:^|[./$])${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[./$])`, "i").test(e.absOwner))
           || (prefix && loadedMods.includes(prefix.toLowerCase()) ? prefix.toLowerCase() : "");
@@ -4819,7 +4854,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (frame) {
         e.absCallerClass = frame[1];
         e.hostClass = frame[1];
-        const jarRows = Array.from(amScope.matchAll(/^\s*-\s*([\w.-]+)\s+([\w.+§-]+)\s*$/gm))
+        const jarRows = Array.from(amScope.matchAll(/^[ \t]*-\s*([\w.-]+)\s+([\w.+§-]+)[ \t]*$/gm))
           .map((x) => ({ id: x[1].toLowerCase(), ver: x[2] }));
         const parts = frame[1].split(".").filter((p) => p.length >= 3 && !/^(?:net|com|org|io|java|javax|mods|client|common|server|api|core|util|impl|render|model|item|block|main|event|handler|compat|mixins?|mixin)$/i.test(p));
         const row = jarRows.find((r) => parts.some((p) => r.id === p.toLowerCase()));
@@ -4832,7 +4867,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 这是最可靠的“发起方模组”线索（类名段常常不是 mod id）
       if (!e.hostMod) {
         const mixinTags = Array.from(amScope.matchAll(/handler\$\w+\$([\w.-]+?)\$/g)).map((x) => x[1].toLowerCase());
-        const jarRows = Array.from(amScope.matchAll(/^\s*-\s*([\w.-]+)\s+([\w.+§-]+)\s*$/gm))
+        const jarRows = Array.from(amScope.matchAll(/^[ \t]*-\s*([\w.-]+)\s+([\w.+§-]+)[ \t]*$/gm))
           .map((x) => ({ id: x[1].toLowerCase(), ver: x[2] }));
         const hit = jarRows.find((r) => mixinTags.includes(r.id));
         if (hit) {
@@ -4874,7 +4909,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const cause = t.match(/Caught exception from[^\n]*\n\s*Caused by:\s*([\w.$]+(?:Error|Exception))(?::\s*([^\n]*))?/i);
       const stackStart = t.indexOf(lc[0]);
       const after = stackStart >= 0 ? t.slice(stackStart, stackStart + 2500) : "";
-      const frame = after.match(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\(([\w$]*\.java:\d+)\)/m);
+      const frame = after.match(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\(([\w$]*\.java:\d+)\)/m);
       e.type = "mod_init_crash";
       e.modId = lc[2];
       e.modName = lc[1].trim();
@@ -4950,7 +4985,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (mx) e.xmxMB = mx[2].toUpperCase() === "G" ? Number(mx[1]) * 1024 : Number(mx[1]);
     const up = t.match(/Memory:[^\n]*?up to\s+(\d+)\s*bytes/i);
     if (up && !e.xmxMB) e.xmxMB = Math.round(Number(up[1]) / 1048576);
-    if (/Android SDK|FCL Version Code|^\s*Device:\s*\S+/im.test(t)) e.mobile = true;
+    if (/Android SDK|FCL Version Code|^[ \t]*Device:\s*\S+/im.test(t)) e.mobile = true;
     // OOM 发生时卡在哪个类里（模型加载 / 贴图 / 渲染），以及之前有多少方块模型缺模型警告
     // FCL 会给后台线程的每一行加日志前缀；先还原原始堆栈再识别真实调用方。
     const oomText = t.replace(/^\[[^\n]*?\[java\.lang\.ThreadGroup:uncaughtException:\d+\]:\s*/gm, "");
@@ -5162,7 +5197,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const smMods = [];
       let curSuspect = null;
       for (const line of smBlock.split("\n")) {
-        const nm = line.match(/^\s*([^\n]+?)\s*\(([\w.-]+)\), Version:\s*([^\n]*)/);
+        const nm = line.match(/^[ \t]*([^\n]+?)\s*\(([\w.-]+)\), Version:\s*([^\n]*)/);
         if (nm) {
           const found = smMods.find((x) => x.id === nm[2]);
           if (found) curSuspect = found;
@@ -5213,7 +5248,7 @@ export function extractEntities(text) {  const t = String(text || "");
         let causeSeg = t.slice(segStart, segStart + 12000);
         const nextReport = causeSeg.indexOf("---- Minecraft Crash Report ----", 100);
         if (nextReport > 0) causeSeg = causeSeg.slice(0, nextReport);
-        const causeRe = /^\s*Caused by:\s*(?:[a-z][\w$]*\.)*([A-Z][\w$]*(?:Exception|Error|Throwable))(?::\s*([^\n]*))?/gm;
+        const causeRe = /^[ \t]*Caused by:\s*(?:[a-z][\w$]*\.)*([A-Z][\w$]*(?:Exception|Error|Throwable))(?::\s*([^\n]*))?/gm;
         let cm;
         let rootCause = null;
         while ((cm = causeRe.exec(causeSeg)) !== null) {
@@ -5221,7 +5256,7 @@ export function extractEntities(text) {  const t = String(text || "");
             rootCause = {
               type: cm[1],
               msg: (cm[2] || "").trim().slice(0, 120),
-              line: cm[0].replace(/^\s*Caused by:\s*/, "").trim().slice(0, 160),
+              line: cm[0].replace(/^[ \t]*Caused by:\s*/, "").trim().slice(0, 160),
             };
           }
         }
@@ -5283,7 +5318,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 真正要处理的是列表里最后一个非框架模组（框架库只是事件分发 / 加载器）
       const smModsReal = (e.suspectMods || []).filter((x) => !skipFrame.has(x.id));
       if (e.multiSuspected && smModsReal.length) {
-        const culprit = smModsReal[smModsReal.length - 1];
+        const culprit = smModsReal.find((x) => x.id === e.frameMod) || smModsReal[smModsReal.length - 1];
         e.frameMod = culprit.id;
         e.frameModClass = culprit.cls || e.frameModClass;
         if (smModsReal.length === 2) {
@@ -5296,6 +5331,19 @@ export function extractEntities(text) {  const t = String(text || "");
         }
         if (culprit.mixinClass) e.mixinClass = culprit.mixinClass;
         if (culprit.targetClass) e.targetClass = culprit.targetClass;
+      }
+      // RenderTargets 已销毁：直接抛错的是光影目标实现，调用它的是 Voxy 渲染管线；
+      // 更外层的 Embeddium 只是被注入了兼容入口，不能仅凭栈位置把它当故障发起者。
+      if (e.type === "suspected_mod" && /Tried to use destroyed RenderTargets/i.test(t)) {
+        const target = smModsReal.find((x) => /RenderTargets\.getOrCreate/.test(x.cls || ""));
+        const caller = smModsReal.find((x) => /IrisVoxyRenderPipeline/.test(x.cls || ""));
+        if (target && caller) {
+          e.frameMod = caller.id;
+          e.frameModClass = caller.cls;
+          e.frameModCallee = target.id;
+          e.frameModCalleeClass = target.cls;
+          e.renderTargetLifecycle = true;
+        }
       }
       // 从 Suspected Mods 块里的 TRANSFORMER 帧补上类名（Stacktrace 段常常没有这个格式）
       const smById = (id) => (e.suspectMods || []).find((x) => x.id === id && x.cls);
@@ -5406,10 +5454,10 @@ export function extractEntities(text) {  const t = String(text || "");
       if (isVanilla) e.metaVanilla = true;
       if (isLoader) e.metaLoader = true;
       const installedIds = {};
-      for (const m2 of Array.from(t.matchAll(/^\s*-\s+([\w-]+)\s+([\w.+~-]+)\s*$/gm))) {
+      for (const m2 of Array.from(t.matchAll(/^[ \t]*-\s+([\w-]+)\s+([\w.+~-]+)[ \t]*$/gm))) {
         if (!installedIds[m2[1]]) installedIds[m2[1]] = m2[2];
       }
-      const tableRows = Array.from(t.matchAll(/^\s*([^\s|]+?\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|([^|]*)\|/gm))
+      const tableRows = Array.from(t.matchAll(/^[ \t]*([^\s|]+?\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|([^|]*)\|/gm))
         .map((r3) => ({ jar: r3[1].trim(), name: r3[2].trim(), id: r3[3].trim(), ver: r3[4].trim() }));
       for (const r3 of tableRows) if (!installedIds[r3.id]) installedIds[r3.id] = r3.ver;
       const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -5484,7 +5532,7 @@ export function extractEntities(text) {  const t = String(text || "");
       }
       const lines = t.split(/\r?\n/);
       const jarOf = (line) => {
-        const j = line.match(/~\[([^\]:%]+\.jar)/) || line.match(/^\s*([^\s|]+\.jar)\s*\|/);
+        const j = line.match(/~\[([^\]:%]+\.jar)/) || line.match(/^[ \t]*([^\s|]+\.jar)\s*\|/);
         if (!j) return "";
         const name = j[1].split(/[\\/]/).pop();
         return badJar.test(name) ? "" : name;
@@ -5516,7 +5564,7 @@ export function extractEntities(text) {  const t = String(text || "");
       if (!e.suspectPage) e.suspectPage = "mixin-accessor";
       const compatOwner = e.modId || e.triggerMod;
       if (compatOwner && !e.compatJar) {
-        const row = Array.from(t.matchAll(/^\s*([^\s|]+\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|/gm))
+        const row = Array.from(t.matchAll(/^[ \t]*([^\s|]+\.jar)\s*\|([^|]+)\|([\w.-]+)\s*\|/gm))
           .find((r) => r[3] !== compatOwner && r[3].startsWith(compatOwner));
         if (row) {
           e.compatJar = e.compatJar || row[1].split(/[\\/]/).pop();
@@ -5577,7 +5625,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // modloading-worker 的 “Mixin apply for mod X failed” 只是 WARN，不当作主因
   const crashSeg = crashIdx >= 0 ? t.slice(crashIdx) : "";
   const crashHasOtherFatal = crashIdx >= 0
-    && /^\s*(?:Caused by:\s*)?(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception):/m.test(crashHead)
+    && /^[ \t]*(?:Caused by:\s*)?(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception):/m.test(crashHead)
     && !/Critical injection failure|MixinApplyError|InvalidInjectionException|MixinTransformerError/i.test(crashHead)
     // 外层异常只是 RuntimeException 时，真正的 Mixin 失败可能在崩溃报告更靠后的 Caused by 里
     && !/Caused by:[^\n]*(?:MixinApplyError|MixinTransformerError|InvalidInjectionException|InvalidAccessorException|Critical injection failure)/i.test(crashSeg);
@@ -5972,7 +6020,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const frames = [];
     for (const line of t.slice(fc ? fc.index : 0).split("\n")) {
       if (frames.length && /^\[?\d/.test(line)) break;
-      if (!/^\s+at\s/.test(line)) continue;
+      if (!/^[ \t]+at\s/.test(line)) continue;
       const cm2 = line.match(/at\s+(?:[\w-]+\/\/?)?((?:[\w$]+\.)+[\w$]+)(?:\.<[\w$]+>)?\(/);
       if (!cm2) continue;
       if (/^(?:java|jdk|sun|net\.minecraft|com\.mojang|net\.fabricmc|org\.spongepowered|cpw\.|mio\.|net\.minecraftforge\.)/i.test(cm2[1])) continue;
@@ -6138,7 +6186,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   if (e.modelResource && !e.modelError) {
     const esc = e.modelResource.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const me = t.match(new RegExp(`FileNotFoundException:\\s*${esc}`, "i"));
+    const me = t.match(new RegExp(`FileNotFoundException:[ \t]*${esc}`, "i"));
     if (me) e.modelError = me[0].trim();
   }
   if (/ModelBlockDefinition\$MissingVariantException/i.test(t)) e.modelMissingVariant = true;
@@ -6192,7 +6240,7 @@ export function extractEntities(text) {  const t = String(text || "");
         if (mcAt >= 0) {
           const seg = t.slice(Math.min(headIdx >= 0 ? headIdx : mcAt, mcAt), mcAt + 6000);
           const fw = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i;
-          for (const fr of seg.matchAll(/^\s*at\s+(?:knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm)) {
+          for (const fr of seg.matchAll(/^[ \t]*at\s+(?:knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm)) {
             // Forge 的 TransformerWrapper 会把 coremod 帧写成 $wrapper.xyz.phanta.tconevo.*
             const cls = fr[1].replace(/^\$wrapper\./, "");
             if (fw.test(cls)) continue;
@@ -6203,7 +6251,7 @@ export function extractEntities(text) {  const t = String(text || "");
             // 模组 id 一般就是包名第二段（org.mtr.* → mtr），不是 shadow 库那一段；
             // 遇到 io.github.xxx / com.github.xxx 这类前缀时继续往后找
             const mid = pickModId(parts);
-            if (mid && new RegExp(`(?:^|\\n)\\s*-\\s+${mid}\\s+[\\w.*+~-]+\\s*$`, "im").test(t)) e.missingCallerMod = mid;
+            if (mid && new RegExp(`(?:^|\\n)\\s*-\\s+${mid}\\s+[\\w.*+~-]+[ \t]*$`, "im").test(t)) e.missingCallerMod = mid;
             else {
               const escMid = mid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
               const jm = Array.from(t.matchAll(/([^\s[\]'"/\\]+)\.jar/gi))
@@ -6220,11 +6268,11 @@ export function extractEntities(text) {  const t = String(text || "");
           // NeoForge / ModLauncher 的帧形如 TRANSFORMER/gimers_quest@1.0.0/dev.skilltree.lists.ItemLists.refreshQuestCaches(...)
           // 即使普通帧已取到调用类，TRANSFORMER 标签仍能提供准确的模组 id，优先于 jar 文件名。
           {
-            const tf = seg.match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/\n]*\/([\w.$]+)\.([\w$<>]+)\(/m);
+            const tf = seg.match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/\n]*\/([\w.$]+)\.([\w$<>]+)\(/m);
             if (tf && !/^(?:java|javax|jdk|sun|net\.minecraft|net\.neoforged|net\.minecraftforge|net\.fabricmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i.test(tf[2])) {
               if (!e.missingCallerClass) e.missingCallerClass = `${tf[2]}.${tf[3]}`;
               if (!e.missingCallerPkg) e.missingCallerPkg = tf[2].split(".").slice(0, 2).join(".");
-              const listed = new RegExp(`(?:^|\\n)\\s*-\\s+${tf[1]}\\s+[\\w.+~-]+\\s*$`, "im").test(t)
+              const listed = new RegExp(`(?:^|\\n)\\s*-\\s+${tf[1]}\\s+[\\w.+~-]+[ \t]*$`, "im").test(t)
                 || new RegExp(`Found mod file "[^"]*${tf[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(t)
                 || new RegExp(`TRANSFORMER/${tf[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}@`, "i").test(t);
               if (listed) e.missingCallerMod = tf[1];
@@ -6334,7 +6382,7 @@ export function extractEntities(text) {  const t = String(text || "");
           .map((x) => x[1].split(/[\\/]/).pop())
           .find((j) => j.replace(/[^a-z0-9]/gi, "").toLowerCase().startsWith(normSeg));
         if (listedSeg) return { version: listedSeg.version, name: listedSeg.id };
-        const modListM = t.match(new RegExp(`(?:^|\\n)\\s*-\\s+${esc}\\s+([\\w.+~-]+)\\s*$`, "im"));
+        const modListM = t.match(new RegExp(`(?:^|\\n)\\s*-\\s+${esc}\\s+([\\w.+~-]+)[ \t]*$`, "im"));
         const jarM = jarSeg
           ? ["", `${jarSeg}.jar`]
           : t.match(new RegExp(`(?:^|[^\\w-])(${esc}[-_][^\\s]*?\\.jar)`, "i"));
@@ -6373,7 +6421,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const missingPkg = installedSeg ? "" : segs.find((seg) => {
         const esc = seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const hasJar = new RegExp(`(?:^|[^\\w-])${esc}[-_][^\\s]*?\\.jar`, "i").test(t);
-        const inModList = new RegExp(`(?:^|\\n)\\s*-\\s+${esc}\\s+[\\w.+~-]+\\s*$`, "im").test(t);
+        const inModList = new RegExp(`(?:^|\\n)\\s*-\\s+${esc}\\s+[\\w.+~-]+[ \t]*$`, "im").test(t);
         const inFound = new RegExp(`Found mod file\\s+(?:[\\w.-]*-)?${esc}(?=[-_.\\s\\[])[^\\n]*?\\.jar`, "i").test(t);
         return !hasJar && !inModList && !inFound;
       });
@@ -6397,7 +6445,7 @@ export function extractEntities(text) {  const t = String(text || "");
         if (mcAt >= 0) {
           const seg = t.slice(Math.min(headIdx >= 0 ? headIdx : mcAt, mcAt), mcAt + 6000);
           const fw = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i;
-          for (const fr of seg.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm)) {
+          for (const fr of seg.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm)) {
             const cls = fr[2].replace(/^\$wrapper\./, "");
             if (fw.test(cls)) continue;
             if (cls === e.missingClass || /^mio\./.test(cls)) continue;
@@ -6411,7 +6459,7 @@ export function extractEntities(text) {  const t = String(text || "");
             // 包根（如 cn.only317）未必是模组 id，不能直接当成模组点名。
             const exactSegment = [...parts].reverse().find((p) => listed.some((r) => r.id.toLowerCase() === p.toLowerCase()));
             if (exactSegment) e.missingCallerMod = exactSegment;
-            else if (mid && new RegExp(`(?:^|\\n)\\s*-\\s+${mid}\\s+[\\w.*+~-]+\\s*$`, "im").test(t)) e.missingCallerMod = mid;
+            else if (mid && new RegExp(`(?:^|\\n)\\s*-\\s+${mid}\\s+[\\w.*+~-]+[ \t]*$`, "im").test(t)) e.missingCallerMod = mid;
             else {
               const escMid = mid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
               const jm = Array.from(t.matchAll(/([^\s[\]'"/\\]+)\.jar/gi))
@@ -6427,7 +6475,7 @@ export function extractEntities(text) {  const t = String(text || "");
       }
       // 最终 Forge 报告只有一个 E（Errored）模组时，它就是本次缺类的失败方；
       // 不能因为栈里出现 mio.Wrapper 就把启动器包装类误认成模组。
-      const errored = Array.from((finalCrash || "").matchAll(/^\s*\|\s*[^\n|]*E[^\n|]*\|\s*([\w.-]+)\s*\|\s*([^|\n]+)\|([^|\n]+)/gm));
+      const errored = Array.from((finalCrash || "").matchAll(/^[ \t]*\|\s*[^\n|]*E[^\n|]*\|\s*([\w.-]+)\s*\|\s*([^|\n]+)\|([^|\n]+)/gm));
       if (errored.length === 1) {
         const modId = errored[0][1];
         const jar = errored[0][3].trim();
@@ -6447,7 +6495,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // TRANSFORMER 标签是加载器记录的真实归属，优先于 jar 文件名。
   const callerMissingAt = e.missingClass ? t.search(/(?:ClassNotFoundException|NoClassDefFoundError):\s*(?:java\.lang\.)?[\w.$/]*/i) : -1;
   const callerScope = callerMissingAt >= 0 ? t.slice(Math.max(0, callerMissingAt - 6000), callerMissingAt + 6000) : "";
-  const callerTransformer = callerScope.match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/m);
+  const callerTransformer = callerScope.match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/m);
   if (callerTransformer && parseModList(t).some((r) => r.id.toLowerCase() === callerTransformer[1].toLowerCase())) {
     e.missingCallerMod = callerTransformer[1];
     e.missingCallerClass = `${callerTransformer[2]}.${callerTransformer[3]}`;
@@ -6483,7 +6531,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const failed = Array.from(t.matchAll(/Failed to create mod instance\.\s*ModID:\s*([\w.-]+)/g)).map((m) => m[1]);
       e.concurrentFailedMods = Array.from(new Set(failed)).slice(0, 6);
     }
-    const transformer = stack.match(/^\s*at\s+TRANSFORMER\/([^@/]+)@([^/\s]+)\/([\w.$]+)\.([\w$<>]+)\(/m);
+    const transformer = stack.match(/^[ \t]*at\s+TRANSFORMER\/([^@/]+)@([^/\s]+)\/([\w.$]+)\.([\w$<>]+)\(/m);
     if (transformer) {
       e.concurrentMod = transformer[1];
       e.concurrentVersion = transformer[2];
@@ -6491,7 +6539,7 @@ export function extractEntities(text) {  const t = String(text || "");
       e.concurrentMethod = transformer[4];
     } else {
       const framework = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i;
-      for (const frame of stack.matchAll(/^\s*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\([^\n]*?\)([^\n]*)/gm)) {
+      for (const frame of stack.matchAll(/^[ \t]*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\([^\n]*?\)([^\n]*)/gm)) {
         if (framework.test(frame[1])) continue;
         e.concurrentCaller = `${frame[1]}.${frame[2]}`;
         e.concurrentClass = frame[1].split(".").pop();
@@ -6541,7 +6589,7 @@ export function extractEntities(text) {  const t = String(text || "");
         if (inj) {
           const raw = inj[1].trim();
           // 去掉被截断到一半的方法名（lambda$all 这种）
-          detail = raw.replace(/matching\s+'?[^'\s]*$/, "").replace(/\s*$/, "").slice(0, 120);
+          detail = raw.replace(/matching\s+'?[^'\s]*$/, "").replace(/[ \t]*$/, "").slice(0, 120);
         }
       }
       const key = `${cfg}@@${mixin}`;
@@ -6564,7 +6612,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 模组兼容代码引用了已装依赖的 API 类，但已装版本里没有这个类：按“API 版本不匹配”出卡
   if (e.type === "missing_class") {
     const installed = {};
-    for (const m of Array.from(t.matchAll(/^\s*-\s+([\w-]+)\s+([\w.+~-]+)\s*$/gm))) {
+    for (const m of Array.from(t.matchAll(/^[ \t]*-\s+([\w-]+)\s+([\w.+~-]+)[ \t]*$/gm))) {
       if (!installed[m[1]]) installed[m[1]] = m[2];
     }
     const ncs = Array.from(t.matchAll(/NoClassDefFoundError:\s*([\w./$]+)/g));
@@ -6693,7 +6741,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const seg = npeAt >= 0 ? t.slice(npeAt, npeAt + 4000) : "";
     const keyFrameIdx = seg.search(/at net\.minecraft\.client\.KeyMapping\./);
     if (keyFrameIdx >= 0) {
-      const frames = Array.from(seg.slice(0, keyFrameIdx).matchAll(/^\s*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
+      const frames = Array.from(seg.slice(0, keyFrameIdx).matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
       const fw = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i;
       const modFrame = frames.find((f) => !fw.test(f[1]));
       if (modFrame) {
@@ -6895,7 +6943,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const bv = t.match(/net\.minecraftforge\.bootstrap@([\w.+-]+)/);
     if (bv) e.bootstrapVersion = bv[1];
     e.bootstrapError = t.split(/\r\n|\r|\n/).filter((line) => /Bootstrap\.moduleMain|java\.lang\.module\.Configuration\.resolveAndBind/.test(line)).join("\n");
-    const inst = t.match(/^#\s*Instance:\s*([^\n]+?)\s*$/m);
+    const inst = t.match(/^#\s*Instance:\s*([^\n]+?)[ \t]*$/m);
     if (inst) e.instanceVersion = inst[1].trim();
     const fv = t.match(/(?:Forge|forge)\s+([\d.]+)/);
     if (fv) e.forgeVersion = fv[1];
@@ -6962,7 +7010,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const frames = [];
     const counts = new Map();
     const mods = [];
-    for (const fm of seg.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|(?:[A-Za-z]+-BOOTSTRAP\/)?)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^\n]*)\)([^\n]*)$/gm)) {
+    for (const fm of seg.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|(?:[A-Za-z]+-BOOTSTRAP\/)?)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(([^\n]*)\)([^\n]*)$/gm)) {
       const modId = fm[1];
       const cls = fm[2];
       const method = fm[3];
@@ -6983,7 +7031,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (pick.length) e.soCycle = pick;
     if (frames.length) e.soTop = frames[0];
     if (mods.length) e.soMod = mods[0];
-    const runtimeRows = Array.from(t.matchAll(/^\s*[^|\n]+\.jar\s*\|\s*([^|\n]+?)\s*\|\s*([\w.-]+)\s*\|\s*([\w.+~-]+)\s*\|/gm))
+    const runtimeRows = Array.from(t.matchAll(/^[ \t]*[^|\n]+\.jar\s*\|\s*([^|\n]+?)\s*\|\s*([\w.-]+)\s*\|\s*([\w.+~-]+)\s*\|/gm))
       .map((r) => ({ name: r[1].trim(), id: r[2], version: r[3] }))
       .filter((r) => /^(?:minecraft|forge|neoforge)$/i.test(r.id));
     if (runtimeRows.length && !listedModRows.some((r) => !/^(?:minecraft|forge|neoforge)$/i.test(r.id))) {
@@ -7044,7 +7092,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "nosuch_element";
     e.suspectPage = "nosuchelementexception";
     e.noSuchRaw = "java.util.NoSuchElementException: No value present";
-    const frames = Array.from(t.matchAll(/^\s*at\s+(?:[^\s(]*\/)?([\w.$]+)\.([\w$<>]+)\(([\w$]+\.java:\d+)\)/gm))
+    const frames = Array.from(t.matchAll(/^[ \t]*at\s+(?:[^\s(]*\/)?([\w.$]+)\.([\w$<>]+)\(([\w$]+\.java:\d+)\)/gm))
       .map((m) => ({ cls: m[1], method: m[2], loc: m[3] }))
       .filter((x) => !/^(?:java\.|javax\.|jdk\.|sun\.)/.test(x.cls));
     const opt = frames.find((x) => /Optional$/.test(x.cls) && x.method === "orElseThrow");
@@ -7145,7 +7193,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 早期“某个 Fabric jar 被跳过”只是警告时，以最后一份崩溃报告的实际调用帧为准。
   if (e.type === "bad_mod_file" && finalCrash) {
     const reportEx = finalCrash.match(/Description:[^\n]*\n\s*((?:[\w$]+\.)*[\w$]+(?:Exception|Error)):\s*([^\n]*)/);
-    const causes = Array.from(finalCrash.matchAll(/^\s*Caused by:\s*((?:[\w$]+\.)*[\w$]+(?:Exception|Error)):\s*([^\n]*)/gm));
+    const causes = Array.from(finalCrash.matchAll(/^[ \t]*Caused by:\s*((?:[\w$]+\.)*[\w$]+(?:Exception|Error)):\s*([^\n]*)/gm));
     const cause = causes[causes.length - 1];
     const ownerFrame = Array.from(finalCrash.matchAll(/at\s+TRANSFORMER\/([\w.-]+)@([\w.*+~-]+)\/([\w.$]+)/g))
       .find((fm) => !/^(?:minecraft|forge|neoforge|fml|fmlloader|mixin|asm)$/i.test(fm[1]));
@@ -7200,7 +7248,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const modEventFailure = t.match(/Caught exception during event\s+[^\n]*?for modid\s+([\w.-]+)[\s\S]{0,9000}?((?:[\w$]+\.)*[\w$]*ExceptionInInitializerError):\s*([^\n]*)/i);
   if (modEventFailure && (!e.type || ["model_parse", "invalid_rl", "missing_dep", "missing_class", "bad_mod_file"].includes(e.type))) {
     const scope = t.slice(modEventFailure.index, modEventFailure.index + 9000);
-    const ownFrame = Array.from(scope.matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~*-]+)\/([\w.$]+)\.([\w$<>]+)\(/gm))
+    const ownFrame = Array.from(scope.matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~*-]+)\/([\w.$]+)\.([\w$<>]+)\(/gm))
       .find((f) => f[1].toLowerCase() === modEventFailure[1].toLowerCase());
     const nested = Array.from(scope.matchAll(/Caused by:\s*((?:[\w$]+\.)*[\w$]*(?:Error|Exception)):\s*([^\n]*)/gi)).pop();
     e.type = "mod_init_crash";
@@ -7399,7 +7447,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (caused) directReported = Object.assign([caused[0], caused[1], caused[2]], { index: directReported.index + directReported[0].length + caused.index });
   }
   const reportedScope = directReported ? reportedSource.slice(directReported.index) : "";
-  const reportedFrames = Array.from(reportedScope.slice(0, 5000).matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|MC-BOOTSTRAP\/[^/]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
+  const reportedFrames = Array.from(reportedScope.slice(0, 5000).matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|MC-BOOTSTRAP\/[^/]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
   // 最终实时渲染/纹理/世界生成异常同样压过早期认证、链接和权限警告。
   const renderCompat = reportedScope.match(/The class\s+([\w.$]+)\s+does not implement interface\s+([\w.$]+),\s+which is required for compatibility with\s+([\w.-]+)/i)
     || t.match(/The class\s+([\w.$]+)\s+does not implement interface\s+([\w.$]+),\s+which is required for compatibility with\s+([\w.-]+)/i);
@@ -7477,7 +7525,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (!e.finalAttributedMod && attributedFrame[3]) {
       const parts = attributedFrame[3].split(".");
       const installedIds = new Set(Array.from(t.matchAll(/\|\s*([\w.-]+)\s*\|/g), (x) => x[1].toLowerCase()));
-      for (const m of t.matchAll(/^\s*-\s*([\w.-]+)(?:\s|$)/gm)) installedIds.add(m[1].toLowerCase());
+      for (const m of t.matchAll(/^[ \t]*-\s*([\w.-]+)(?:\s|$)/gm)) installedIds.add(m[1].toLowerCase());
       e.finalAttributedMod = parts.slice(1, -1).map((p) => p.toLowerCase()).find((p) => installedIds.has(p)) || "";
     }
     e.finalAttributedFrame = `${attributedFrame[3]}.${attributedFrame[4]}`;
@@ -7490,7 +7538,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (modelLayer && !["mod_metadata", "class_version"].includes(e.type)) {
     const layer = modelLayer[1];
     const layerScope = reportedSource.slice(modelLayer.index, modelLayer.index + 12000);
-    const allLayerFrames = Array.from(layerScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
+    const allLayerFrames = Array.from(layerScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
     const ownerFrame = allLayerFrames.find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache|io\.netty)\./i.test(f[3]));
     const mixinFrame = allLayerFrames.find((f) => /pl:mixin:/.test(f[5]));
     const mixinOwner = layerScope.match(/pl:mixin:APP:([\w.-]+\.json):([\w$<>]+)/i);
@@ -7527,7 +7575,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "language_key_missing";
     e.languageKey = languageKey[1];
     e.modId = owner ? owner[1].split(".").slice(-2, -1)[0] : "";
-    const languageFrame = owner ? owner[0].replace(/^\s*at\s+(?:knot\/\/)?/, "").replace(/\($/, "") : "";
+    const languageFrame = owner ? owner[0].replace(/^[ \t]*at\s+(?:knot\/\/)?/, "").replace(/\($/, "") : "";
     if (languageFrame) e.finalAttributedFrame = languageFrame;
     delete e.priority;
     delete e.suspectPage;
@@ -7553,7 +7601,7 @@ export function extractEntities(text) {  const t = String(text || "");
     ? Array.from(finalCrash.matchAll(/Caused by:\s*(?:[\w$]+\.)*NullPointerException:\s*([^\n]*)/gi)).pop() : null;
   const finalNpe = reportedNpe || reportedNestedNpe || (liveNpe && liveNpe[1] && liveNpe[1].length ? liveNpe : null);
   const npeOwnerScope = finalNpe ? (reportedNpe ? finalCrash : t).slice(finalNpe.index, finalNpe.index + 5000) : "";
-  const directNpeOwner = /^\s*at\s+(?!TRANSFORMER\/(?:minecraft|forge|neoforge|fml|fmlloader)@)(?!java\.|javax\.|jdk\.|sun\.|net\.minecraft\.|net\.minecraftforge\.|net\.neoforged\.|net\.fabricmc\.|org\.spongepowered\.|com\.google\.|com\.mojang\.|cpw\.|org\.lwjgl\.)(?:TRANSFORMER\/[\w.-]+@[\w.+~*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?[\w.$]+\./m.test(npeOwnerScope);
+  const directNpeOwner = /^[ \t]*at\s+(?!TRANSFORMER\/(?:minecraft|forge|neoforge|fml|fmlloader)@)(?!java\.|javax\.|jdk\.|sun\.|net\.minecraft\.|net\.minecraftforge\.|net\.neoforged\.|net\.fabricmc\.|org\.spongepowered\.|com\.google\.|com\.mojang\.|cpw\.|org\.lwjgl\.)(?:TRANSFORMER\/[\w.-]+@[\w.+~*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?[\w.$]+\./m.test(npeOwnerScope);
   if (finalNpe && (!e.type || ["linkage", "class_cast", "config_parse", "native_lib", "access_disk", "file_locked", "suspected_mod", "auth_401", "missing_dep", "bad_mod_file", "render_mixin_npe", "mixin", "mod_load_failed"].includes(e.type) || (e.type === "ticking_entity" && directNpeOwner && e.finalAttributedMod && e.finalAttributedMod !== e.tickMod) || (liveNpe && e.type === "model_parse"))) {
     e.type = "runtime_npe";
     e.runtimeLive = !reportedNpe;
@@ -7563,7 +7611,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const earlierCast = t.match(/ClassCastException:\s*([^\n]+)/i);
     if (earlierCast) e.earlierClassCast = earlierCast[1].trim().slice(0, 220);
     const rawNpeScope = (reportedNpe ? finalCrash : t).slice(finalNpe.index, finalNpe.index + 5000);
-    const topNpeFrame = rawNpeScope.match(/^\s*at\s+([^\n]+)/m);
+    const topNpeFrame = rawNpeScope.match(/^[ \t]*at\s+([^\n]+)/m);
     if (topNpeFrame) e.runtimeFrame = topNpeFrame[1].trim();
     const npeScope = liveNpe
       ? rawNpeScope.split(/\r?\n(?=(?:\[[^\n]+\]\s*)?(?:Caused by:\s*)?(?:[\w$]+\.)*[A-Z][\w$]*(?:Error|Exception):)/).slice(0, 2).join("\n")
@@ -7571,7 +7619,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const missingConfigMod = (finalNpe[1] || "").match(/Mod with id\s+([\w.-]+)\s+not found in ModList/i);
     if (missingConfigMod) {
       e.configRegistrationMod = missingConfigMod[1];
-      const callerFrame = finalCrash.slice(finalNpe.index, finalNpe.index + 5000).match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
+      const callerFrame = finalCrash.slice(finalNpe.index, finalNpe.index + 5000).match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
       const installed = parseModList(t).find((row) => row.id && callerFrame?.[1].toLowerCase().includes(`.${row.id.toLowerCase()}.`));
       e.configRegistrationCaller = installed?.id || e.finalAttributedMod || "";
     }
@@ -7583,7 +7631,7 @@ export function extractEntities(text) {  const t = String(text || "");
     }
     const framework = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|com\.modrinth|cpw|org\.apache|io\.netty|org\.lwjgl|mio)\./i;
     for (const line of npeScope.split(/\r?\n/)) {
-      const fm = line.match(/^\s*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\([^)]*\)(.*)$/);
+      const fm = line.match(/^[ \t]*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\([^)]*\)(.*)$/);
       if (!fm) continue;
       const handler = handlerModOwner(`${fm[1]}.${fm[2]} ${fm[3]}`);
       if (framework.test(fm[1]) && !handler) continue;
@@ -7646,7 +7694,7 @@ export function extractEntities(text) {  const t = String(text || "");
         e.runtimeMod = sm[2].trim();
         e.runtimeModName = sm[1].trim();
         e.runtimeModConfirmed = true;
-        const firstFrame = rawNpeScope.match(/^\s*at\s+([\w.$]+\.[\w$<>]+)\([^\n]*/m);
+        const firstFrame = rawNpeScope.match(/^[ \t]*at\s+([\w.$]+\.[\w$<>]+)\([^\n]*/m);
         if (firstFrame) e.runtimeFrame = firstFrame[1];
         if (/\*\.\*|版本.*遮挡|redacted/i.test(e.runtimeVersion || "")) delete e.runtimeVersion;
       }
@@ -7661,7 +7709,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (chunkGeneration && (!e.type || ["runtime_npe", "model_parse", "invalid_rl"].includes(e.type))) {
     const scope = t.slice(chunkGeneration.index, chunkGeneration.index + 6000);
     const cause = scope.match(/Caused by:\s*((?:[\w$]+\.)*[\w$]*(?:Error|Exception)):\s*([^\n]*)/i);
-    const frame = Array.from(scope.matchAll(/^\s*at\s+(?:knot\/\/|TRANSFORMER\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
+    const frame = Array.from(scope.matchAll(/^[ \t]*at\s+(?:knot\/\/|TRANSFORMER\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|org\.spongepowered|com\.google|cpw\.)/i.test(f[1]));
     e.type = "chunk_generation_crash";
     e.chunkCauseClass = cause?.[1] || "java.lang.IllegalStateException";
@@ -7849,7 +7897,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "gpu_oom";
     e.gpuAllocation = finalGpuOom ? finalGpuOom[0].trim().slice(0, 300) : gpuOom[0].trim();
     const gpuScope = finalGpuOom ? finalCrash.slice(finalGpuOom.index, finalGpuOom.index + 5000) : "";
-    const gpuFrame = gpuScope.match(/^\s*at\s+(?:knot\/\/)?(net\.caffeinemc\.mods\.[\w.$]+)\.([\w$<>]+)\(/m);
+    const gpuFrame = gpuScope.match(/^[ \t]*at\s+(?:knot\/\/)?(net\.caffeinemc\.mods\.[\w.$]+)\.([\w$<>]+)\(/m);
     if (gpuFrame) {
       e.gpuCaller = `${gpuFrame[1]}.${gpuFrame[2]}`;
       e.modId = "sodium";
@@ -7884,7 +7932,7 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // 安装器仍在拆分客户端、日志就结束：没有异常或退出结果，不能把缓存 Miss 当成核心 jar 缺失。
   if (!e.type && !e.exitCode && /MainClass:\s*net\.minecraftforge\.installertools\.ConsoleTool/i.test(t)
-      && /(?:Slim|Extra) Cache Miss/i.test(t) && /^\s*(?:Slim|Data|Extra)\s+\S+/m.test(t)
+      && /(?:Slim|Extra) Cache Miss/i.test(t) && /^[ \t]*(?:Slim|Data|Extra)\s+\S+/m.test(t)
       && !/(?:OpenJDK|Process) exited|Minecraft Crash Report|Exception in thread|Caused by:/i.test(t)) {
     e.incompleteForgeInstall = true;
   }
@@ -7986,14 +8034,14 @@ export function extractEntities(text) {  const t = String(text || "");
     || (fatalMessage || "").match(/Class\s+([\w.$]+)\s+does not have member field/i);
   if ((fatalKind === "NoSuchMethodError" || fatalKind === "NoSuchFieldError")
       && ((e.type !== "linkage" || !e.hostMod) || /\.api\./i.test(finalMemberTarget?.[1] || ""))) {
-    const frame = fatalScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/m);
+    const frame = fatalScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/m);
     const fw = /^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.lwjgl)\./i;
     if (frame && !fw.test(frame[3])) {
       const rows = parseModList(t);
       const target = finalMemberTarget;
       const targetClass = target ? target[1] : "";
       const callerSourceJar = readableJarName((t.match(new RegExp(`${frame[3].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^\\n]*?([^/\\\\\\s]+\\.jar)`, "i")) || [])[1] || "");
-      const rawRow = Array.from(t.matchAll(/^\s*(?:\[[^\]\n]+\]\s+)?([^|\n]+?)\s*\|\s*([\w.-]+)\s*\|\s*([^|\n]+)/gm))
+      const rawRow = Array.from(t.matchAll(/^[ \t]*(?:\[[^\]\n]+\]\s+)?([^|\n]+?)\s*\|\s*([\w.-]+)\s*\|\s*([^|\n]+)/gm))
         .find((r) => r[2].toLowerCase() === frame[1]?.toLowerCase()
           || (r[1].trim() !== "State" && frame[3].toLowerCase().includes(r[2].toLowerCase())));
       const concreteRows = rows.filter((r) => !/^(?:minecraft|forge|neoforge|fmlcore|fmlloader|fabricloader)$/i.test(r.id || ""));
@@ -8043,7 +8091,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 只有报告里带目标包的真实帧能证明提供方，不能把调用方版本套到目标类上。
       const targetPackage = targetClass.split(".").slice(0, 3).join(".");
       const targetParts = targetClass.split(".");
-      const providerFrame = Array.from(t.matchAll(/^\s*at\s+[^\n]*?([\w.$]+)\.[\w$<>]+\([^\n]*(?:~)?\[([^\]\n]+\.jar)/gm))
+      const providerFrame = Array.from(t.matchAll(/^[ \t]*at\s+[^\n]*?([\w.$]+)\.[\w$<>]+\([^\n]*(?:~)?\[([^\]\n]+\.jar)/gm))
         .filter((pf) => pf[1].startsWith(`${targetPackage}.`) && readableJarName(pf[2]) !== e.memberJar)
         .sort((a, b) => {
           const common = (parts) => targetParts.findIndex((part, i) => parts[i] !== part);
@@ -8080,7 +8128,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const duplicateStats = finalCrash && finalCrash.match(/IllegalStateException:\s*Duplicate key\s+\{[^\n]*ServerStatsCounter/i);
   if (duplicateStats) {
     const ownerFrame = Array.from(finalCrash.slice(duplicateStats.index, duplicateStats.index + 4000)
-      .matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/gm))
+      .matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/gm))
       .find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|org\.spongepowered|com\.google|cpw)\./.test(f[3]));
     const ownerId = ownerFrame?.[1] || (ownerFrame?.[3].includes(".tabstats.") ? "tabstats" : "");
     const row = parseModList(t).find((r) => r.id?.toLowerCase() === ownerId.toLowerCase());
@@ -8286,7 +8334,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const languageNeed = t.match(/Missing language ([\w.-]+) version \[([\w.]+),\) wanted by ([^\r\n]+)/i);
   if (languageNeed && !e.languageNeed) {
     e.languageNeed = { provider: languageNeed[1], minimum: languageNeed[2], requester: languageNeed[3].replace(/,\s*found\s+[\w.+-]+$/i, "").trim() };
-    const found = languageNeed[3].match(/,\s*found\s+([\w.+-]+)\s*$/i);
+    const found = languageNeed[3].match(/,\s*found\s+([\w.+-]+)[ \t]*$/i);
     if (found) e.languageNeed.actual = found[2];
   }
   if (e.languageNeed && !e.languageNeed.actual) {
@@ -8318,7 +8366,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // 直接异常比 Ticking player / entity 的包装描述更具体；FoodList 的缺失能力不是附近实体坏了。
-  const foodFailure = (finalCrash || t).match(/^\s*(?:Caused by:\s*)?(?:[\w$]+\.)*FoodList\$FoodListNotFoundException:\s*([^\n]+)/im);
+  const foodFailure = (finalCrash || t).match(/^[ \t]*(?:Caused by:\s*)?(?:[\w$]+\.)*FoodList\$FoodListNotFoundException:\s*([^\n]+)/im);
   if (foodFailure) {
     e.type = "foodlist_capability";
     e.foodCapabilityError = foodFailure[1].trim().slice(0, 220);
@@ -8477,8 +8525,8 @@ export function extractEntities(text) {  const t = String(text || "");
   if (worldCme) {
     e.type = "concurrent_world";
     e.worldCause = "java.util.ConcurrentModificationException";
-    e.worldFrames = Array.from(worldCme[1].matchAll(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm))
-      .map((f) => `${f[1]}.${f[2]}(${f[3].replace(/\s*~\[[^\n]*/, "").replace(/\)\s*$/, "")})`);
+    e.worldFrames = Array.from(worldCme[1].matchAll(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm))
+      .map((f) => `${f[1]}.${f[2]}(${f[3].replace(/\s*~\[[^\n]*/, "").replace(/\)[ \t]*$/, "")})`);
     e.worldFrame = e.worldFrames.find((f) => /DistanceManager|ServerChunkCache/.test(f)) || e.worldFrames[0] || "";
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
@@ -8565,7 +8613,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.initCauseKind = e.initCauseClass.split(".").pop();
     e.initCauseDetail = (root?.[2] || initFailure[3] || "").replace(/^null$/i, "").trim().slice(0, 240);
     const initFrameScope = root ? initScope.slice(root.index) : initScope;
-    e.initFrame = (initFrameScope.match(/^\s*at\s+((?:TRANSFORMER\/[\w.-]+@[^/]+\/)?[\w.$]+\.([\w$<>]+)\([^\n]*)/m) || [])[1] || "";
+    e.initFrame = (initFrameScope.match(/^[ \t]*at\s+((?:TRANSFORMER\/[\w.-]+@[^/]+\/)?[\w.$]+\.([\w$<>]+)\([^\n]*)/m) || [])[1] || "";
     delete e.priority; delete e.suspectPage;
   }
 
@@ -8714,7 +8762,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 最终实时缺类压过更早的后台链接错误；调用方只取异常之后的第一条真实模组帧。
   if (directEnd && /(?:^|\.)NoClassDefFoundError$/.test(directEnd[1]) && e.finalAttributedMod && e.type === "linkage") {
     const missing = (directEnd[2] || "").trim().replace(/^Could not initialize class\s+/, "");
-    const missingFrame = endScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/m);
+    const missingFrame = endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/m);
     if (missing && missingFrame && !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|org\.spongepowered|com\.google|org\.apache|cpw)\./i.test(missingFrame[3])) {
       const callerClass = `${missingFrame[3]}.${missingFrame[4]}`;
       const callerJar = readableJarName((endScope.slice(missingFrame.index).match(/~\[([^\]\n]+\.jar)/) || [])[1] || "");
@@ -8740,12 +8788,12 @@ export function extractEntities(text) {  const t = String(text || "");
       delete e.priority; delete e.suspect;
     }
   }
-  const rootEnd = Array.from(endScope.matchAll(/^\s*Caused by:\s*((?:[\w$]+\.)*[\w$]*(?:Exception|Error)):?[ \t]*([^\n]*)/gim)).pop() || directEnd;
+  const rootEnd = Array.from(endScope.matchAll(/^[ \t]*Caused by:\s*((?:[\w$]+\.)*[\w$]*(?:Exception|Error)):?[ \t]*([^\n]*)/gim)).pop() || directEnd;
   // 反射注册失败的对象类型不匹配是最终初始化根因；companion MixinPlugin 的 WARN 只是另一条线索。
   if (rootEnd && /(?:^|\.)IllegalArgumentException$/.test(rootEnd[1])
       && /object is not an instance of declaring class/i.test(rootEnd[2] || "")) {
     const reflectionScope = endScope.slice(rootEnd.index || 0);
-    const reflectionFrames = Array.from(reflectionScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
+    const reflectionFrames = Array.from(reflectionScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
     const reflectionFrame = reflectionFrames.find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|org\.spongepowered|com\.google|org\.apache|cpw)\./i.test(f[3]));
     if (reflectionFrame) {
       const callerCompact = reflectionFrame[3].toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -8767,9 +8815,9 @@ export function extractEntities(text) {  const t = String(text || "");
   const packageMod = (cls) => {
     const normalize = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const ids = new Set(Array.from(t.matchAll(/\|\s*([\w.-]+)\s*\|/g), (x) => normalize(x[1])));
-    for (const m of t.matchAll(/^\s*-\s*([\w.-]+)(?:\s|$)/gm)) ids.add(normalize(m[1]));
+    for (const m of t.matchAll(/^[ \t]*-\s*([\w.-]+)(?:\s|$)/gm)) ids.add(normalize(m[1]));
     const jarNames = Array.from(t.matchAll(/Found mod file\s+([^\s]+\.jar)/gi), (m) => normalize(String(m[1]).split(/[\\/]/).pop().replace(/\.jar$/i, "")));
-    for (const m of t.matchAll(/^\s*([^\s|]+\.jar)\s*\|/gm)) jarNames.push(normalize(String(m[1]).split(/[\\/]/).pop().replace(/\.jar$/i, "")));
+    for (const m of t.matchAll(/^[ \t]*([^\s|]+\.jar)\s*\|/gm)) jarNames.push(normalize(String(m[1]).split(/[\\/]/).pop().replace(/\.jar$/i, "")));
     const parts = cls.split(".").slice(1, -1);
     const matched = parts.map(normalize).find((x) => ids.has(x) || jarNames.some((jar) => jar.startsWith(x)));
     if (matched) return matched;
@@ -8778,7 +8826,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const own = parts.filter((x) => x.length > 4 && !generic.test(x));
     return own[0] || "";
   };
-  const endOwner = e.finalAttributedMod || packageMod((endScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m) || [])[2] || "");
+  const endOwner = e.finalAttributedMod || packageMod((endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m) || [])[2] || "");
   // 最终崩溃报告中的窗口尺寸越界是终止原因；先前的认证或后台警告不能替代它。
   const windowBounds = (rootEnd && /(?:^|\.)IllegalArgumentException$/.test(rootEnd[1])
     ? rootEnd[2] : directFinal?.[2] || "").match(/Window\s+(\d+)x(\d+)\s+size out of bounds\s*\(max\. size:\s*(\d+)\)/i);
@@ -8787,7 +8835,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.windowWidth = windowBounds[1];
     e.windowHeight = windowBounds[2];
     e.windowMax = windowBounds[3];
-    e.windowCallerFrame = (Array.from(endScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
+    e.windowCallerFrame = (Array.from(endScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
       .find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|cpw)\./.test(f[1])) || [])[1] || "";
     e.suspectPage = "illegalargumentexception";
     delete e.priority; delete e.suspectPageOverride;
@@ -8796,15 +8844,15 @@ export function extractEntities(text) {  const t = String(text || "");
   if (rootEnd && /(?:^|\.)ArrayIndexOutOfBoundsException$/.test(rootEnd[1])
       && /PackResourcesCacheEngine/.test(endScope) && /Rendering overlay|VeilResourceManager|PathPackResources/i.test(endScope)) {
     e.type = "resource_pack_aioobe";
-    e.resourcePackFrame = (endScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[2] || "";
-    const resourceFrame = (endScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[2] || "";
+    e.resourcePackFrame = (endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[2] || "";
+    const resourceFrame = (endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[2] || "";
     const resourceId = /modernfix/i.test(resourceFrame) ? "modernfix" : (endScope.match(/TRANSFORMER\/([\w.-]+)@/) || [])[1] || "modernfix";
     e.resourcePackMod = parseModList(t).find((r) => r.id?.toLowerCase() === resourceId.toLowerCase())?.name || resourceId;
     e.suspectPage = "indexoutofboundsexception";
     delete e.priority;
   }
   if (directFinal && /Exception in server tick loop/i.test(directFinal[0]) && /UnsupportedOperationException/i.test(directFinal[1])) {
-    const tickFrames = Array.from(endScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
+    const tickFrames = Array.from(endScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
     const tickThrower = tickFrames[0];
     const tickCaller = tickFrames.find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|cpw|me\.jellysquid)/.test(f[2]));
     const tickCallerClass = tickCaller?.[2] || "";
@@ -8820,18 +8868,18 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "mod_runtime_exception";
     e.runtimeErrorClass = directFinal[1].split(".").pop();
     e.runtimeErrorMsg = directFinal[2].trim().slice(0, 240);
-    e.runtimeMod = endOwner || packageMod((endScope.match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m) || [])[1] || "");
-    e.runtimeFrame = (endScope.match(/^\s*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[1] || "";
-    e.runtimeChain = Array.from(endScope.matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm)).slice(0, 7).map((x) => x[1]).join(" → ");
+    e.runtimeMod = endOwner || packageMod((endScope.match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m) || [])[1] || "");
+    e.runtimeFrame = (endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/[\w.-]+@[\w.+~-]+\/|knot\/\/)?([\w.$]+\.[\w$<>]+)\(/m) || [])[1] || "";
+    e.runtimeChain = Array.from(endScope.matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm)).slice(0, 7).map((x) => x[1]).join(" → ");
     delete e.priority; delete e.suspectPage; delete e.suspectMods;
   }
   const luaRoot = rootEnd && /LuaError/i.test(rootEnd[1])
     ? rootEnd
-    : Array.from(t.matchAll(/^\s*Caused by:\s*((?:[\w$]+\.)*[\w$]*LuaError):?[ \t]*([^\n]*)/gim)).pop();
+    : Array.from(t.matchAll(/^[ \t]*Caused by:\s*((?:[\w$]+\.)*[\w$]*LuaError):?[ \t]*([^\n]*)/gim)).pop();
   const luaScope = endScope || t;
   if (luaRoot && /Ticking entity/i.test(finalCrash || finalLive || t)) {
     e.tickRootCause = `${luaRoot[1]}: ${luaRoot[2].trim()}`;
-    const reloadFrames = Array.from(luaScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
+    const reloadFrames = Array.from(luaScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .filter((x) => /reload/i.test(x[3]));
     e.tickReloadMods = Array.from(new Set(reloadFrames.map((x) => x[1] || packageMod(x[2])).filter((x) => x && !/^luaj/i.test(x))));
     if (e.tickReloadMods.length) e.tickMod = e.tickReloadMods[0];
@@ -8848,7 +8896,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "concurrent_mod";
     e.concurrentMod = e.tickMod || endOwner;
     e.concurrentEntityEquipment = true;
-    const equipmentFrames = Array.from(cmeScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
+    const equipmentFrames = Array.from(cmeScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
     const entityFrame = equipmentFrames.find((x) => x[1] && !/^(?:minecraft|forge|neoforge)$/i.test(x[1]) && /EntityMaid|LivingEntity|Entity\./.test(x[2]))
       || equipmentFrames.find((x) => /EntityMaid|LivingEntity|Entity\./.test(x[2]));
     const tagFrame = equipmentFrames.find((x) => /CompoundTag|ItemStack/.test(x[2]));
@@ -8864,11 +8912,11 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   if (liveDirect && /NullPointerException/i.test(liveDirect[1]) && /onServerTick|ServerTickEvent|Exception in server tick loop/i.test(finalLive)
       && !/Minecraft Crash Report|Reported exception thrown|Unreported exception thrown/i.test(finalLive.slice(0, liveDirect.index))) {
-    const frame = finalLive.slice(liveDirect.index + liveDirect[0].length).match(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/m);
+    const frame = finalLive.slice(liveDirect.index + liveDirect[0].length).match(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/m);
     e.type = "server_tick_npe";
     e.stClass = frame?.[1] || "";
     e.stMethod = frame?.[2] || "";
-    e.stLine = (frame?.[3] || "").replace(/\)\s*$/, "");
+    e.stLine = (frame?.[3] || "").replace(/\)[ \t]*$/, "");
     e.stMod = packageMod(e.stClass);
     e.stLive = true;
     e.stJar = (frame?.[3].match(/\[([^\]]+\.jar)/i) || [])[1] || "";
@@ -8888,7 +8936,7 @@ export function extractEntities(text) {  const t = String(text || "");
       e.linkageCallerMod = packageMod(ownerClasses[1]);
       e.iccTargetMod = packageMod(targetClass);
     }
-    const rawCallerFrame = t.slice(icc?.index || 0).match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\(([^\n]*)/m);
+    const rawCallerFrame = t.slice(icc?.index || 0).match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\(([^\n]*)/m);
     const callerFrame = rawCallerFrame ? [...rawCallerFrame] : null;
     if (callerFrame) {
       const frameParts = callerFrame[3].split(".");
@@ -8906,7 +8954,7 @@ export function extractEntities(text) {  const t = String(text || "");
       // 同一实时异常段里已有世界 tick 根因时，后发的渲染线程 Caused by 不能反向覆盖它。
       && !/ReportedException: Exception ticking world/i.test(previousLiveScope)) {
     e.type = "renderpearl_pass";
-    const caller = finalLive.match(/^\s*at\s+(?:knot\/\/)?((?:net\.irisshaders|com\.seibel\.distanthorizons)[\w.$]+)\.[\w$<>]+\(/m);
+    const caller = finalLive.match(/^[ \t]*at\s+(?:knot\/\/)?((?:net\.irisshaders|com\.seibel\.distanthorizons)[\w.$]+)\.[\w$<>]+\(/m);
     e.passCaller = caller?.[1] || "";
     delete e.priority; delete e.suspectPage;
   }
@@ -8921,18 +8969,18 @@ export function extractEntities(text) {  const t = String(text || "");
   const finalReadFailure = (finalLive.match(/Caused by:\s*java\.lang\.RuntimeException:\s*Failed to load file:\s*([^\n]+)/i)
     || t.match(/Caused by:\s*java\.lang\.RuntimeException:\s*Failed to load file:\s*([^\n]+)/i));
   if (finalReadFailure) {
-    const readFrame = t.slice(finalReadFailure.index).match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
+    const readFrame = t.slice(finalReadFailure.index).match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
     e.type = "config_parse";
     e.configFile = finalReadFailure[1].trim().replace(/\.$/, "");
     e.configMod = packageMod(readFrame?.[1] || "") || e.modId || "";
-    e.configError = finalReadFailure[0].replace(/^\s*Caused by:\s*/, "").trim();
+    e.configError = finalReadFailure[0].replace(/^[ \t]*Caused by:\s*/, "").trim();
     e.configReadFailure = true;
     delete e.priority; delete e.suspectPage;
   }
   const wrappedMissing = (finalLive.match(/Caused by:\s*java\.lang\.RuntimeException:\s*java\.lang\.NoClassDefFoundError:\s*([\w.$/]+)/i)
     || t.match(/Caused by:\s*java\.lang\.RuntimeException:\s*java\.lang\.NoClassDefFoundError:\s*([\w.$/]+)/i));
   if (wrappedMissing && /Process exited with status:\s*exit code:\s*[1-9]/i.test(t)) {
-    const missingFrame = t.slice(wrappedMissing.index).match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\.[\w$<>]+\(/m);
+    const missingFrame = t.slice(wrappedMissing.index).match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\.[\w$<>]+\(/m);
     const missingName = wrappedMissing[1].replace(/\//g, ".");
     const priorCaller = e.missingClass === missingName ? e.missingCallerMod : "";
     const realCaller = findRealMissingCaller(t, missingName);
@@ -8967,6 +9015,15 @@ export function extractEntities(text) {  const t = String(text || "");
     const cifCount = cifDetail.match(/Scanned\s+(\d+)\s+target\(s\)/i);
     e.scannedCount = cifCount ? Number(cifCount[1]) : e.scannedCount;
     e.scannedZero = /Scanned 0 target\(s\)/i.test(cifDetail);
+    const injectionCounts = cifLine.match(/failed injection check,\s*\((\d+)\/(\d+)\) succeeded/i);
+    if (injectionCounts) {
+      e.injectionSucceeded = injectionCounts[1];
+      e.injectionTotal = injectionCounts[2];
+    } else {
+      delete e.injectionSucceeded;
+      delete e.injectionTotal;
+    }
+    e.mixinDetail = (cifLine.match(/failed injection check[^\r\n]*/i) || [""])[0].trim();
     e.mixinCallback = (finalCif[0].match(/Callback method\s+([\w$]+)\s*\(/i) || [])[1] || e.mixinCallback || "";
     e.targetClass = (t.match(/Mixin transformation of\s+([\w.${}]+)\s+failed/i) || [])[1]
       || (Array.from(t.matchAll(/Mixing\s+([\w.${}]+)\s+from\s+([\w.${}-]+\.mixins?\.json)\s+into\s+([\w.${}]+)/gi)).find((m) => m[2] === finalCif[1] && m[1] === finalCif[2]) || [])[3]
@@ -9002,7 +9059,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (pf) {
       const module = pf[2].match(/^([^\]+]+)(?:\+([^\]]+))?$/);
       // 有些移动端日志把进程退出摘要插进 Problematic frame 与库帧之间；只接受真正的库/地址帧。
-      const interleavedLibrary = !pf[2].trim() && t.slice(pf.index + pf[0].length, pf.index + pf[0].length + 500).match(/^\s*\[([^\]]+)\]/m)?.[1];
+      const interleavedLibrary = !pf[2].trim() && t.slice(pf.index + pf[0].length, pf.index + pf[0].length + 500).match(/^[ \t]*\[([^\]]+)\]/m)?.[1];
       e.nativeKind = pf[1];
       e.nativeModule = (module?.[1] || interleavedLibrary || pf[2]).trim();
       e.nativeOffset = (module?.[2] || "").trim();
@@ -9088,7 +9145,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const soundPhysicsMember = Array.from(t.matchAll(/NoSuchMethodError:\s*([^\n]*org\.lwjgl\.openal\.ALC10\.alcGetCurrentContext\([^\n]*)/gi)).pop();
   if (soundPhysicsMember && /Stopping!\s*\r?\nEGLBridge:\s*Terminating/i.test(t)) {
     const memberScope = t.slice(soundPhysicsMember.index, soundPhysicsMember.index + 5000);
-    const caller = memberScope.match(/^\s*at\s+(?:knot\/\/)?(com\.sonicether\.soundphysics\.SoundPhysics)\.([\w$<>]+)\(/m);
+    const caller = memberScope.match(/^[ \t]*at\s+(?:knot\/\/)?(com\.sonicether\.soundphysics\.SoundPhysics)\.([\w$<>]+)\(/m);
     e.type = "final_member_mismatch";
     e.memberKind = "NoSuchMethodError";
     e.memberRaw = `NoSuchMethodError: ${soundPhysicsMember[1].trim()}`;
@@ -9118,7 +9175,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 最终报告的直接原生库/帧缓冲异常覆盖早期可恢复权限、配置和后台异常。
   if (reportedHead && /(?:^|\.)UnsatisfiedLinkError$/.test(reportedHead[1]) && /not accessible for the namespace/i.test(reportedHead[2])) {
     const nativeScope = finalCrash.slice(reportedHead.index, reportedHead.index + 6000);
-    const nativeFrame = nativeScope.match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]+)\.([\w$<>]+)\(/m);
+    const nativeFrame = nativeScope.match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]+)\.([\w$<>]+)\(/m);
     const libPath = reportedHead[2].match(/^([^:]+\.so):/);
     if (!hasHsErr && !(e.internalError && e.jitCompiler)) e.type = "native_lib";
     e.libMod = nativeFrame?.[1] || e.finalAttributedMod || "";
@@ -9130,7 +9187,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   if (reportedHead && /(?:^|\.)RuntimeException$/.test(reportedHead[1]) && /GL_FRAMEBUFFER_UNSUPPORTED/i.test(reportedHead[2])) {
     const fbScope = finalCrash.slice(reportedHead.index, reportedHead.index + 9000);
-    const fbFrames = Array.from(fbScope.matchAll(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
+    const fbFrames = Array.from(fbScope.matchAll(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
     const caller = fbFrames.find((f) => {
       const jar = (f[3].match(/~\[([^\]\n]+)/) || [])[1] || "";
       return jar && !/^(?:client-|forge-|fmlcore-|modlauncher-|bootstraplauncher-)/i.test(jar);
@@ -9138,7 +9195,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "gl_framebuffer";
     e.glStatus = "GL_FRAMEBUFFER_UNSUPPORTED";
     e.glRaw = "GL_FRAMEBUFFER_UNSUPPORTED";
-    const transformerOwner = Array.from(fbScope.matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]+)\.[\w$<>]+\(/gm))
+    const transformerOwner = Array.from(fbScope.matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]+)\.[\w$<>]+\(/gm))
       .find((f) => !/^(?:minecraft|forge|neoforge|fml|fmlloader)$/i.test(f[1]));
     e.glMod = transformerOwner?.[1] || (caller ? modFromJar(((caller[3].match(/~\[([^\]\n]+)/) || [])[1] || "").split(/[!%:]/)[0]).toLowerCase() : "");
     if (!e.glMod) delete e.glMod;
@@ -9169,7 +9226,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const wrappedNpe = Array.from(finalCrash.matchAll(/Caused by:\s*(?:java\.lang\.)?NullPointerException:\s*([^\n]*)/gi)).pop();
     if (wrappedNpe) {
       const scope = finalCrash.slice(wrappedNpe.index, wrappedNpe.index + 4500);
-      const frame = Array.from(scope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*~\[([^\]\n]+\.jar)/gm))
+      const frame = Array.from(scope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*~\[([^\]\n]+\.jar)/gm))
         .find((f) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.lwjgl)\./.test(f[3]));
       e.type = "runtime_npe";
       e.runtimeLive = false;
@@ -9210,7 +9267,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // Kilt 的最终加载汇总是根因；后台账号 401 与它没有因果关系。
   const kiltLoading = /Kilt:\s*Failed to load NeoForge mods![\s\S]{0,5000}?ModLoadingException:\s*Loading errors encountered:/i.test(t);
   if (kiltLoading) {
-    const loadingRows = Array.from(t.matchAll(/^\s*-\s*.+?\s+\(([\w.-]+)\)\s+has failed to load correctly\s*\n\s*([\w.$]+):\s*([^\n]+)/gm));
+    const loadingRows = Array.from(t.matchAll(/^[ \t]*-\s*.+?\s+\(([\w.-]+)\)\s+has failed to load correctly\s*\n\s*([\w.$]+):\s*([^\n]+)/gm));
     if (loadingRows.length) {
       e.type = "mod_registration_failed";
       e.loadingErrors = Array.from(new Map(loadingRows.map((m) => [`${m[1]}|${m[2]}|${m[3].trim()}`, { mod: m[1], errorType: m[2], message: m[3].trim() }])).values());
@@ -9277,7 +9334,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.mixinDetail = `Required mixin config ${mixinSubsystemMismatch[1]} requires mixin subsystem version ${mixinSubsystemMismatch[2]}${mixinSubsystemMismatch[3] ? ` but ${mixinSubsystemMismatch[3]} was found` : ""}`;
     e.mixinVersionRequired = mixinSubsystemMismatch[2];
     e.mixinVersionActual = mixinSubsystemMismatch[3] || (t.match(/\bbut\s+([\d.]+)\s+was found/i) || [])[1] || (t.match(/MIXIN Subsystem Version=([\d.]+)/i) || [])[1] || "";
-    const owner = Array.from(t.slice(mixinSubsystemMismatch.index, mixinSubsystemMismatch.index + 5000).matchAll(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\([^\n]*?\)(?:\s+\[([^\]\n]+\.jar[^\]\n]*)\])?/gm))
+    const owner = Array.from(t.slice(mixinSubsystemMismatch.index, mixinSubsystemMismatch.index + 5000).matchAll(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\([^\n]*?\)(?:\s+\[([^\]\n]+\.jar[^\]\n]*)\])?/gm))
       .find((f) => !/^(?:java|javax|jdk|sun|org\.spongepowered|net\.minecraft|net\.minecraftforge|cpw|org\.apache|io\.netty)\./i.test(f[1]));
     if (owner) {
       e.mixinConfigFrame = `${owner[1]}.${owner[2]}`;
@@ -9290,7 +9347,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const fatalMixinPrepare = Array.from(t.matchAll(/\[[^\]\n]*FATAL[^\]\n]*\]:\s*Mixin prepare for mod\s+([\w.-]+)\s+failed preparing\s+([\w.$-]+)\s+in\s+([\w.${}-]+\.json):\s*([^\n]+)/gi)).pop();
   if (fatalMixinPrepare && !(hasHsErr || (e.internalError && e.jitCompiler))) {
     const scope = t.slice(fatalMixinPrepare.index, fatalMixinPrepare.index + 12000);
-    const ownerFrame = Array.from(scope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
+    const ownerFrame = Array.from(scope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .find((f) => f[1] === fatalMixinPrepare[1]);
     const missingClass = (fatalMixinPrepare[4].match(/The specified mixin '([\w.$]+)' was not found/i)
       || scope.match(/The specified mixin '([\w.$]+)' was not found/i) || [])[1] || "";
@@ -9317,7 +9374,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const scope = t.slice(unreportedIndex.index, unreportedIndex.index + 8000);
     e.type = "runtime_index";
     e.indexMessage = (unreportedIndex[1] || "").trim();
-    e.indexFrames = Array.from(scope.matchAll(/^\s*at\s+(?:knot\/\/)?((?:net\.minecraft|com\.mojang|net\.fabricmc)\.[\w.$]+)\.([\w$<>]+)\(/gm))
+    e.indexFrames = Array.from(scope.matchAll(/^[ \t]*at\s+(?:knot\/\/)?((?:net\.minecraft|com\.mojang|net\.fabricmc)\.[\w.$]+)\.([\w$<>]+)\(/gm))
       .slice(0, 8).map((f) => `${f[1]}.${f[2]}`);
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
@@ -9325,7 +9382,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 启动器 DataStore 的 ENOSPC 只能证明应用数据写入失败，不能自动说成游戏存档保存失败。
   if (/ENOSPC\s*\(No space left on device\)/i.test(t) && /androidx\.datastore|DataStoreImpl|OkioStorage/i.test(t)) {
     e.diskWriteContext = "Android DataStore 写入应用数据";
-    e.diskWriteFrames = Array.from(t.matchAll(/^\s*at\s+([\w.$]+)\.([\w$<>]+)\(/gm)).slice(0, 8)
+    e.diskWriteFrames = Array.from(t.matchAll(/^[ \t]*at\s+([\w.$]+)\.([\w$<>]+)\(/gm)).slice(0, 8)
       .map((f) => `${f[1]}.${f[2]}`).filter((f) => /datastore|okio/i.test(f));
   }
 
@@ -9334,7 +9391,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const finalExceptionOwner = (scope) => {
     const rows = parseModList(t);
     const installedIds = new Set(Array.from(t.matchAll(/\|\s*([\w.-]+)\s*\|/g), (x) => x[1].toLowerCase()));
-    const frames = Array.from(scope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
+    const frames = Array.from(scope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(([^\n]*)/gm));
     for (const f of frames) {
       if (f[1] && !/^(?:minecraft|forge|neoforge|fml|fmlloader)$/i.test(f[1])) {
         return { mod: f[1], frame: `${f[3]}.${f[4]}`, jar: "" };
@@ -9358,8 +9415,8 @@ export function extractEntities(text) {  const t = String(text || "");
   };
   // 以下实时失败不属于早期 Mixin/模型警告；每段都从自己的真实调用帧取归属。
   const tickConnection = directFinal && /(?:^|\.)IllegalStateException$/.test(directFinal[1]) && /Connection between node/i.test(directFinal[2] || "")
-    ? endScope.match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*FrequencyBandManager)\.([\w$<>]+)\(/m)
-    : Array.from(t.matchAll(/java\.lang\.IllegalStateException:\s*Connection between node[^\n]*\n(?:[\s\S]*?)^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*FrequencyBandManager)\.([\w$<>]+)\(/gm)).pop();
+    ? endScope.match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*FrequencyBandManager)\.([\w$<>]+)\(/m)
+    : Array.from(t.matchAll(/java\.lang\.IllegalStateException:\s*Connection between node[^\n]*\n(?:[\s\S]*?)^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*FrequencyBandManager)\.([\w$<>]+)\(/gm)).pop();
   if (tickConnection) {
     e.type = "server_tick_illegal_state";
     e.tickStateMod = tickConnection[1];
@@ -9373,10 +9430,10 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "mod_java_too_low";
     e.lowJavaMod = lowJavaInit[1];
     e.lowJavaVersion = lowJavaInit[3].trim().slice(0, 80);
-    e.lowJavaClass = (t.slice(lowJavaInit.index, lowJavaInit.index + 3000).match(/^\s*at\s+([\w.$]+)\.<init>\(/m) || [])[1] || "";
+    e.lowJavaClass = (t.slice(lowJavaInit.index, lowJavaInit.index + 3000).match(/^[ \t]*at\s+([\w.$]+)\.<init>\(/m) || [])[1] || "";
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
-  const nameCacheSave = Array.from(t.matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*NameCacheManager)\.(save|onLevelSave)\([^\n]*\n(?:[\s\S]*?)^\s*Caused by:\s*java\.io\.IOException:\s*([^\n]+)/gm)).pop();
+  const nameCacheSave = Array.from(t.matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/]+\/([\w.$]*NameCacheManager)\.(save|onLevelSave)\([^\n]*\n(?:[\s\S]*?)^[ \t]*Caused by:\s*java\.io\.IOException:\s*([^\n]+)/gm)).pop();
   if (nameCacheSave && /onLevelSave|LevelEvent\$Save/.test(t.slice(Math.max(0, nameCacheSave.index - 1200), nameCacheSave.index + 3000))) {
     e.type = "server_save_io";
     e.saveIoMod = nameCacheSave[1];
@@ -9384,7 +9441,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.saveIoMessage = nameCacheSave[4].trim().slice(0, 220);
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
-  const screenshotGl = Array.from(t.matchAll(/java\.lang\.IllegalStateException:\s*Couldn't perform copyTobuffer[^\n]*\n(?:[\s\S]*?)^\s*at\s+(?:knot\/\/)?([\w.$]+)\.(grab)\([^\n]*\n(?:[\s\S]*?)^\s*at\s+(?:knot\/\/)?([\w.$]+)\.(handleScreenshotKeyPressed)\(/gm)).pop();
+  const screenshotGl = Array.from(t.matchAll(/java\.lang\.IllegalStateException:\s*Couldn't perform copyTobuffer[^\n]*\n(?:[\s\S]*?)^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.(grab)\([^\n]*\n(?:[\s\S]*?)^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.(handleScreenshotKeyPressed)\(/gm)).pop();
   if (screenshotGl) {
     e.type = "screenshot_gl_error";
     e.screenshotFrame = `${screenshotGl[1]}.${screenshotGl[2]}`;
@@ -9410,7 +9467,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.noSuchRaw = `${finalNsee[1]}: ${finalNsee[2].trim()}`.trim();
     e.noSuchMod = owner.mod;
     e.noSuchModFrame = owner.frame;
-    e.noSuchTrimFrame = scope.match(/^\s*at\s+(?:knot\/\/)?([\w.$]+\.(?:ArmorTrim|renderArmorTrim)[\w.$]*)\([^\n]*/m)?.[1] || "";
+    e.noSuchTrimFrame = scope.match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+\.(?:ArmorTrim|renderArmorTrim)[\w.$]*)\([^\n]*/m)?.[1] || "";
     delete e.priority; delete e.suspectPage; delete e.suspect;
   }
   const finalInitializer = reportedSource.match(/Description:[^\n]*\n\s*((?:[\w$]+\.)*ExceptionInInitializerError)(?::\s*([^\n]*))?(?=\s*(?:\r?\n|$))/i);
@@ -9419,7 +9476,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (cause) {
       const scope = reportedSource.slice(finalInitializer.index, finalInitializer.index + 7000);
       const causeScope = reportedSource.slice(finalInitializer.index + cause.index + cause[0].length);
-      const rootFrame = Array.from(causeScope.matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/gm))
+      const rootFrame = Array.from(causeScope.matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\([^\n]*/gm))
         .find((frame) => !/^(?:java|javax|jdk|sun|com\.sun|com\.modrinth\.theseus|net\.minecraft|net\.fabricmc|com\.mojang|cpw\.|mio\.|org\.spongepowered)(?:\.|$)/i.test(frame[1]));
       const owner = finalExceptionOwner(scope);
       e.type = "runtime_npe";
@@ -9462,7 +9519,7 @@ export function extractEntities(text) {  const t = String(text || "");
       e.initCauseKind = init[2].split(".").pop();
       e.initCauseDetail = init[3].trim().slice(0, 240);
       const modFrame = scope.match(new RegExp(`^\\s*at\\s+(TRANSFORMER/${e.modId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}@[^\\n]+)`, "mi"));
-      e.initFrame = modFrame?.[1] || owner.frame || (scope.match(/^\s*at\s+(TRANSFORMER\/[^\n]+)/m) || [])[1] || "";
+      e.initFrame = modFrame?.[1] || owner.frame || (scope.match(/^[ \t]*at\s+(TRANSFORMER\/[^\n]+)/m) || [])[1] || "";
       if (dependency && dependency[1] !== e.modId) e.initDependencyMod = dependency[1];
       delete e.priority; delete e.suspectPage; delete e.suspect;
     }
@@ -9506,7 +9563,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "gl_context_missing";
     e.glFatalRaw = (t.match(/FATAL ERROR in native method:[^\n]+/i) || [""])[0].trim();
     const glStart = t.indexOf(e.glFatalRaw);
-    e.glFatalFrames = Array.from(t.slice(glStart, glStart + 3000).matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
+    e.glFatalFrames = Array.from(t.slice(glStart, glStart + 3000).matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm))
       .slice(0, 5).map((f) => `${f[1]}.${f[2]}`);
     e.glNativeAbort = true;
     delete e.priority; delete e.suspectPage; delete e.suspect;
@@ -9537,17 +9594,17 @@ export function extractEntities(text) {  const t = String(text || "");
       e.modId = finalEntry[1];
       // 入口块之前的通用抽取可能尚未看到真实提供方；只补日志清单中明确对应的版本与名称。
       const missingOwner = entryMissing[1].replace(/\//g, ".").split(".")[0];
-      const ownerRow = t.match(new RegExp(`^\\s*${missingOwner.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)\\s*$`, "im"));
+      const ownerRow = t.match(new RegExp(`^[ \t]*${missingOwner.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)[ \t]*$`, "im"));
       if (ownerRow) { e.mcInstalledDep = missingOwner; e.mcInstalledVersion = ownerRow[2]; }
-      const callerRow = t.match(new RegExp(`^\\s*${e.modId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)\\s*$`, "im"));
+      const callerRow = t.match(new RegExp(`^[ \t]*${e.modId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)[ \t]*$`, "im"));
       if (callerRow) e.missingCallerName = callerRow[1];
       if (e.missingClass !== entryMissing[1]) delete e.missingLib;
       e.missingClass = entryMissing[1];
       // 入口 owner 只是外层；最接近缺类的真实业务调用帧才属于本次失败。
       const isBusinessFrame = (cls) => !/^(?:java|javax|jdk|sun|net\.fabricmc|net\.minecraft|cpw\.|org\.spongepowered|mio\.)/i.test(cls);
-      const callerFrame = entryMissingRows.map((row) => Array.from(entryScope.slice(row.index, row.index + 3000).matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
+      const callerFrame = entryMissingRows.map((row) => Array.from(entryScope.slice(row.index, row.index + 3000).matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
         .map((frame) => frame[1]).find(isBusinessFrame)
-        || Array.from(entryScope.slice(Math.max(0, row.index - 6000), row.index).matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
+        || Array.from(entryScope.slice(Math.max(0, row.index - 6000), row.index).matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
           .map((frame) => frame[1]).reverse().find((cls) => isBusinessFrame(cls) && cls !== finalEntry[2]
             && parseModList(t).some((mod) => mod.id && cls.toLowerCase().includes(`.${mod.id.toLowerCase()}.`)))).find(Boolean);
       if (callerFrame && !/^(?:java|javax|jdk|sun|com\.sun|javafx|net\.fabricmc\.fabric\.api)[./]/i.test(entryMissing[1])) {
@@ -9658,7 +9715,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 实体 tick 的异常帧与触发它的投射物可能属于不同模组；后者只说明触发路径，不替代直接根因。
   if (e.type === "runtime_npe" && (e.tickMod || e.runtimeMod)) {
     const owner = e.tickMod || e.runtimeMod;
-    const trigger = Array.from(endScope.matchAll(/^\s*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\.([\w$<>]+)\(/gm))
+    const trigger = Array.from(endScope.matchAll(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/([\w.$]+)\.([\w$<>]+)\(/gm))
       .find((f) => !/^(?:minecraft|forge|neoforge|fml|fmlloader)$/i.test(f[1]) && f[1] !== owner && /entity|projectile/i.test(f[3]));
     if (trigger) {
       e.runtimeTriggerMod = trigger[1];
@@ -9922,7 +9979,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   // 最终崩溃报告里的独立致命原因压过早期非致命扫描/资源警告。
-  const endReported = finalCrash.match(/Description:[\s\S]{0,6000}?^\s*([\w.$]+(?:Error|Exception)):\s*([^\n]*)/im);
+  const endReported = finalCrash.match(/Description:[\s\S]{0,6000}?^[ \t]*([\w.$]+(?:Error|Exception)):\s*([^\n]*)/im);
   if (finalCrash && endReported && /(?:^|\.)UnsatisfiedLinkError$/.test(endReported[1])
       && /Distant Horizons critical setup error|libzstd-jni/i.test(finalCrash)) {
     const nativeFrame = finalCrash.match(/\bat\s+(?:[\w.$]+\/)*([\w.$]+)\.([\w$<>]+)\([^\n]*~\[([^\]]+\.jar)/);
@@ -9996,7 +10053,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
 
   const installedModRow = (id) => listedModRows.find((r) => r.id.toLowerCase() === id.toLowerCase()) || (() => {
-    const row = t.match(new RegExp(`^\\s*${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*.*?\\s([\\w.+~-]+)\\s*$`, "im"));
+    const row = t.match(new RegExp(`^[ \t]*${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*.*?\\s([\\w.+~-]+)[ \t]*$`, "im"));
     return row ? { id, version: row[1] } : null;
   })();
   // 入口阶段提供的模组与最终 NoClassDefFoundError 才是同一失败链；早期可选类警告不能取而代之。
@@ -10012,7 +10069,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.missingClass = missingClass;
     e.missingCallerMod = entrypointMissing[1];
     e.missingCallerClass = entrypointMissing[2];
-    const callerRow = t.match(new RegExp(`^\\s*${e.missingCallerMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)\\s*$`, "im"));
+    const callerRow = t.match(new RegExp(`^[ \t]*${e.missingCallerMod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*(.*?)\\s+([\\w.+~-]+)[ \t]*$`, "im"));
     if (callerRow) e.missingCallerName = callerRow[1];
     if (depRow) {
       e.mcInstalledDep = depRow.id;
@@ -10243,7 +10300,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.classFormatSignature = finalFormat[2];
     e.classFormatClass = finalFormat[3].replace(/\//g, ".");
     e.suspectPage = "classformat-error";
-    e.finalAttributedFrame = (endScope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|SECURE-BOOTSTRAP\/[\w.-]+@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/m) || []).slice(2).join(".") || "";
+    e.finalAttributedFrame = (endScope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[\w.+~-]+\/|SECURE-BOOTSTRAP\/[\w.-]+@[\w.+~-]+\/)?([\w.$]+)\.([\w$<>]+)\(/m) || []).slice(2).join(".") || "";
     delete e.priority;
   }
   // 模组自己的 shader 初始化失败，保留资源路径与真实调用类。
@@ -10257,7 +10314,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.modVersion = shaderRow?.version || "";
     e.shaderResource = finalModShader[1];
     const shaderScope = t.slice(finalModShader.index + finalModShader[0].length, finalModShader.index + 8000);
-    const shaderFrames = Array.from(shaderScope.matchAll(/^\s*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
+    const shaderFrames = Array.from(shaderScope.matchAll(/^[ \t]*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
     const shaderPrefix = t.slice(Math.max(0, finalModShader.index - 8000), finalModShader.index);
     const shaderWrappers = Array.from(shaderPrefix.matchAll(/^[^\n]*(?:ExceptionInInitializerError|Unreported exception thrown|Encountered an unexpected exception)[^\n]*\r?\n\s*at\s+((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
     e.shaderEntryFrame = shaderWrappers.length ? `${shaderWrappers.at(-1)[1]}.${shaderWrappers.at(-1)[2]}` : (shaderFrames[0] ? `${shaderFrames[0][1]}.${shaderFrames[0][2]}` : "");
@@ -10285,6 +10342,12 @@ export function extractEntities(text) {  const t = String(text || "");
     e.configModVersion = rootFrame?.[2] || rootRow?.version || "";
     e.configFrame = rootFrame ? `${rootFrame[3]}.${rootFrame[4]}` : "";
     e.configRootType = true;
+    if (rootFrame) {
+      // 早期 Access transformer / 依赖警告可能来自别的模组；最终 JSON 调用帧才归属本次配置错误。
+      e.modId = rootFrame[1];
+      e.modName = rootRow?.name || rootFrame[1];
+      e.modVersion = rootFrame[2] || rootRow?.version || "";
+    }
     e.suspectPage = "jsonsyntaxexception";
     delete e.priority;
   }
@@ -10353,7 +10416,9 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // 最终渲染现场优先于早期配置/Cacio 警告；谓词只使用最终异常树中的错误结构。
   const lastCrashMarker = Array.from(t.matchAll(/^(?!.*(?:Scroll up|!!!)).*---- Minecraft Crash Report ----[ \t]*$/gm)).pop();
-  const finalFaultScope = finalCrash || (lastCrashMarker ? t.slice(lastCrashMarker.index) : "");
+  const fallbackFaultTail = lastCrashMarker ? t.slice(lastCrashMarker.index) : "";
+  const fallbackDetailsAt = fallbackFaultTail.search(/^-- System Details --/im);
+  const finalFaultScope = finalCrash || (fallbackDetailsAt >= 0 ? fallbackFaultTail.slice(0, fallbackDetailsAt) : fallbackFaultTail);
   // 新增最终裁决只读取异常树；Recovery reason / Head 是历史附录。
   const decisiveScope = finalFaultScope.split(/^-- Head --|^Recovery reason:/m)[0];
   if (finalFaultScope && /GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT\b/i.test(finalFaultScope)) {
@@ -10375,7 +10440,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (ownerClass) { e.illegalAccessOwner = ownerClass; e.illegalAccessOther = modIdFromClass(ownerClass) || ownerClass; }
     if (e.finalAttributedMod) e.modId = e.finalAttributedMod;
     else {
-      const accessFrame = finalFaultScope.match(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
+      const accessFrame = finalFaultScope.match(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/m);
       if (accessFrame && !/^(?:net\.minecraft|net\.fabricmc|java\.|jdk\.|org\.spongepowered)/i.test(accessFrame[1])) e.modId = modIdFromClass(accessFrame[1]) || "";
     }
     e.suspectPage = "illegalaccesserror"; delete e.priority;
@@ -10390,12 +10455,12 @@ export function extractEntities(text) {  const t = String(text || "");
       if (/Failed to load required shader programs:/i.test(line)) { inList = true; continue; }
       if (!inList) continue;
       if (!line.trim()) continue;
-      const item = line.match(/^\s*(?:-\s*)?([\w.-]+:(?:pipeline|core|post|shaders?)\/[\w_-]+)/);
+      const item = line.match(/^[ \t]*(?:-\s*)?([\w.-]+:(?:pipeline|core|post|shaders?)\/[\w_-]+)/);
       if (item) {
         if (!seenPipelines.has(item[1])) { seenPipelines.add(item[1]); requiredPipelines.push(item[1]); }
         continue;
       }
-      if (/^\s*(?:at\s|Caused by:|Suppressed:|\[[^\]]+\/(?:ERROR|FATAL|WARN|INFO)\])/.test(line)) inList = false;
+      if (/^[ \t]*(?:at\s|Caused by:|Suppressed:|\[[^\]]+\/(?:ERROR|FATAL|WARN|INFO)\])/.test(line)) inList = false;
     }
     e.requiredPipelines = requiredPipelines;
     e.requiredPipelineCount = requiredPipelines.length;
@@ -10443,7 +10508,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const providerId = modIdFromClass(missingDots);
       const invalidClassName = /^Could not initialize class\b/i.test(missingDots) || !/^[a-z][\w$]*(?:\.[a-z_$][\w$]*)+$/i.test(missingDots);
       const missingSegments = missingDots.toLowerCase().split(".").filter(Boolean);
-      const fabricModsAt = t.search(/^\s*Fabric Mods:\s*$/im);
+      const fabricModsAt = t.search(/^[ \t]*Fabric Mods:[ \t]*$/im);
       const fabricModRows = fabricModsAt >= 0
         ? Array.from(t.slice(fabricModsAt).matchAll(/^[ \t]{2,}([\w.-]+):[ \t]+\S/gm)).map((m) => ({ id: m[1] }))
         : [];
@@ -10499,7 +10564,7 @@ export function extractEntities(text) {  const t = String(text || "");
     if (nativeCause) {
       const scope = finalCrash.slice(nativeCause.index, nativeCause.index + 5000);
       const libName = nativeCause[1].match(/(?:library\s*[:"]?\s*)?([\w.+/-]+\.(?:so(?:\.[\d.]+)?|dll|dylib))/i)?.[1] || "";
-      const caller = scope.match(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/m);
+      const caller = scope.match(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/m);
       e.priorType = e.type;
       e.type = /loading jna/i.test(finalCrash) && /libc\.so\.6/i.test(nativeCause[1]) ? "mobile_libc_jna" : "native_lib";
       e.lib = nativeCause[1].trim().slice(0, 300);
@@ -10530,7 +10595,7 @@ export function extractEntities(text) {  const t = String(text || "");
     e.type = "mixin"; e.mixinCancellation = mixinCancellation[1].trim(); e.suspectPage = "mixin-apply-failed"; delete e.priority;
     e.shaderResource = finalCrash.match(/Invalid\s+((?:shaders|core)[\\/][^\s:]+\.json)/i)?.[1] || e.shaderResource || "";
     const cancelScope = finalCrash.slice(Math.max(0, mixinCancellation.index - 2500), mixinCancellation.index + 5000);
-    const ownerFrames = Array.from(cancelScope.matchAll(/^\s*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\.[\w$<>]+\([^\n]*~\[([^\]\n]+)/gm))
+    const ownerFrames = Array.from(cancelScope.matchAll(/^[ \t]*at\s+(?:[\w.-]+\/\/?)?([\w.$]+)\.[\w$<>]+\([^\n]*~\[([^\]\n]+)/gm))
       .filter((row) => !/^(?:java|javax|jdk|sun|com\.sun|org\.lwjgl|net\.minecraft|net\.fabricmc|com\.mojang|cpw\.|mio\.|org\.spongepowered)/i.test(row[1]));
     const ownerFrame = ownerFrames.pop();
     const ownerClass = ownerFrame?.[1] || "";
@@ -10561,7 +10626,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const finalFileMissing = decisiveScope.match(/FileNotFoundException:\s*([^\r\n]+?\.jar)\s*\(No such file or directory\)/i);
   if (finalFileMissing && finalCrash) {
     e.type = "mod_file_missing"; e.missingModFile = finalFileMissing[1].trim();
-    const missingFrames = Array.from(decisiveScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\([^\n]*~\[([^\]\n]+)/gm));
+    const missingFrames = Array.from(decisiveScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.[\w$<>]+\([^\n]*~\[([^\]\n]+)/gm));
     const owner = missingFrames.find((frame) => !/^(?:java|javax|jdk|sun|net\.minecraft|cpw\.|org\.spongepowered)/i.test(frame[2])
       && frame[3] && !/^[?:]+$/.test(frame[3]));
     if (owner?.[1]) e.modId = owner[1];
@@ -10586,7 +10651,7 @@ export function extractEntities(text) {  const t = String(text || "");
       .filter((m) => !/^(?:java|javax|jdk|sun|com\.sun|javafx|net\.fabricmc\.fabric\.api)\./i.test(m[2].replace(/\//g, "."))).pop();
     if (entryMissing) {
       const entryCauseAt = entryMissing.index;
-      const callerFrame = Array.from(decisiveScope.slice(Math.max(0, entryCauseAt - 6000), entryCauseAt).matchAll(/^\s*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
+      const callerFrame = Array.from(decisiveScope.slice(Math.max(0, entryCauseAt - 6000), entryCauseAt).matchAll(/^[ \t]*at\s+(?:knot\/\/)?([\w.$]+)\.[\w$<>]+\(/gm))
         .map((m) => m[1]).reverse().find((cls) => cls !== entrypointFailure[2]
           && !/^(?:java|javax|jdk|sun|net\.fabricmc|net\.minecraft|net\.neoforged|cpw\.|org\.spongepowered|mio\.)/i.test(cls));
       if (callerFrame) {
@@ -10619,7 +10684,7 @@ export function extractEntities(text) {  const t = String(text || "");
   const initializerMatch = decisiveScope.match(/ExceptionInInitializerError:[^\r\n]*/i);
   if (initializerMatch) {
     const initScope = decisiveScope.slice(initializerMatch.index, initializerMatch.index + 12000);
-    const initFrames = Array.from(initScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
+    const initFrames = Array.from(initScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@[^/\n]+\/|knot\/\/)?([\w.$]+)\.([\w$<>]+)\(/gm));
     const initKeys = initFrames.map((m) => `${m[2]}.${m[3]}`).filter((key) => !/^(?:java|javax|jdk|sun|net\.minecraft|net\.fabricmc|org\.spongepowered|cpw\.)/.test(key));
     const nativeRows = Array.from(t.matchAll(/(?:Caused by:\s*)?(?:java\.lang\.)?UnsatisfiedLinkError:\s*([^\r\n]+)/gi));
     for (let i = nativeRows.length - 1; i >= 0; i -= 1) {
@@ -10629,7 +10694,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const nativeScope = t.slice(row.index, row.index + 12000);
       const shared = initKeys.find((key) => nativeScope.includes(`${key}(`));
       if (!shared) continue;
-      const ownerFrame = nativeScope.match(/^\s*at\s+TRANSFORMER\/([\w.-]+)@[^/\n]+\//m);
+      const ownerFrame = nativeScope.match(/^[ \t]*at\s+TRANSFORMER\/([\w.-]+)@[^/\n]+\//m);
       if (!hasHsErr && !(e.internalError && e.jitCompiler)) e.type = "native_lib"; e.priorType = e.type || ""; e.lib = row[1].trim().slice(0, 300);
       e.libName = e.lib.match(/([\w.+/-]+\.(?:so(?:\.[\d.]+)?|dll|dylib))/i)?.[1] || "";
       e.libMod = ownerFrame?.[1] || ""; e.nativeInitializer = true;
@@ -10667,7 +10732,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (packetBlocks.length && (!finalCrash || packetInFinalScene)) {
     const lastPacket = packetBlocks[packetBlocks.length - 1];
     const packetScope = t.slice(Math.max(0, lastPacket.index - 200), lastPacket.index + 4000);
-    const frames = Array.from(packetScope.matchAll(/^\s*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
+    const frames = Array.from(packetScope.matchAll(/^[ \t]*at\s+(?:TRANSFORMER\/([\w.-]+)@([\w.+~-]+)\/|knot\/\/)?((?:[\w$]+\.)+[\w$]+)\.([\w$<>]+)\(/gm));
     const caller = frames.find((f) => !/^(?:java|javax|jdk|sun|io\.netty|net\.minecraft|net\.minecraftforge|net\.neoforged|net\.fabricmc|org\.quiltmc|org\.spongepowered|com\.google|com\.mojang|cpw|org\.apache)\./i.test(f[3]));
     const listed = parseModList(t);
     const callerMod = caller ? listed.find((row) => caller[3].toLowerCase().includes(`${String(row.id).toLowerCase()}.`)) : null;
@@ -10724,7 +10789,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   if (e.libSymbol && /NoClassDefFoundError:\s*Could not initialize class/i.test(finalCrash)) e.libInitCascade = true;
   if (e.type === "mobile_x11_api" && !e.x11OuterStackTop) {
-    const outer = t.match(/^\s*at\s+([\w$]+)\.[\w$<>]+\(/m);
+    const outer = t.match(/^[ \t]*at\s+([\w$]+)\.[\w$<>]+\(/m);
     if (outer) e.x11OuterStackTop = outer[1];
   }
   // 已继续运行的捕获故障仍须显示 warning 方案；不能用“最终正常卡”把可操作证据隐藏掉。
@@ -10820,12 +10885,20 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.type; delete e.priority; delete e.suspectPage; delete e.suspect;
     e.cleanPause = true; e.logPhase = "runtime";
   }
-  // 完整保存并正常 Stopping! 不是日志截断；错加载器警告可以保留为次要诊断。
-  if (["log_truncated", "bad_mod_file"].includes(e.type)
-      && /Stopping!/i.test(t) && /All chunks are saved|All dimensions are saved|Closing Server/i.test(t)
+  // 完整保存并正常 Stopping! 不是日志截断；单人世界登出停服也覆盖早期 ASM 扫描噪声。
+  const cleanLogoutShutdown = /(?:logged out|Stopping singleplayer server as player logged out)/i.test(t)
+    && /Stopping (?:singleplayer server|server)/i.test(t) && /Saving players/i.test(t)
+    && /Saving worlds/i.test(t) && /Holder lookups applied/i.test(t)
+    && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(t);
+  if ((["log_truncated", "bad_mod_file", "asm_parse"].includes(e.type))
+      && (cleanLogoutShutdown || (/Stopping!/i.test(t) && /All chunks are saved|All dimensions are saved|Closing Server/i.test(t)))
       && !/Minecraft Crash Report|A fatal error has been detected|Unreported exception thrown|Exception in thread|\[(?:main\/)?FATAL\]/i.test(t)) {
     e.type = "process_exit"; e.logPhase = "stop"; e.cleanShutdown = true;
     delete e.priority; delete e.suspectPage; delete e.suspect;
+  }
+  if (e.type === "process_exit" && cleanLogoutShutdown) {
+    e.cleanShutdown = true;
+    e.logPhase = "stop";
   }
   // 旧版 MixinBooter 会写成 from mod (unknown)；仅当配置名前缀与已加载模组表唯一吻合时补归属。
   if (e.type === "mixin" && (!e.modId || /^\(?unknown(?:-owner)?\)?$/i.test(e.modId)) && e.mixinConfig) {

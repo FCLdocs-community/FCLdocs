@@ -167,8 +167,10 @@ export function buildFactInterface({ entities = {}, text = '', chain = null, ses
       nodeKind: node.kind || '',
       severity: node.severity || '',
       role: node.role || '',
+      sessionKey: node.sessionKey || '',
       sessionId: node.sessionId ?? null,
       sessionStatus: node.sessionStatus || 'unknown',
+      sessionCandidates: node.sessionCandidates || [],
       sourceFile: node.sourceFile || '',
     });
   }
@@ -182,8 +184,10 @@ export function buildFactInterface({ entities = {}, text = '', chain = null, ses
       sourceLine: block.startLine,
       members: block.members || [],
       facts: block.facts || [],
+      sessionKey: block.sessionKey || '',
       sessionId: block.sessionId ?? null,
       sessionStatus: block.sessionStatus || 'unknown',
+      sessionCandidates: block.sessionCandidates || [],
       sourceFile: block.sourceFile || '',
       confidence: block.confidence,
     });

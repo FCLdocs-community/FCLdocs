@@ -487,7 +487,23 @@ export function extractEntities(text) {  const t = String(text || "");
   const packWarningBeforeCrash = !!packMetadata &&
     /Game crashed|Crash report saved to|---- Minecraft Crash Report ----/i.test(t) &&
     !/Caused by:\s*[^\r\n]*(?:MalformedJsonException|JsonSyntaxException)/i.test(t);
-  // 贴图集放不下（TextureStitcherCannotFitException: Unable to fit）是致命错误，资源包元数据 JSON 报错只是附带
+  // Gca 在初始化自己的 residents.json 时记录配置名与解析调用帧；不能退化成数据包/模型候选。
+  const gcaConfig = /Initializing config:\s*(residents\.json)/i.test(t) && /GcaConfig\.tryInit/i.test(t);
+  if (gcaConfig && /MalformedJsonException|JsonSyntaxException/i.test(t)) {
+    e.type = "config_parse";
+    e.configFile = "residents.json";
+    e.configMod = "gca";
+    e.configFrame = "GcaConfig.tryInit";
+    const detail = t.match(/(?:MalformedJsonException|JsonSyntaxException):\s*([^\n]+)/i);
+    e.configError = detail ? detail[0].trim() : "JSON 配置损坏";
+  }
+  const builtInAdvancement = Array.from(t.matchAll(/Parsing error loading built-in advancement\s+([\w.-]+:[\w/.-]+)[^\n]*\n\s*(?:com\.google\.gson\.)?JsonSyntaxException:\s*([^\n]+)/gi)).pop();
+  if (builtInAdvancement && (!e.type || e.type === "config_parse" || e.type === "data_parse_general")) {
+    e.type = "data_parse_general"; e.advancementId = builtInAdvancement[1]; e.dataError = builtInAdvancement[0].trim();
+    e.warningOnly = !/---- Minecraft Crash Report ----|A fatal error has been detected|OpenJDK exited with code\s*:?\s*-?[1-9]/i.test(t);
+    delete e.configFile; delete e.configMod; delete e.configKind; delete e.configError; delete e.configPath; delete e.configType;
+  }
+  // 贴图 Atlas 放不下是致命错误，资源包元数据 JSON 报错只是附带
   const stitcherFatal = /(?:StitcherException|TextureStitcherCannotFitException):\s*Unable to fit/i.test(t);
   if (!e.type && !depFatal && !packWarningBeforeCrash && !stitcherFatal && /MalformedJsonException/i.test(t) && !/ParseMetadataException/i.test(t) && !/requires[\s\S]{0,80}?or above/i.test(t)) {
     // 明确的着色器链接失败是致命主因；前面的资源数据 JSON 只是在资源重载线程跳过单个文件。
@@ -1016,37 +1032,31 @@ export function extractEntities(text) {  const t = String(text || "");
       e.depRange = e.deps[0].range;
       const broken2 = detectBrokenModClass(t);
       if (broken2) e.brokenMod = broken2;
-      // 缺的是“本体/加载器”本身（minecraft、neoforge、forge、fabricloader），说明实例装的是别的版本：
-      // 常见于 NeoForge 实例里塞了 Fabric 版模组（Sinytra Connector），它按 Fabric 的依赖表去查，
-      // 本体和加载器的依赖自然全是 [MISSING]——这不是“缺前置”，装本体也没用。
-      const loaderIds = /^(?:minecraft|neoforge|forge|fabricloader|fabric_loader|javafml|lowcodefml)$/i;
-      const loaderDeps = e.deps.filter((d) => loaderIds.test(d.id));
-      if (loaderDeps.length) {
-        e.depLoaderMissing = {
-          ids: Array.from(new Set(loaderDeps.map((d) => d.id))),
-          count: loaderDeps.length,
-          total: e.deps.length,
-          mods: Array.from(new Set(loaderDeps.map((d) => d.modId))).slice(0, 6),
-        };
-        // 仅出现 Fabric 命名的 jar 不能证明实例经过 Connector；必须存在真实 Connector 或 Fabric 加载器记录。
-        e.depLoaderIsFabric = /Sinytra Connector/i.test(t)
-          || /\[FabricLoader\/\w+\]/.test(t)
-          || /org\.sinytra\.connector/i.test(t);
-        const conn = t.match(/Sinytra Connector\s+([\w.+-]+)/i) || t.match(/org\.sinytra\.connector-([\w.+-]+?)(?:-mod)?\.jar/i);
-        if (conn) e.connectorVersion = conn[1];
-        // 连游戏本体类都找不到：minecraft 报 [MISSING] 的同时日志里出现 net.minecraft.* 的
-        // NoClassDefFoundError/ClassNotFoundException，说明客户端 jar 根本没进 classpath，
-        // 不是“缺前置”，也不是 Fabric/NeoForge 模组混装。
-        const mcDep = loaderDeps.some((d) => /^minecraft$/i.test(d.id));
-        const mcClassMissing = t.match(/NoClassDefFoundError:\s*(?:java\.lang\.)?((?:net[./]minecraft[./])[\w./$]+)/)
-          || t.match(/ClassNotFoundException:\s*(?:java\.lang\.)?((?:net[./]minecraft[./])[\w./$]+)/);
-        if (mcDep && mcClassMissing) {
-          e.depGameJarMissing = {
-            className: mcClassMissing[1].replace(/[/]/g, "."),
-            count: loaderDeps.filter((d) => /^minecraft$/i.test(d.id)).length,
-            total: e.deps.length,
-          };
-        }
+    }
+  }
+  // 依赖事实可能由更早的专门分支建立；加载器/Connector 汇总仍须依据 deps 执行。
+  if ((e.deps || []).length) {
+    const loaderIds = /^(?:minecraft|neoforge|forge|fabricloader|fabric_loader|javafml|lowcodefml)$/i;
+    const loaderDeps = e.deps.filter((d) => loaderIds.test(d.id));
+    if (loaderDeps.length && !e.quiltLoaderVersion) {
+      e.depLoaderMissing = {
+        ids: Array.from(new Set(loaderDeps.map((d) => d.id))),
+        count: loaderDeps.length,
+        total: e.deps.length,
+        mods: Array.from(new Set(loaderDeps.map((d) => d.modId))).slice(0, 6),
+      };
+      // 仅出现 Fabric 命名的 jar 或 Connector 文件不能证明 Fabric 依赖由 Connector 实际接管；
+      // 还需要 Fabric API/加载器活动记录，避免把客户端 jar 缺失误判成 Connector 兼容问题。
+      e.depLoaderIsFabric = Boolean(e.sawFabricApi) && (/Sinytra Connector/i.test(t) || /org\.sinytra\.connector/i.test(t))
+        || /\[FabricLoader\/\w+\]/.test(t);
+      const conn = t.match(/Sinytra Connector\s+([\w.+-]+)/i) || t.match(/org\.sinytra\.connector-([\w.+-]+?)(?:-mod)?\.jar/i);
+      if (conn) e.connectorVersion = conn[1];
+      const mcDep = loaderDeps.some((d) => /^minecraft$/i.test(d.id));
+      const mcClassMissing = t.match(/NoClassDefFoundError:\s*(?:java\.lang\.)?((?:net[./]minecraft[./])[\w./$]+)/)
+        || t.match(/ClassNotFoundException:\s*(?:java\.lang\.)?((?:net[./]minecraft[./])[\w./$]+)/);
+      if (mcDep && mcClassMissing) {
+        e.depGameJarMissing = { className: mcClassMissing[1].replace(/[/]/g, "."),
+          count: loaderDeps.filter((d) => /^minecraft$/i.test(d.id)).length, total: e.deps.length };
       }
     }
   }
@@ -1366,6 +1376,11 @@ export function extractEntities(text) {  const t = String(text || "");
     const sh = t.match(/Missing uniform '([^']+)' in shader '([^']+)'/i);
     if (sh) e.shaderMissing = `Missing uniform '${sh[1]}' in shader '${sh[2]}'`;
   }
+  const fdsan = t.match(/^.*fdsan:\s*(attempted to close file descriptor[^\n]*)$/im);
+  if (fdsan) {
+    e.fdsanRaw = fdsan[1].trim();
+    e.fdsanLine = t.slice(0, fdsan.index).split(/\r?\n/).length;
+  }
   if (/sigsegv|sigabrt|fatal signal 11/i.test(t)) e.nativeCrash = true;
 
   // 新主题：Metaspace / 原生内存 / 区块 NBT / 联机模组列表 / 注册 ID / tick / 调试崩溃 / Fabric Loader / Forge 补丁
@@ -1575,7 +1590,8 @@ export function extractEntities(text) {  const t = String(text || "");
     if (iv) e.irisVersion = iv[1];
     e.suspectPage = "null-pointer-exception";
   }
-  if (!e.type && !tickOom && !fatalMixinSignal && worldTick && !tickEntityInWorld) {
+  if ((!e.type || e.type === "model_parse") && !tickOom && !fatalMixinSignal && worldTick && !tickEntityInWorld) {
+    delete e.modelParse; delete e.modelResource;
     e.type = "ticking_world";
     const lc = t.match(/Caused by:\s*(java\.lang\.IllegalStateException:\s*Can not retrieve LootModifierManager[^\n]*)/i);
     if (lc) e.worldCause = lc[1].trim().slice(0, 180);
@@ -2161,8 +2177,28 @@ export function extractEntities(text) {  const t = String(text || "");
     }
     if (javaReqs2.length) {
       const merged = e.javaReqs ? [...e.javaReqs] : [];
-      for (const r of javaReqs2) if (!merged.some((x) => x.id === r.id)) merged.push(r);
+      const installedJava = t.match(/已经安装了的版本\s*(?:是\s*)?([\w.+-]+)\s*不对/);
+      const javaLine = t.split(/\r?\n/).find((line) => /\(java\)/i.test(line) && /\d/.test(line));
+      const javaLineVersions = javaLine ? Array.from(javaLine.matchAll(/\d+(?:\.\d+)*/g)).map((m) => m[0]) : [];
+      const javaActual = installedJava?.[1] || javaLineVersions.at(-1) || '';
+      for (const r of javaReqs2) {
+        const row = merged.find((x) => x.id === r.id);
+        if (row) { if (!row.actual && javaActual) row.actual = javaActual; }
+        else merged.push({ ...r, actual: javaActual });
+      }
       e.javaReqs = merged;
+      for (const issue of e.dependencyIssues || []) {
+        if (/^java$/i.test(issue.target)) {
+          const req = merged.find((row) => row.id === issue.requester);
+          if (req?.actual) issue.actual = req.actual;
+        }
+      }
+      for (const issue of e.depIssues || []) {
+        if (/^java$/i.test(issue.id)) {
+          const req = merged.find((row) => row.id === issue.modId);
+          if (req?.actual) { issue.actual = req.actual; issue.missing = false; }
+        }
+      }
     }
     const negs = [];
     const reNeg = /NEG_HARD_DEP\s+([\w.-]+)\s+(\S+)\s*\{breaks\s+([\w.-]+)\s+@\s+\[([^\]]*)\]/g;
@@ -3223,7 +3259,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // 4.9o3) 模组的 classTweaker 命名空间与运行时不一致（旧版本模组装进新版本）
   if (!e.type && /ClassTweakerFormatException/i.test(t)) {
     e.type = "classtweaker_namespace";
-    const cm = t.match(/Failed to read classTweaker file from mod\s+([\w.-]+)/i);
+    const cm = t.match(/Failed to read classTweaker file from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i);
     if (cm) e.ctMod = cm[1];
     const ns = t.match(/Namespace \((\w+)\) does not match current runtime namespace \((\w+)\)/i);
     if (ns) {
@@ -5073,7 +5109,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const nativeBufferStack = (/MemoryUtil\.(?:nmemReallocChecked|memRealloc)/.test(oomStack?.[1] || "")
       || (/Failed to resize buffer/.test(oomStack?.[1] || "") && !e.oomMod))
       && !/Java heap space|GC overhead/i.test(e.oomLine || "");
-    if (!e.type || ["linkage", "oom", "mobile_libc_jna", "config_parse", "invalid_rl", "model_parse"].includes(e.type)
+    if (!e.type || ["linkage", "oom", "native_oom", "mobile_libc_jna", "config_parse", "invalid_rl", "model_parse"].includes(e.type)
         || (e.type === "mod_init_crash" && e.oomInitMod)) {
       const prevType = e.type;
       e.type = nativeBufferStack ? "native_oom" : "oom";
@@ -5085,7 +5121,7 @@ export function extractEntities(text) {  const t = String(text || "");
       }
     }
     // 后续初始化/崩溃报告包装可能重新缩窄类型；最终调用栈已证明的缓冲区扩容路径不能退回普通 OOM。
-    if (nativeBufferStack && e.type !== "native_oom") {
+    if (nativeBufferStack) {
       e.type = "native_oom"; e.oomNativeBuffer = true; e.nativeAllocRaw = e.oomLine || "OutOfMemoryError";
       delete e.priority; delete e.suspectPage;
     }
@@ -5129,7 +5165,7 @@ export function extractEntities(text) {  const t = String(text || "");
   // Mixin 在映射前给 @Shadow 标注 remappable，属于该模组的 Mixin 配置错误；
   // 不能被前面大量非致命的 “target ... was not found” 警告抢走归属。
   if (/Found a remappable @Shadow annotation on\s+([\w$]+)/i.test(t)) {
-    const rm = t.match(/([\w.$-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+):\s*Found a remappable @Shadow annotation on\s+([\w$]+)/i);
+    const rm = t.match(/([\w.$-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$):\s*Found a remappable @Shadow annotation on\s+([\w$]+)/i);
     e.type = "mixin_remappable_shadow";
     delete e.suspectPage;
     delete e.priority;
@@ -5635,7 +5671,7 @@ export function extractEntities(text) {  const t = String(text || "");
       const mj = t.match(/mixins?\.json:Mixin[\w$]* from mod [\w.-]+->[^\n]*?\[([\w.-]+\.jar)/);
       if (mj) e.mixinJar = mj[1];
       const earlyClass = te[4].split(".").pop();
-      const other = Array.from(t.matchAll(/from mod\s+([\w.-]+)\s+target\s+([\w.$]+)\s+was loaded too early/gi))
+      const other = Array.from(t.matchAll(/from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)\s+target\s+([\w.$]+)\s+was loaded too early/gi))
         .filter((m) => m[1] !== e.modId);
       if (other.length) e.earlyOthers = Array.from(new Set(other.map((m) => m[1])));
       if (!e.mixinJar && e.modId) {
@@ -6003,7 +6039,7 @@ export function extractEntities(text) {  const t = String(text || "");
   }
   // 10b) 模组的 shader json 编译失败：Invalid shaders/xxx.json: Couldn't compile fragment program (ns, ns:name) : ERROR: 0:226: ...
   if (!e.type) {
-    const sc = t.match(/Invalid\s+(shaders?\/[^:\s]+\.json):\s*Couldn't compile\s+(\w+)\s+program\s*\(([^)]*)\)\s*:\s*(ERROR:[^\n]+)/i);
+    const sc = t.match(/Invalid\s+(shaders?\/[^:\s]+\.json):\s*Couldn't compile\s+(\w+)\s+program\s*\(([^)]*)\)\s*:\s*((?:ERROR|[A-Z]\d{4}):[^\n]+)/i);
     if (sc) {
       e.type = "shader";
       e.shaderFile = sc[1];
@@ -6100,7 +6136,7 @@ export function extractEntities(text) {  const t = String(text || "");
     const mixinScope = finalCrash || t;
     const cm = mixinScope.match(/Critical injection failure:[^\n]*?\bin\s+([\w.$]+)/i);
     if (cm) e.mixinName = cm[1];
-    const applyOwner = mixinScope.match(/Mixin \[[^\]\n]*\bfrom mod\s+([\w.-]+)\]/i);
+    const applyOwner = mixinScope.match(/Mixin \[[^\]\n]*\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)\]/i);
     if (applyOwner) { e.modId = applyOwner[1]; e.modName = applyOwner[1]; }
     const mixinConfig = mixinScope.match(/Mixin \[([\w.-]+\.json):/i);
     if (mixinConfig) { e.mixinConfig = mixinConfig[1]; e.mixinName = (mixinScope.match(/Mixin \[[^:\n]+:([\w.$]+)\s+from mod/i) || [])[1] || e.mixinName; }
@@ -7457,7 +7493,7 @@ export function extractEntities(text) {  const t = String(text || "");
         e.mixinName = cif[2];
         if (finalMixinTarget) e.targetClass = finalMixinTarget;
         else delete e.targetClass;
-        e.modId = (cif[3].match(/\bfrom mod\s+([\w.-]+)/i)?.[1] || cif[1].replace(/\.json$/i, "").replace(/^mixins[._-]?/i, "").replace(/\.mixins?$/i, "")).trim();
+        e.modId = (cif[3].match(/\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i)?.[1] || cif[1].replace(/\.json$/i, "").replace(/^mixins[._-]?/i, "").replace(/\.mixins?$/i, "")).trim();
         const callback = cif[0].match(/(?:Callback method|Argument modifier method|Redirector|ModifyArg|ModifyConstant|ModifyVariable|Injector)\s+([\w$]+)\s*\(/i);
         if (callback) e.mixinCallback = callback[1];
         const detail = cif[0].match(/failed injection check[^\n]{0,140}/i);
@@ -7647,7 +7683,13 @@ export function extractEntities(text) {  const t = String(text || "");
   const finalNpe = reportedNpe || reportedNestedNpe || (liveNpe && liveNpe[1] && liveNpe[1].length ? liveNpe : null);
   const npeOwnerScope = finalNpe ? (reportedNpe ? finalCrash : t).slice(finalNpe.index, finalNpe.index + 5000) : "";
   const directNpeOwner = /^[ \t]*at\s+(?!TRANSFORMER\/(?:minecraft|forge|neoforge|fml|fmlloader)@)(?!java\.|javax\.|jdk\.|sun\.|net\.minecraft\.|net\.minecraftforge\.|net\.neoforged\.|net\.fabricmc\.|org\.spongepowered\.|com\.google\.|com\.mojang\.|cpw\.|org\.lwjgl\.)(?:TRANSFORMER\/[\w.-]+@[\w.+~*-]+\/|knot\/\/|MC-BOOTSTRAP\/[^/]+\/)?[\w.$]+\./m.test(npeOwnerScope);
-  if (finalNpe && (!e.type || ["linkage", "class_cast", "config_parse", "native_lib", "access_disk", "file_locked", "suspected_mod", "auth_401", "missing_dep", "bad_mod_file", "render_mixin_npe", "mixin", "mod_load_failed"].includes(e.type) || (e.type === "ticking_entity" && directNpeOwner && e.finalAttributedMod && e.finalAttributedMod !== e.tickMod) || (liveNpe && e.type === "model_parse"))) {
+  const rawNpeScope = finalNpe ? (reportedNpe ? finalCrash : t).slice(finalNpe.index, finalNpe.index + 5000) : "";
+  const npeContext = finalNpe ? (reportedNpe ? finalCrash : t).slice(Math.max(0, finalNpe.index - 500), finalNpe.index + 5000) : "";
+  if (/Description:\s*Exception ticking world/i.test(npeContext) && /net\.minecraft\.world\.ticks\.LevelTicks\./.test(rawNpeScope)) {
+    e.npeWorldTick = true;
+    e.npeWorldFrame = rawNpeScope.match(/net\.minecraft\.world\.ticks\.LevelTicks\.[\w$<>]+\([^\n]*/i)?.[0] || "net.minecraft.world.ticks.LevelTicks";
+  }
+  if (finalNpe && e.type !== "ticking_world" && (!e.type || ["linkage", "class_cast", "config_parse", "native_lib", "access_disk", "file_locked", "suspected_mod", "auth_401", "missing_dep", "bad_mod_file", "render_mixin_npe", "mixin", "mod_load_failed"].includes(e.type) || (e.type === "ticking_entity" && directNpeOwner && e.finalAttributedMod && e.finalAttributedMod !== e.tickMod) || (liveNpe && e.type === "model_parse"))) {
     e.type = "runtime_npe";
     e.runtimeLive = !reportedNpe;
     e.runtimeAnchor = (reportedSource.match(/^(?:Reported exception thrown!|Unreported exception thrown!|Encountered an unexpected exception)/im) || [])[1] || "";
@@ -7655,7 +7697,6 @@ export function extractEntities(text) {  const t = String(text || "");
     e.runtimeDesc = reportedNpe ? ((finalCrash.match(/Description:\s*([^\n]+)/i) || [])[1] || "") : (reportedSource.match(/ReportedException:\s*([^\n]+)/i)?.[1] || "游戏渲染线程");
     const earlierCast = t.match(/ClassCastException:\s*([^\n]+)/i);
     if (earlierCast) e.earlierClassCast = earlierCast[1].trim().slice(0, 220);
-    const rawNpeScope = (reportedNpe ? finalCrash : t).slice(finalNpe.index, finalNpe.index + 5000);
     const topNpeFrame = rawNpeScope.match(/^[ \t]*at\s+([^\n]+)/m);
     if (topNpeFrame) e.runtimeFrame = topNpeFrame[1].trim();
     const npeScope = liveNpe
@@ -7921,7 +7962,8 @@ export function extractEntities(text) {  const t = String(text || "");
     delete e.suspectPage;
   }
   // 缺 minecraft 本体类不是普通模组前置问题；即使通用缺类规则先命中，也按本体 jar 未加载处理。
-  if (e.depGameJarMissing && ["missing_class", "missing_dep", "bad_mod_file", "version_mismatch"].includes(e.type)) {
+  if (e.depGameJarMissing && ["missing_class", "missing_dep", "bad_mod_file", "version_mismatch"].includes(e.type)
+      && !(e.type === "version_mismatch" && (e.badJars || []).some((j) => j.kind === "wrongLoader"))) {
     e.type = "game_jar_missing";
     for (const key of ['modId', 'modName', 'finalAttributedMod', 'missingCallerMod', 'depId', 'depRange', 'depActual']) delete e[key];
   }
@@ -9054,10 +9096,10 @@ export function extractEntities(text) {  const t = String(text || "");
     e.injectionFailed = true;
     e.mixinException = "InjectionError";
     const cifLine = t.slice(finalCif.index).split(/\r?\n/, 1)[0];
-    const cifDetail = t.slice(finalCif.index, finalCif.index + 1400);
+    const cifDetail = t.slice(finalCif.index, finalCif.index + 4000);
     e.mixinConfig = finalCif[1];
     e.mixinName = finalCif[2];
-    const explicitCifMod = (cifLine.match(/\bfrom mod\s+(\S+)/i) || [])[1];
+    const explicitCifMod = (cifLine.match(/\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i) || [])[1];
     const sameConfigOwner = e.mixinConfig === finalCif[1];
     e.modId = e.injectConflictKind ? e.modId : explicitCifMod || (sameConfigOwner && e.modId) || finalCif[1].replace(/\.json$/i, "").split(".")[0];
     const cifCount = cifDetail.match(/Scanned\s+(\d+)\s+target\(s\)/i);
@@ -9073,11 +9115,35 @@ export function extractEntities(text) {  const t = String(text || "");
     }
     e.mixinDetail = (cifLine.match(/failed injection check[^\r\n]*/i) || [""])[0].trim();
     e.mixinCallback = (finalCif[0].match(/Callback method\s+([\w$]+)\s*\(/i) || [])[1] || e.mixinCallback || "";
+    const lvtOpcode = cifDetail.match(/LVT[^\n]*opcode\s+(\d+)/i)?.[1];
+    if (lvtOpcode) {
+      e.mixinLvtOpcode = Number(lvtOpcode);
+      e.mixinExpected = cifDetail.match(/Expected:\s*([^\n]+)/i)?.[1]?.trim() || "";
+      e.mixinFound = cifDetail.match(/Found:\s*([^\n]+)/i)?.[1]?.trim() || "";
+      e.mixinAvailable = cifDetail.match(/Available:\s*([^\n]+)/i)?.[1]?.trim() || "";
+      e.mixinDetail = `LVT opcode ${lvtOpcode}：Expected ${e.mixinExpected}；Found ${e.mixinFound}`;
+    }
     e.targetClass = (t.match(/Mixin transformation of\s+([\w.${}]+)\s+failed/i) || [])[1]
       || (Array.from(t.matchAll(/Mixing\s+([\w.${}]+)\s+from\s+([\w.${}-]+\.mixins?\.json)\s+into\s+([\w.${}]+)/gi)).find((m) => m[2] === finalCif[1] && m[1] === finalCif[2]) || [])[3]
+      || cifLine.match(/Callback method\s+[\w$]+\s*\(\s*L([^;]+);/i)?.[1]?.replace(/\//g, '.')
       || e.targetClass || "";
     for (const key of ["accessorField", "accessorTarget", "accessorMethod", "accessorKind", "accessorDetail", "missingMethod"]) delete e[key];
     delete e.priority; delete e.suspectPage;
+  }
+  const lvtFailure = Array.from(t.matchAll(/InjectionError:\s*LVT\s+in\s+([^\n]+)/gi)).pop();
+  if (lvtFailure && e.type === "mixin") {
+    const detail = t.slice(lvtFailure.index, lvtFailure.index + 5000);
+    e.type = "mixin";
+    e.mixinLvtOpcode = Number(detail.match(/opcode\s+(\d+)/i)?.[1] || 0);
+    e.mixinExpected = detail.match(/Expected:\s*([^\n]+)/i)?.[1]?.trim() || "";
+    e.mixinFound = detail.match(/Found:\s*([^\n]+)/i)?.[1]?.trim() || "";
+    e.mixinAvailable = detail.match(/Available:\s*([^\n]+)/i)?.[1]?.trim() || "";
+    const owner = detail.match(/from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i);
+    const callback = detail.match(/@Inject::([\w$]+)/i);
+    e.modId = owner?.[1] || e.modId;
+    e.mixinName = detail.match(/LVT\s+in\s+\S+::\S+\s+in callback\s+([\w.$/-]+\.json):([\w.$]+)/i)?.[2] || e.mixinName;
+    e.mixinCallback = callback?.[1] || e.mixinCallback;
+    e.mixinDetail = `LVT opcode ${e.mixinLvtOpcode}：Expected ${e.mixinExpected}；Found ${e.mixinFound}`;
   }
   // 资源重载直接报告数据文件缺字段/解析失败，且进程在启动完成前退出：保留具体资源问题，
   // 不能输出空结论，也不能把它说成已证实的致命 Java 异常。
@@ -9294,7 +9360,7 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // Mixin attach 阶段的最终 ClassNotFoundException 是致命根因；早先另一 Mixin 的
   // remappable @Shadow 校验错误即使已打印，也不能覆盖后面真正终止启动的 attach 失败。
-  const attachMissing = Array.from((finalCrash || t).matchAll(/MixinPreProcessorException:\s*Attach error for\s+([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)[^\n]*/gi)).pop();
+  const attachMissing = Array.from((finalCrash || t).matchAll(/MixinPreProcessorException:\s*Attach error for\s+([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)[^\n]*/gi)).pop();
   if (attachMissing) {
     const attachScope = (finalCrash || t).slice(attachMissing.index, attachMissing.index + 18000);
     const attachClass = Array.from(attachScope.matchAll(/Caused by:\s*(?:java\.lang\.)?ClassNotFoundException:\s*([\w.$/]+)/g)).pop();
@@ -9339,7 +9405,7 @@ export function extractEntities(text) {  const t = String(text || "");
 
   // 最终 MixinApplyError 的配置/模组和末端 InvalidMixinException 已明确时，直接采用，
   // 不让更早的目标类缺失 WARN 保留模糊归属。
-  const finalMixinCaused = Array.from((finalCrash || t).matchAll(/Caused by:\s*(?:org\.spongepowered\.asm\.mixin(?:\.[\w$]+)*\.)?MixinApplyError:\s*Mixin\s*\[([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)\]/gi)).pop();
+  const finalMixinCaused = Array.from((finalCrash || t).matchAll(/Caused by:\s*(?:org\.spongepowered\.asm\.mixin(?:\.[\w$]+)*\.)?MixinApplyError:\s*Mixin\s*\[([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)\]/gi)).pop();
   if (finalMixinCaused) {
     const scope = (finalCrash || t).slice(finalMixinCaused.index, finalMixinCaused.index + 16000);
     const invalid = scope.match(/(?:InvalidMixinException|InvalidInjectionException):\s*([^\n]+)/i);
@@ -10594,7 +10660,7 @@ export function extractEntities(text) {  const t = String(text || "");
     }
   }
   // Fabric GUI 入口可能重新打印最后一条包装异常；真实 Mixin owner 以最终失败块为准。
-  const finalMixinApply = Array.from(t.matchAll(/MixinApplyError:\s*Mixin \[([^\]\n]*\bfrom mod\s+([\w.-]+)[^\]]*)\]/gi)).pop();
+  const finalMixinApply = Array.from(t.matchAll(/MixinApplyError:\s*Mixin \[([^\]\n]*\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)[^\]]*)\]/gi)).pop();
   if (finalMixinApply && /\[(?:main\/)?FATAL\]|OpenJDK exited with code\s*:?\s*[1-9]|Process exited with status:\s*exit code:\s*[1-9]/i.test(t.slice(finalMixinApply.index))) {
     e.type = "mixin";
     e.entrypointMod = e.modId && e.modId !== finalMixinApply[2] ? e.modId : e.entrypointMod;
@@ -10666,6 +10732,11 @@ export function extractEntities(text) {  const t = String(text || "");
     const missingModelFile = Array.from(t.matchAll(/Unable to load model[^\r\n]*FileNotFoundException:\s*([\w.-]+:(?:models|blockstates)[\\/][^\s:]+\.json)/gi)).pop();
     if (missingModelFile) {
       e.modelResource = missingModelFile[1]; e.modelMissingVariant = true;
+      e.modelReferrer = missingModelFile[0].match(/referenced from:\s*([\w.-]+):/i)?.[1] || '';
+      if (e.modelReferrer) {
+        e.modelLoaders = (e.modelLoaders || []).filter((x) => String(x).split(':')[0] === e.modelReferrer);
+        if (e.modelId && String(e.modelId).split(':')[0] !== e.modelReferrer) delete e.modelId;
+      }
       e.modelError = missingModelFile[0].trim(); e.modelErrorRaw = missingModelFile[0].trim();
       delete e.modelResources;
     }
@@ -10715,7 +10786,17 @@ export function extractEntities(text) {  const t = String(text || "");
     }
   }
   // 入口初始化链后段的真实 Mixin 失败优先于通用类初始化/缺类包装。
-  const finalMixinApplyOwner = decisiveScope.match(/MixinApplyError:[\s\S]{0,700}?from mod\s+([\w.-]+)/i);
+  const phaseMixinApply = t.match(/MixinApplyError:\s*Mixin\s+\[([\w.$/-]+\.json):([\w.$]+)\][^\n]*in config\s+\[([\w.$/-]+\.json)\]/i);
+  if (phaseMixinApply && e.type === "mixin") {
+    e.mixinConfig = phaseMixinApply[3]; e.mixinName = phaseMixinApply[2];
+    const phaseTarget = decisiveScope.slice(phaseMixinApply.index, phaseMixinApply.index + 5000)
+      .match(/matching\s+'[^']+'\s+in\s+([\w.$]+)\./i)?.[1];
+    if (phaseTarget) e.targetClass = phaseTarget;
+    else e.targetClass = String(e.targetClass || '').replace(/\.$/, '');
+    e.modId = phaseMixinApply[3].replace(/\.json$/i, '').replace(/^mixins\./i, '').replace(/\.mixins?$/i, '');
+    e.modName = e.modId; e.finalAttributedMod = e.modId; delete e.finalAttributedFrame;
+  }
+  const finalMixinApplyOwner = decisiveScope.match(/MixinApplyError:[\s\S]{0,700}?from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i);
   if (finalMixinApplyOwner && /InvalidAccessorException|InvalidInjectionException|MixinApplyError/i.test(decisiveScope)) {
     e.type = "mixin"; e.modId = finalMixinApplyOwner[1]; e.modName = e.modId;
     e.mixinDetail = (decisiveScope.match(/InvalidAccessorException:[^\r\n]+/i) || finalMixinApplyOwner)[0].trim();
@@ -10800,6 +10881,11 @@ export function extractEntities(text) {  const t = String(text || "");
     e.zipResourcePack = resourceZip?.[1]?.trim() || "";
     e.files = e.zipResourcePack ? [e.zipResourcePack] : []; e.file = e.zipResourcePack;
     e.zipError = pngZip[1]; e.zipClass = "ZipException"; e.warningOnly = true;
+    e.suspectPage = "zip-end-header"; delete e.priority;
+  }
+  if (resourceZip && !finalCrash && /invalid CEN header|zip END header not found|zip file is empty/i.test(t) && e.type !== "network_packet_encode") {
+    e.type = "zip_corrupt"; e.zipResourcePack = resourceZip[1].trim();
+    e.files = [e.zipResourcePack]; e.file = e.zipResourcePack; e.warningOnly = true;
     e.suspectPage = "zip-end-header"; delete e.priority;
   }
   const coremodRedirect = (decisiveScope || t).match(/IllegalStateException:\s*((?:Field\s+\w+\s+is not private and an instance field|Unable to find method\s+\(\)L[^\r\n]+))/i);
@@ -10891,7 +10977,7 @@ export function extractEntities(text) {  const t = String(text || "");
   if (e.type === "mixin" && e.missingMetaClass && !e.suspectPage) e.suspectPage = "mixin-accessor";
   if (!e.type && /(?:MixinApplyError|InvalidInjectionException|InjectionError):/i.test(t)) e.type = "mixin";
   if (e.type === "mixin" && !e.modId) {
-    const injections = Array.from(t.matchAll(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/gi));
+    const injections = Array.from(t.matchAll(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/gi));
     const injection = injections[injections.length - 1];
     if (injection) {
       e.mixinConfig = e.mixinConfig || injection[1]; e.mixinName = e.mixinName || injection[2];
@@ -11047,5 +11133,12 @@ export function extractEntities(text) {  const t = String(text || "");
   e.evidence = extractEvidence(t);
   // 稳定结构化事实接口是模板读取日志事实的唯一来源，不再输出旧扁平字段。
   e.factInterface = buildFactInterface({ entities: e, text: t });
+  if (e.javaReqs?.length) {
+    e.dependencyIssues = (e.dependencyIssues || []).map((issue) => {
+      if (!/^java$/i.test(issue.target)) return issue;
+      const req = e.javaReqs.find((row) => row.id === issue.requester);
+      return req?.actual ? { ...issue, actual: req.actual } : issue;
+    });
+  }
   return e;
 }

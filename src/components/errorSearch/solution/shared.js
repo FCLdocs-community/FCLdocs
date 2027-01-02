@@ -341,6 +341,8 @@ export function parseModList(t) {
   }
   const out = [];
   const add = (id, name, ver, jar) => {
+    // patched client 是启动器生成的原版工件，不是用户安装的模组。
+    if (/^minecraft-client-patched(?:[-.]|$)/i.test(id || "") || /^minecraft-client-patched-/i.test(jar || "")) return;
     const k = `${id || ""}|${name || ""}`.toLowerCase();
     if (!k || out.some((x) => `${x.id}|${x.name}`.toLowerCase() === k)) return;
     out.push({ id: id || "", name: name || id || "", version: ver || "", jar: jar || "" });

@@ -145,7 +145,7 @@ function buildSolutionRaw(fault, entities) {
   const id = fault.id;
 
   // 没有最终异常/崩溃证据时，页面候选只能算线索，不能据页面标题虚构故障与动作。
-  if (id === 'unknown' && !e.type && !e.suspectPage) {
+  if (id === 'unknown' && !e.type && !e.suspectPage && !e.fdsanRaw) {
     return {
       fault: '日志证据不足，暂不能确认故障原因',
       evidence: e.finalEvidence?.raw || '日志未记录足以确认根因的最终异常、崩溃报告或失败退出码',
@@ -1033,7 +1033,7 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "missing_dep" || e.type === "game_jar_missing") {
-    if (e.missingDep) {
+    if (e.missingDep && !e.depLoaderMissing && !e.depWrong?.length) {
       const d = e.missingDep;
       return {
         fault: `缺少前置 ${d.id}（${d.requester} 需要）`,
@@ -1072,7 +1072,7 @@ function buildSolutionRaw(fault, entities) {
     // 同一份 Fabric 报错里除了缺前置，还可能给出“把某个已装模组换成另一版本”的依赖版本修正
     const depWrongRows = Array.isArray(e.depWrong) ? e.depWrong : [];
     const depWrongText = depWrongRows.length
-      ? `另外日志提示 ${depWrongRows.slice(0, 2).map((r) => `${r.name}（${r.depId}）需要 ${r.depName} 的 ${r.range}，但当前是 ${r.actual}，版本不对`).join("；")}`
+      ? `另外日志提示 ${depWrongRows.slice(0, 2).map((r) => `${r.name}（${r.modId || r.depId}）需要 ${r.depName}（${r.depId}）的 ${r.range}，但当前是 ${r.actual}，版本不对`).join("；")}`
       : "";
     const depWrongSteps = [];
     const duplicateRows = e.dupMods || [];
@@ -1089,7 +1089,7 @@ function buildSolutionRaw(fault, entities) {
       const ids = lm.ids.map((x) => (x === "fabricloader" || x === "fabric_loader" ? "fabric-loader" : x)).join("、");
       const mods = lm.mods.join("、");
       const conn = e.connectorVersion ? `Sinytra Connector ${e.connectorVersion}` : e.depLoaderIsFabric ? "Sinytra Connector" : "当前加载器";
-      if (e.depGameJarMissing) {
+      if (e.depGameJarMissing && !e.depLoaderIsFabric) {
         const gm = e.depGameJarMissing;
         return {
           fault: `Minecraft 游戏本体没有加载：${gm.count} 处 ${ids} 依赖全被报成“未安装”`,
@@ -1666,6 +1666,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "jvm_broken") {
+    if (e.javaRuntimeNativeLib) {
+      return {
+        fault: "Java 运行时的字体本地库（fontmanager）无法加载",
+        evidence: e.finalEvidence?.raw || "no fontmanager in system library path",
+        steps: [
+          "在启动器中重新下载或切换一套完整、与当前系统和 CPU 架构匹配的 Java 运行时",
+          "核对日志点名的 Java bin 目录与 java.library.path，清理损坏或仍在安装中的运行时后重启",
+          "不要通过移除游戏模组或下载所谓兼容模组修复 Java 自带的字体库",
+        ],
+        notes: ["失败位于 Java 运行时字体库加载链，不是业务模组缺失；早期 Fabric 依赖冲突仍需单独处理"],
+      };
+    }
     const inst = e.instance ? `（${e.instance}）` : "";
     if (e.javaNativeMismatch) {
       const lib = e.javaNativeLib ? `（${e.javaNativeLib}）` : "";
@@ -1718,7 +1730,7 @@ function buildSolutionRaw(fault, entities) {
         evidence: `启动器调用 JVM 时直接报 ${optionError?.[0] || e.vmOptionError || e.invalidJvmOption || "Could not create the Java Virtual Machine"}${rt ? `（${rt}）` : ""}${mem}；JVM 在游戏加载前就拒绝启动`,
         steps: [
           badOption ? `先修正 JVM 启动参数：把 -XX:${badOption} 改成 -XX:+${badOption}（启用该行为）或 -XX:-${badOption}（禁用该行为），按原用途二选一；也可删除这一项恢复启动器默认值，保存后再启动`
-            : invalidOptionPage ? "先检查自定义 JVM 参数中的 -XX 选项：若日志出现 Missing +/- setting for VM option，把该选项补成 -XX:+选项名 或 -XX:-选项名，按原用途二选一后保存"
+            : invalidOptionPage ? "排查实验（不是已确认修复）：先备份并恢复默认 JVM 参数后复测；日志没有给出具体非法 -XX 名称，不要凭空补写 +/-"
             : "先恢复启动器默认 JVM 参数，移除不完整或手写的 -XX 选项后再启动",
           "先换一个完整的 64 位 Java 运行时（版本按该 Minecraft / 加载器的要求选），再启动",
           `把内存上限调低${mem}：先减半再试，排除设备内存不足`,
@@ -2825,14 +2837,14 @@ function buildSolutionRaw(fault, entities) {
       && (e.modId || /WillowFoliageColorsMixin/.test(e.finalAttributedFrame || ''))) {
     const owner = e.modId || "崩溃报告点名的模组";
     return {
-      fault: `${owner} 的 Mixin 在方块颜色回调中收到空值，触发非法参数异常`,
-      evidence: e.finalEvidence?.raw,
+      fault: `${owner} 的 ${e.mixinClass || 'Mixin'} 在 BlockColors 回调中向注册表传入空值，导致 delegate 为 null`,
+      evidence: A([e.finalEvidence?.raw, e.finalAttributedFrame ? `；${e.finalAttributedFrame}` : '', e.mixinClass ? `；${e.mixinClass}` : '']).join(''),
       steps: [
         `先更新或临时移出 ${owner}，用同一世界和资源包复测方块颜色/树叶渲染`,
         "核对它注入 BlockColors 的 Mixin 与当前 Minecraft、渲染优化模组是否配套；不要把早期独立 Mixin 失败当作这一条的根因",
         "仍复现时保留最终崩溃报告中的 Suspected Mod 与 WillowFoliageColorsMixin 调用帧反馈维护者",
       ],
-      notes: ["最终 Suspected Mod 已明确指向该模组；早期 xiaoxiang_staff 是独立问题，不能覆盖这次最终归属"],
+      notes: ["最终 Suspected Mod 与 BlockColors 回调帧已明确指向该模组；早期独立 Mixin 冲突不能覆盖这次最终归属"],
     };
   }
 
@@ -2865,6 +2877,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "runtime_npe") {
+    if (e.npeWorldTick) {
+      return {
+        fault: "世界 tick 的 LevelTicks 迭代 fastutil 映射时发生空指针",
+        evidence: A(["Exception ticking world", e.finalEvidence?.raw || "", e.npeWorldFrame ? `；${e.npeWorldFrame}` : "", "；fastutil LongArrayList → Long2LongOpenHashMap → LevelTicks → ServerLevel"].filter(Boolean)).join(''),
+        steps: [
+          "备份世界后用副本复现，核对同批更新的世界 tick、区块或实体相关模组",
+          "检查 Connector 与 Mixin 组合是否改变目标类行为，但不要仅凭调用帧直接点名 Connector 或 fastutil",
+          "Suspected Mods: NONE 时保留完整栈反馈维护者；不要通过更新渲染器或光影修复世界 tick 空指针",
+        ],
+        notes: ["日志只证明 LevelTicks 内部 wrapped 为空，未确认具体责任模组"],
+      };
+    }
     if (/\bbpx\$a\.playing\b|\.playing\(SourceFile:460\)/.test(e.finalAttributedFrame || e.runtimeFrame || e.finalEvidence?.raw || '')) {
       return {
         fault: "游戏内部音频播放上下文发生空指针，具体责任模组未确认",
@@ -2969,7 +2993,9 @@ function buildSolutionRaw(fault, entities) {
         steps: A([
           e.runtimeFrame && /DebugOverlayGui/.test(e.runtimeFrame)
             ? "保留最终 DebugOverlayGui 空指针栈，核对崩溃前是否正在显示调试覆盖层及近期 HUD/覆盖层改动；用备份实例做单项对照"
-            : "先更新渲染器与当前游戏版本匹配的构建；如果崩溃发生在加载材质或画面时，再移出最近新增的渲染、光影模组对照测试",
+            : /Exception ticking world|MinecraftServer\.m_5703_/i.test(e.finalEvidence?.raw || "")
+              ? "保留世界 tick 异常栈，用世界副本复现并核对最近更新的区块、实体或世界 tick 模组"
+              : "先更新渲染器与当前游戏版本匹配的构建；如果崩溃发生在加载材质或画面时，再移出最近新增的渲染、光影模组对照测试",
           "核对崩溃前是否刚更新过 Minecraft、加载器或模组，把同批更新的组件退回或换成配套版本",
           "不要仅凭原版类调用帧删除模组；用完整崩溃报告和最近改动记录缩小范围，仍复现时向对应组件作者反馈",
           `早期链接错误或后台异常不是这次最终崩溃，先处理${e.runtimeLive ? "日志末尾的直接空指针" : "报告中的空指针"}`,
@@ -4479,6 +4505,20 @@ function buildSolutionRaw(fault, entities) {
     const seen = new Set();
     const lines = [];
     const dependencyRows = Array.from(new Map((e.dependencyIssues || []).map((x) => [`${x.requester}|${x.target}|${x.range}|${x.actual}|${x.relation}`, x])).values());
+    const universalBreak = dependencyRows.find((x) => x.relation === 'breaks'
+      && /^(?:\*|任意版本?|any(?: version)?|\(?-∞,∞\)?)$/i.test(String(x.range || '').trim()));
+    if (universalBreak) {
+      return {
+        fault: `${universalBreak.requester} 与 ${universalBreak.target} 声明的版本范围互斥`,
+        evidence: `${universalBreak.requester} breaks ${universalBreak.target} @ [*]；当前安装 ${universalBreak.target} ${cleanVersion(universalBreak.actual) || '已安装'}`,
+        steps: [
+          `移除 ${universalBreak.requester} 或 ${universalBreak.target} 其一后重启，保留需要的另一个`,
+          '当前 breaks 约束覆盖对端全部版本，日志不能证明存在可解除该声明的替代构建；不要把“替换为任意版本”当作已确认修复',
+          '若两个功能都需要，请让维护者发布明确取消该全版本排除的构建，再按完整依赖树验证',
+        ],
+        notes: ['全版本互斥是当前可直接确认的最小修复边界，未虚构兼容版本'],
+      };
+    }
     for (const c of e.conflicts || []) {
       const pairRows = dependencyRows.filter((x) => x.requester === c.aId && x.target === c.bId);
       // 同一请求已由 dependencyRows 完整记录，避免使用冲突行的请求方版本作为 actual。
@@ -5254,6 +5294,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "invalid_rl") {
+    if (e.invalidMod && e.invalidPath) {
+      return {
+        fault: `${e.invalidMod} 的资源包含非法字体路径，游戏已忽略该资源`,
+        evidence: e.finalEvidence?.raw || `Invalid path in mod resource-pack ${e.invalidMod}: ${e.invalidPath}`,
+        steps: [
+          `更新或暂时移出 ${e.invalidMod}，核对其字体文件路径是否含控制字符、非法分隔符或损坏字符`,
+          "对照该模组发布页提供的资源包构建，不要只重命名 fonts 目录中的单个文件",
+          "修复后确认不再出现 Invalid path；早期已回退的 Vulkan 能力警告是独立问题",
+        ],
+        notes: ["游戏明确忽略了这个非法资源，日志没有证明 Vulkan 能力缺失是最终根因"],
+      };
+    }
     const mod = e.rlMod || null;
     return {
       fault: `资源标识符含非法字符（${e.rlException || "ResourceLocationException"}）`,
@@ -6285,6 +6337,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "shader_uniform") {
+    if (e.shaderUniformRaw && /Wrong uniform type/i.test(e.shaderUniformRaw)) {
+      return {
+        fault: `Iris 光影 uniform ${e.shaderUniform || "变量"} 类型声明不匹配（INT/FLOAT），相关程序已禁用该 uniform`,
+        evidence: A([e.shaderUniformCount ? `共 ${e.shaderUniformCount} 个程序报告同一类型不匹配` : "", e.shaderUniformRaw]).filter(Boolean).join("；"),
+        steps: [
+          "更新或回退当前光影包，修正 heldBlockLightValue 等 uniform 的类型声明，使其与当前 Iris 提供的数据类型一致",
+          "同时核对 Iris 与 Minecraft 版本；不要通过修改数据包、KubeJS 脚本或 Java 运行库修复",
+          "备份后只保留一套光影包复验，确认这些程序不再报告 uniform 类型不匹配",
+        ],
+        notes: ["这是可恢复的光影 uniform 类型警告，不等于游戏进程崩溃；日志中的早期兼容类缺失是另一条线索"],
+      };
+    }
     return {
       fault: `Iris 光影 uniform${e.shaderUniform ? ` ${e.shaderUniform}` : ""}表达式引用未知变量${e.shaderUnknownVariable ? ` ${e.shaderUnknownVariable}` : ""}`,
       evidence: A([e.shaderUniformRaw, e.finalEvidence?.raw].filter(Boolean)).join("；"),
@@ -6294,6 +6358,20 @@ function buildSolutionRaw(fault, entities) {
         "备份后只保留一套光影包做对照；仍失败时保留 Iris 版本、光影包版本和这段 uniform 解析栈反馈维护者",
       ],
       notes: ["证据来自 Iris 的 uniform 表达式解析，不是通用脚本/配置求值，也不是游戏核心着色器编译失败"],
+    };
+  }
+
+  if (e.type === "runtimeexception" && /CCEUpdateSuppressException/i.test(e.finalEvidence?.raw || "")) {
+    return {
+      fault: "Carpet 扩展触发 CCE 更新抑制冲突，邻居更新使单人世界服务器崩溃",
+      evidence: e.finalEvidence.raw,
+      steps: [
+        "核对 carpet-org-addition 与 carpet-tis-addition 的版本，并临时只保留一套 CCE/更新抑制功能复验",
+        "检查触发位置的红石比较器、潜影盒和幽匿感测体组合；日志中的更新抑制异常是直接崩溃原因",
+        "用世界备份复现同一坐标；若移出冲突扩展后恢复，再按整合包要求换成兼容构建",
+        "早期资源包 description 的 JSON 错误应单独修复，它不是这次服务器 tick 崩溃的根因",
+      ],
+      notes: ["最终异常来自 org.carpetorgaddition.exception.CCEUpdateSuppressException；carpet-tis-addition 的包装帧不能替代直接归属"],
     };
   }
 
@@ -6391,6 +6469,33 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "native_lib") {
+    if (/Java_org_lwjgl_system_linux_DynamicLinkLoader_ndlerror/i.test(e.libSymbol || "") && !e.archMismatch) {
+      return {
+        fault: `${e.libMod || "Voxy"}${e.nativeCallerName && e.nativeCallerName !== e.libMod ? `（${e.nativeCallerName}）` : ""} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
+        evidence: A([
+          `${e.finalEvidence?.raw || e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "Voxy ThreadUtils 初始化"}`,
+          e.libInitCascade ? "；后续 Could not initialize class 是初始化失败包装，不是缺少名为 Could 的 API 类" : "",
+        ]).join(""),
+        steps: [
+          "优先核对启动器、LWJGL 桌面原生库、Java 运行时和 natives 是否来自同一套兼容安装",
+          "清理并重新下载当前版本配套的 LWJGL/natives 后复测，不要手工混用其它平台的库",
+          `${e.libMod || "Voxy"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
+        ],
+        notes: ["缺失符号由 LWJGL 桌面原生库提供，不能按普通业务模组原生库故障处理"],
+      };
+    }
+    if (e.javaRuntimeNativeLib || /^fontmanager$/i.test(e.libName || "")) {
+      return {
+        fault: "Java 运行时的字体本地库（fontmanager）无法加载",
+        evidence: e.finalEvidence?.raw || "no fontmanager in system library path",
+        steps: [
+          "在启动器中重新下载或切换一套完整、与当前系统和 CPU 架构匹配的 Java 运行时",
+          "核对日志点名的 Java bin 目录与 java.library.path，清理损坏或仍在安装中的运行时后重启",
+          "不要通过移除游戏模组或下载所谓兼容模组修复 Java 自带的字体库",
+        ],
+        notes: ["失败位于 Java 运行时字体库加载链，不是业务模组缺失"],
+      };
+    }
     if (/^libjli\.so$/i.test(e.libName || "")) {
       return {
         fault: "Java 运行时的 JLI 本地启动库（libjli.so）无法加载",
@@ -6527,7 +6632,7 @@ function buildSolutionRaw(fault, entities) {
         notes: ["MCEF 的 Chromium 原生依赖加载失败不等于游戏本体损坏，也不能据此判断缺少 Java 类"],
       };
     }
-    if (e.libSymbol) {
+    if (e.libSymbol && !e.archMismatch) {
       const callerId = e.libMod || e.jniMod || e.nativeCallerMod || e.finalAttributedMod || "";
       const callerName = e.nativeCallerName || e.missingCallerName || "";
       const caller = callerId ? `${callerId}${callerName && callerName !== callerId ? `（${callerName}）` : ""}` : "日志中的调用模组";
@@ -6667,6 +6772,18 @@ function buildSolutionRaw(fault, entities) {
       };
     }
     if (e.libSymbol) {
+      if (/Java_org_lwjgl_system_linux_DynamicLinkLoader_ndlerror/i.test(e.libSymbol)) {
+        return {
+          fault: `${e.libMod || "Voxy"} 触发 libc.so.6 加载时缺少 LWJGL DynamicLinkLoader JNI 符号`,
+          evidence: `${e.lib || e.libSymbol}；调用帧 ${e.nativeCallerFrame || "Voxy ThreadUtils 初始化"}`,
+          steps: [
+            "优先核对启动器、LWJGL 桌面原生库、Java 运行时和 natives 是否来自同一套兼容安装",
+            "清理并重新下载当前版本配套的 LWJGL/natives 后复测，不要手工混用其它平台的库",
+            `${e.libMod || "Voxy"} 只是触发加载的调用方，日志没有证明它是根因，不建议通过移除它修复`,
+          ],
+          notes: ["缺失符号由 LWJGL 桌面原生库提供，不能按普通业务模组原生库故障处理"],
+        };
+      }
       const mod = e.libMod || "模组";
       const sym = e.libSymbol.replace(/^undefined symbol:\s*/i, "");
       const symText = e.libSymbol.replace(/^undefined symbol:\s*/i, "缺少符号 ");
@@ -6728,14 +6845,14 @@ function buildSolutionRaw(fault, entities) {
     }
     if (/^libSDL3\.so$/i.test(e.libName || "") || /Failed to locate library:\s*libSDL3\.so/i.test(e.lib || "")) {
       return {
-        fault: "LWJGL 的 SDL3 原生运行库缺失或不兼容",
+        fault: "libSDL3.so 未能被定位或加载",
         evidence: e.finalEvidence?.raw || e.lib || "Failed to locate library: libSDL3.so",
         steps: [
           "更新启动器及当前 Minecraft 配套的 LWJGL/SDL3 natives，确认库文件、架构和 Java 运行时来自同一套安装",
           "清理启动器中该版本的 LWJGL/natives 缓存后重新下载完整运行库",
           "日志未点名业务模组时，不要通过删除模组或手工复制其它平台的 libSDL3.so 修复",
         ],
-        notes: ["这是 LWJGL SDL3 运行库加载失败；Suspected Mods: NONE 或没有业务调用帧时不能猜测模组归属"],
+        notes: ["日志只证明 SDL3 运行库未能定位，不能单凭此断言 LWJGL 过旧、架构不兼容或文件损坏；没有业务调用帧时不能猜测模组归属"],
       };
     }
     if (e.android || /\.so$/i.test(e.libName || "")) {
@@ -7759,6 +7876,19 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.fdsanRaw) {
+    return {
+      fault: "Android fdsan 文件描述符所有权检查失败，进程以 exit 6 结束",
+      evidence: A([e.fdsanRaw, `OpenJDK exited with code : ${e.exitCode ?? 6}`]).join("；"),
+      steps: [
+        "更新 FCL 与 Android 运行环境后复测，并保留完整 logcat 和游戏日志中的 fdsan 原文",
+        "用干净的默认实例做对照，再逐项恢复渲染器、光影和模组，确认哪项改动会触发所有权错误",
+        "日志中的 SDL、Vulkan 或渲染器加载记录只证明组件被加载，不能单独证明它们是根因",
+      ],
+      notes: ["这是 Android 原生文件描述符检查失败；没有证据把根因归给某个具体渲染器，也不应仅凭 exit 6 建议换渲染器"],
+    };
+  }
+
   if (e.type === "process_exit") {
     const code = String(e.exitCodeRaw || e.exitCode || "未知");
     if (e.cleanShutdown) {
@@ -8769,14 +8899,27 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "data_parse_general" && e.advancementId) {
+    return {
+      fault: `内置进度数据解析失败（${e.advancementId}）`,
+      evidence: e.dataError || `Parsing error loading built-in advancement ${e.advancementId}`,
+      steps: [
+        `核对 ${e.advancementId} 对应的内置进度 JSON 是否被数据包或整合包覆盖；先恢复原版或该版本配套的数据`,
+        '保留 JsonSyntaxException 原文与前后加载日志，反馈给修改该进度的数据包维护者',
+        '这是数据内容解析问题，不是 TOML 配置或游戏启动失败；按日志后续状态决定是否需要立即处理',
+      ],
+      notes: ['built-in advancement 属于资源数据，不能套用配置文件加载失败方案'],
+    };
+  }
+
   if (e.type === "model_parse") {
     const loaders = (e.modelLoaders && e.modelLoaders.length) ? e.modelLoaders : (e.modelId ? [e.modelId] : []);
     if (e.modelResource) {
       const res = e.modelResource;
-      const domain = res.includes(":") ? res.split(":")[0] : "";
+      const domain = e.modelReferrer || (res.includes(":") ? res.split(":")[0] : "");
       const missingFile = e.modelMissingVariant || /FileNotFoundException/i.test(e.modelError || "");
       return {
-        fault: (missingFile ? `方块状态 / 模型文件缺失（${res}）` : `模型 JSON 解析失败（${res}）`) + (loaders.length ? `；另有 Model loader '${loaders[0]}' not found` : ""),
+        fault: (missingFile ? `方块状态 / 模型文件缺失（${res}）` : `模型 JSON 解析失败（${res}）`) + (e.modelReferrer ? `（引用方 ${e.modelReferrer}）` : "") + (loaders.length ? `；另有 Model loader '${loaders[0]}' not found` : ""),
         evidence: A([
           e.modelVariant ? `Exception loading model for variant ${e.modelVariant}` : "",
           e.modelErrorRaw || (e.modelError ? e.modelError : ""),
@@ -8784,7 +8927,7 @@ function buildSolutionRaw(fault, entities) {
           loaders.length ? loaders.map((x) => `Model loader '${x}' not found`).join("；") : "",
         ].filter(Boolean)).join("；") || `${res} 无法加载`,
         steps: A([
-          `核对 ${res} 属于哪个模组${domain ? `（${domain}）` : ""}或资源包，先更新提供方到支持当前 Minecraft 版本的构建`,
+          `核对 ${res} 的引用方${domain ? `（${domain}）` : ""}或覆盖它的资源包，先更新提供方到支持当前 Minecraft 版本的构建`,
           e.modelSuppressedCount
             ? `同类模型缺失被折叠了 ${e.modelSuppressedCount} 条，多半是模组 jar 下载不完整或版本不匹配：重新下载 ${domain || "对应模组"} 的完整 jar 覆盖旧文件`
             : "若该模型由第三方资源包覆盖，暂时移出该资源包后重试",
@@ -9198,6 +9341,18 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "linkage") {
+    if (e.memberOwner === 'voicechat' && e.memberTargetOwner === 'lwjgl') {
+      return {
+        fault: `${e.memberOwnerName || 'Simple Voice Chat'} 与当前 LWJGL/OpenAL 接口不配套`,
+        evidence: A([e.memberVersion ? `${e.memberOwner} ${e.memberVersion}` : e.memberOwner, e.memberCallerFrame ? `；调用帧 ${e.memberCallerFrame}` : '', e.member ? `；${e.member}` : '']).join(''),
+        steps: [
+          `更新或回退 ${e.memberOwner} 到支持当前 Minecraft 随附 LWJGL/OpenAL 接口的构建`,
+          "核对实例是否混用了其它版本的 LWJGL 或 natives，保持游戏运行库成套",
+          "不要手动删除 LWJGL 文件；修复后重新进世界验证语音初始化",
+        ],
+        notes: ["voicechat 是实际调用方，缺失方法属于 LWJGL/OpenAL；两者接口不配套"],
+      };
+    }
     if (e.reflectionFieldWarning) {
       return {
         fault: `${e.hostClass || e.hostMod || "模组"} 初始化时查找字段 ${e.member || ""} 失败`,
@@ -9735,6 +9890,31 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "mixin") {
+    if (e.mixinLvtOpcode != null) {
+      return {
+        fault: `${e.modId || '模组'} 的 Mixin ${e.mixinName || ''} 局部变量表与目标类不兼容（opcode ${e.mixinLvtOpcode}）`,
+        evidence: A([e.finalEvidence?.raw || '', e.mixinCallback ? `；回调 ${e.mixinCallback}` : '', e.mixinExpected ? `；Expected ${e.mixinExpected}` : '', e.mixinFound ? `；Found ${e.mixinFound}` : '']).join(''),
+        steps: [
+          `更新或回退 ${e.modId || '该模组'} 到与当前目标类字节码配套的构建，修正 ${e.mixinName || '该 Mixin'} 的 handler 签名`,
+          `核对回调 ${e.mixinCallback || '对应方法'} 的局部变量类型；Expected 与 Found 的 Iterator/ObjectListIterator 差异不能靠改目标类或删除 Mixin 配置绕过`,
+          "保留包含 opcode、Expected、Found 和 Available 的完整注入错误反馈维护者",
+        ],
+        notes: ["这是 Mixin LVT 类型不匹配，不是普通缺类或目标方法不存在"],
+      };
+    }
+    if (/The specified mixin\s+'([\w.$]+)'\s+was not found/i.test(e.finalEvidence?.raw || '')) {
+      const missing = e.finalEvidence.raw.match(/The specified mixin\s+'([\w.$]+)'/i)?.[1] || e.mixinName || '日志点名的 Mixin';
+      return {
+        fault: `Mixin 配置引用的 ${missing} 类不存在，注入准备失败`,
+        evidence: e.finalEvidence.raw,
+        steps: [
+          "核对该 Mixin 配置与对应模组 jar 是否来自同一完整构建，补回缺失的类或重新安装配套版本",
+          "按日志中的完整类名检查包路径与大小写；不要根据配置文件名猜模组，也不要改装名依赖",
+          "备份后只保留相关模组复验，并保留完整 Mixin 配置和异常栈反馈维护者",
+        ],
+        notes: ["缺失的是配置点名的 Mixin 类，不是普通 Java 前置；日志未给出可靠业务模组归属"],
+      };
+    }
     if (e.handlerStaticMismatch) {
       return {
         fault: `${e.modId || '该模组'} 的 Mixin ${e.mixinName || ''} handler 声明为 static，但目标方法不是 static`,
@@ -10206,7 +10386,8 @@ function buildSolutionRaw(fault, entities) {
                   `${e.modId || "涉及模组"} 的 ${e.mixinName || "Mixin"}`,
                   e.mixinCallback ? ` 回调 ${e.mixinCallback}` : "",
                   ` 注入失败（failed injection check, ${e.injectionSucceeded || "0"}/${e.injectionTotal || (e.scannedCount != null ? e.scannedCount : 1)} succeeded）`,
-                  e.targetClass ? `，目标是 ${e.targetClass}` : (e.scannedZero ? `，日志显示 Scanned 0 target(s)${refmapLabel(e) ? `，并使用 refmap ${refmapLabel(e)}` : ""}` : ""),
+                  e.targetClass ? `，目标是 ${e.targetClass}` : "",
+                  e.scannedZero ? `，日志显示 Scanned 0 target(s)${refmapLabel(e) ? `，并使用 refmap ${refmapLabel(e)}` : ""}` : "",
                   e.failedMod ? `，最终 Failed to create mod instance. ModID: ${e.failedMod}` : "",
                   e.classTransformers && e.classTransformers.length ? `；实例同时装了 ${e.classTransformers[0].name}，日志未证明它导致本次注入失败` : "",
                 ]).join(""))
@@ -10457,6 +10638,20 @@ function buildSolutionRaw(fault, entities) {
     };
   }
 
+  if (e.type === "vulkan_descriptor_allocation_failed") {
+    return {
+      fault: "Vulkan descriptor set 分配失败",
+      evidence: A([e.finalEvidence?.raw || "Failed to allocate descriptor set from new pool", e.vulkanFrame ? `；${e.vulkanFrame}` : ""].filter(Boolean)).join(''),
+      steps: [
+        "保留完整 descriptor set 分配失败栈与驱动版本，在测试副本中切回 OpenGL 验证是否为 Vulkan 后端专属",
+        "更新或校正 Vulkan 驱动及 renderpearl/Vulkan 兼容组件，核对当前游戏版本的支持情况",
+        "降低渲染距离、光影或 OIT 负载做对照，确认高负载下是否更易触发",
+        "日志没有点名责任模组，不要按注册表加载失败或战利品表问题修复",
+      ],
+      notes: [`失败帧 ${e.vulkanFrame || "VulkanCommandEncoder.allocateDescriptorSet"}；只证明 Vulkan 分配阶段失败`],
+    };
+  }
+
   if (e.type === "metaspace") {
     return {
       fault: "Metaspace 内存不足",
@@ -10485,7 +10680,11 @@ function buildSolutionRaw(fault, entities) {
           e.oomMod ? `核对 ${e.oomMod} 与 Minecraft、LWJGL 的兼容构建；仍复现时在备份实例中单独更新它` : "核对渲染模组与 Minecraft、LWJGL 的兼容构建",
           "保留完整 OOM 调用栈反馈渲染模组维护者；不要仅凭这条错误直接增大 -Xmx",
         ],
-        notes: ["失败发生在原生缓冲区重新分配路径；日志没有给出物理内存总量或 Java 堆耗尽证据"],
+        notes: [A([
+          e.nativeAllocKind ? `失败类型是 ${e.nativeAllocKind}` : "失败发生在原生缓冲区重新分配路径",
+          e.totalMB != null && e.freeMB != null ? `；日志记录物理内存 ${e.totalMB}M，空闲 ${e.freeMB}M` : "；日志没有给出物理内存总量",
+          "；没有 Java heap space 证据",
+        ]).join("")],
       };
     }
     const xmx = e.xmxMB ? `-Xmx${e.xmxMB}M` : "";
@@ -10805,7 +11004,7 @@ function buildSolutionRaw(fault, entities) {
           e.lifecycleFailure ? "；日志明确 Failed to complete lifecycle event CONSTRUCT" : "",
         ]).join(""),
         steps: [
-          "先检查 owo-lib 及依赖它的着色器资源是否完整；日志中的 spectrum.json 缺失不是 forge:swim_speed 数据包问题",
+          e.priorShaderFailure ? "先单独检查日志点名的着色器初始化失败；它不是注册项不存在或同名数据包问题的证据" : "先检查该注册项是否由已安装组件正常注册，并确认没有混用不同 Minecraft/Forge 版本的模组",
           "核对 Forge、Minecraft 和近期更新模组的版本组合，修复 CONSTRUCT 生命周期失败后重新校验注册表",
           "若仍报同一属性缺失，保留完整崩溃报告并向 Forge/相关整合包维护者反馈；不要按命名空间 forge 去安装同名前置",
         ],
@@ -10919,6 +11118,19 @@ function buildSolutionRaw(fault, entities) {
         "用备份世界复现并保留新日志；不要只处理停止服务器时出现的次级空指针",
       ]),
       notes: ["页面保留真实 IllegalState 原因；没有把停止阶段的 NPE 当成服务器崩溃根因"],
+    };
+  }
+
+  if (e.type === "ticking_world" && e.npeWorldTick) {
+    return {
+      fault: "世界 tick 的 LevelTicks 迭代 fastutil 映射时发生空指针",
+      evidence: A(["Exception ticking world", e.finalEvidence?.raw || "", e.npeWorldFrame ? `；${e.npeWorldFrame}` : "", "；fastutil LongArrayList → Long2LongOpenHashMap → LevelTicks → ServerLevel"].filter(Boolean)).join(''),
+      steps: [
+        "备份世界后用副本复现，核对同批更新的世界 tick、区块或实体相关模组",
+        "检查 Connector 与 Mixin 组合是否改变目标类行为，但不要仅凭调用帧直接点名 Connector 或 fastutil",
+        "Suspected Mods: NONE 时保留完整栈反馈维护者；不要通过更新渲染器或光影修复世界 tick 空指针",
+      ],
+      notes: ["日志只证明 LevelTicks 内部 wrapped 为空，未确认具体责任模组"],
     };
   }
 
@@ -12117,7 +12329,7 @@ function buildSolutionRaw(fault, entities) {
   // 按文章兜底
   const fallback = {
     vulkan: ["在启动器里把图形后端切到 OpenGL", "关闭光影和 Vulkan 涉及模组再启动", "桌面端更新显卡驱动；手机端更新系统版本，不能单独换 GPU 驱动"],
-    gpudevicelossexception: ["把图形后端切到 OpenGL 后重启", "关闭光影、降低渲染距离", "如果仍然崩溃，再在启动器支持的情况下尝试切换其它图形后端或渲染器"],
+    gpudevicelossexception: ["保留 VK_ERROR_DEVICE_LOST 与 VulkanGpuSurface.present 完整调用栈", "核对 AMD Vulkan 驱动与图形运行时的版本和完整性", "关闭光影、降低渲染距离做对照；日志没有证明切到 OpenGL 能修复"],
     "npe-render": [
       "从堆栈找第一个非原版帧（TRANSFORMER/<模组>@ 或 jar 名），先更新那个模组",
       "关闭光影和优化模组逐个排查，别一次删一批",

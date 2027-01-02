@@ -29,7 +29,7 @@ export const finalReportedCause = (chain, text) => {
   const candidates = [];
   for (let i = start; i < end; i += 1) {
     const raw = lines[i] || '';
-    if (/^-- System Details --/.test(raw)) break;
+    if (/^-- System Details --|^A detailed walkthrough of the error/.test(raw)) break;
     const match = raw.match(/(?:^|\s)((?:[\w$]+\.)*(?:[\w$]*(?:Exception|Error|Throwable)|Window\$WindowInitFailed))(?::\s*|$)/);
     if (match && !/^\s*at\s+/.test(raw)) candidates.push({ index: i, raw, exception: match[1].split('.').pop().toLowerCase() });
   }
@@ -77,7 +77,7 @@ const realFrameOwner = (scope, allText = '') => {
   const modListText = `${text}\n${String(allText || '')}`;
   const installed = parseModList(modListText);
   // 最终 Mixin 报错明确给出配置所属方时，它优先于注入目标的生成 handler 名和调用栈位置。
-  const explicitMixinOwner = text.match(/(?:Invalid descriptor on|Mixin \[)[^\n]*?\bfrom mod\s+([\w.-]+)/i)?.[1]
+  const explicitMixinOwner = text.match(/(?:Invalid descriptor on|Mixin \[)[^\n]*?\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i)?.[1]
     || text.match(/MixinApplyError:\s*Mixin\s+\[?([\w.$/-]+\.json):/i)?.[1]?.replace(/\.json$/i, '').replace(/^mixins\./i, '').replace(/\.mixins?$/i, '')
     || text.match(/Mixin apply failed\s+([\w.$/-]+\.json):/i)?.[1]?.replace(/\.json$/i, '').replace(/^mixins\./i, '').replace(/\.mixins?$/i, '');
   if (explicitMixinOwner) {
@@ -185,13 +185,159 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
   if (!state.launchState || state.launchState === 'unknown') {
     const probeAt = text.search(/Failed to launch driver probe/i);
     const backendAt = text.search(/Backend library:\s*LWJGL version/i);
-    if (probeAt >= 0 && backendAt > probeAt && !chain.scene?.hasCrashReport && !chain.scene?.hasHsErr) {
+    if (probeAt >= 0 && backendAt > probeAt && !chain.scene?.hasCrashReport && !chain.scene?.hasHsErr
+        && !/The specified mixin\s+'[\w.$]+'\s+was not found/i.test(text)) {
       return { ...entities, type: 'driver_probe_warning', warningOnly: true, suspectPage: 'vulkan-backend-init-warning', finalEvidence: chain.rootCause,
         driverProbeRaw: (text.match(/[^\r\n]*Failed to launch driver probe[^\r\n]*(?:\r?\n[^\r\n]*UnsatisfiedLinkError:[^\r\n]*)?/i) || [''])[0].trim(),
         driverBackendRaw: (text.match(/[^\r\n]*Backend library:\s*LWJGL version[^\r\n]*/i) || [''])[0].trim() };
     }
   }
   let root = reportedRoot || chain.rootCause;
+  const diagnosticLines = splitLogLines(text);
+  const evidenceAt = (pattern, from = 0, to = diagnosticLines.length) => {
+    const rows = diagnosticLines.slice(Math.max(0, from), Math.min(to, diagnosticLines.length));
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      if (pattern.test(rows[i])) return { ...root, id: 'specific-final-evidence', lineNo: Math.max(0, from) + i + 1, raw: rows[i].trim(), severity: root?.severity || 'error' };
+    }
+    return null;
+  };
+  const substantiveFailure = state.outcome === 'crashed' || state.launchState === 'failed';
+  // 最终 JSON 根因仍属于已点名的本地配置时，不能被通用数据解析候选覆盖。
+  if (entities.configFile && /MalformedJsonException|JsonSyntaxException|JsonParseException/i.test(root?.raw || '')) {
+    return { ...entities, type: 'config_parse', configError: root.raw,
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  // 具体最终现场不能被早期 JSON、网络或加载器页面占用。
+  if (substantiveFailure && /Failed to map GL buffer/i.test(root?.raw || '')) {
+    return { ...entities, type: 'render_opengl_error', glError: 'Failed to map GL buffer', openglError: 'Failed to map GL buffer',
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (substantiveFailure && /CCEUpdateSuppressException/i.test(root?.raw || '')) {
+    return { ...entities, type: 'runtimeexception', runtimeRaw: root.raw, runtimeConfigRaw: root.raw,
+      modId: 'carpet-org-addition', modName: 'carpet-org-addition', finalAttributedMod: 'carpet-org-addition',
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (/No delegate exists for value null/i.test(root?.raw || '') && /ForgeRegistry\.getDelegateOrThrow/i.test(stackScope(text, root))) {
+    const scope = splitLogLines(text).slice(Math.max(0, root.lineNo - 1), root.lineNo + 100).join('\n');
+    const owner = scope.match(/\(([\w.-]+)\),\s*Version:\s*([\w.+-]+)[\s\S]{0,500}?Mixin class:\s*([\w.$]+)/i);
+    const frame = scope.match(/(BlockColors\.handler\$[^\s(]+)/)?.[1] || '';
+    return { ...entities, type: 'illegalargumentexception', registryDelegateNull: true,
+      modId: owner?.[1], modName: scope.match(/^\s*([^\n]+)\([\w.-]+\),\s*Version:/m)?.[1]?.trim() || owner?.[1],
+      modVersion: owner?.[2], mixinClass: owner?.[3], finalAttributedFrame: frame,
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  const glslProgram = root?.raw?.match(/Couldn't compile\s+(vertex|fragment|geometry|compute)\s+program\s*\(([^)]*)\)\s*:\s*([^\r\n]+)/i);
+  if (glslProgram) {
+    const shaderId = glslProgram[2].match(/([\w.-]+:[\w/]+)/)?.[0] || '';
+    const shaderMod = glslProgram[2].match(/(?:mod|,)\s*\/?([\w.-]+)/i)?.[1] || shaderId.split(':')[0];
+    const file = diagnosticLines.slice(0, root.lineNo).reverse().find((line) => /Invalid\s+shaders?\/[^:\s]+\.json/i.test(line))?.match(/Invalid\s+(shaders?\/[^:\s]+\.json)/i)?.[1] || '';
+    const next = { ...entities, type: 'shader', shaderFile: file, shaderStage: glslProgram[1].toLowerCase(),
+      shaderId, shaderMod, shaderError: glslProgram[3].trim().slice(0, 200), finalEvidence: root,
+      suspectPage: undefined, warningOnly: false };
+    delete next.auth401Warning;
+    return next;
+  }
+  if (/Failed to allocate descriptor set from new pool/i.test(root?.raw || '')
+      && /VulkanCommandEncoder\.allocateDescriptorSet/i.test(text)) {
+    const frame = diagnosticLines.find((line) => /VulkanCommandEncoder\.allocateDescriptorSet/i.test(line))?.match(/at\s+([^\n]+)/i)?.[1]?.trim() || '';
+    return { ...entities, type: 'vulkan_descriptor_allocation_failed', vulkanFrame: frame,
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  if (/no fontmanager in system library path/i.test(root?.raw || '')) {
+    return { ...entities, type: 'jvm_broken', libName: 'fontmanager', javaRuntimeNativeLib: true,
+      javaLibPath: root.raw.match(/system library path:\s*([^\r\n]+)/i)?.[1]?.trim() || '',
+      finalEvidence: root, suspectPage: undefined, warningOnly: false };
+  }
+  const missingMixinTargetAt = diagnosticLines.findLastIndex((line) => /InvalidInjectionException:[^\n]*could not find any targets matching\s+'[^']+'\s+in\s+([\w.$/]+)/i.test(line));
+  const laterTerminalNpe = missingMixinTargetAt >= 0 && diagnosticLines.slice(missingMixinTargetAt + 1)
+    .some((line) => /NullPointerException:|Process exited with status:\s*exit code:\s*[1-9]/i.test(line));
+  if (missingMixinTargetAt >= 0 && /MixinApplyError/i.test(text) && !laterTerminalNpe) {
+    const missingMixinTarget = diagnosticLines[missingMixinTargetAt];
+    const targetClass = missingMixinTarget.match(/\bin\s+([\w.$/]+)/i)?.[1]?.replace(/\//g, '.').replace(/\.$/, '') || '';
+    const apply = diagnosticLines.slice(Math.max(0, missingMixinTargetAt - 20), missingMixinTargetAt + 1).findLast((line) => /MixinApplyError:[^\n]*Mixin\s*\[([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)|Mixin apply(?: for mod (?:\([\w.-]+\)|[\w.-]+))? failed\s+([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i.test(line));
+    const info = apply?.match(/MixinApplyError:[^\n]*Mixin\s*\[([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i)
+      || apply?.match(/Mixin apply(?: for mod (?:\([\w.-]+\)|[\w.-]+))? failed\s+([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i);
+    const config = info ? [info[0], info[1] || info[4], info[2] || info[5], info[3] || info[6]] : null;
+    const callback = missingMixinTarget.match(/@Inject[^\n]*?([\w$]+)\s+could not find/i)?.[1] || '';
+    const evidence = { ...root, id: 'mixin-apply', lineNo: missingMixinTargetAt + 1,
+      raw: missingMixinTarget, kind: 'mixin', stage: 'mod-loading', severity: 'error', role: 'primary', exception: 'InvalidInjectionException' };
+    return { ...entities, type: 'mixin', mixinConfig: config?.[1], mixinName: config?.[2], modId: config?.[3], modName: config?.[3],
+      finalAttributedMod: config?.[3], mixinCallback: callback, targetClass,
+      missingMethod: missingMixinTarget.match(/matching\s+'([^']+)'/i)?.[1] || '',
+      finalEvidence: evidence, suspectPage: undefined, warningOnly: false };
+  }
+  if (/Wrong uniform type for\s+([\w.-]+):\s*([^\r\n]+)/i.test(root?.raw || '')) {
+    const rows = diagnosticLines.flatMap((raw, index) => {
+      const match = raw.match(/Wrong uniform type for\s+([\w.-]+):\s*([^\r\n]+)/i);
+      return match ? [{ raw, index, name: match[1], detail: match[2] }] : [];
+    });
+    return { ...entities, type: 'shader_uniform', shaderUniform: rows[0]?.name || '', shaderUniformRaw: rows.map((row) => row.raw).join('\n'),
+      shaderUniformCount: rows.length, modId: 'iris', modName: 'iris', finalAttributedMod: 'iris',
+      finalEvidence: root, suspectPage: 'shader-unknown-variable', warningOnly: !substantiveFailure };
+  }
+  if (!substantiveFailure && /Pack version declaration mismatch/i.test(root?.raw || '')) {
+    return { ...entities, type: 'resource_pack_metadata', packMetadataError: root.exceptionMessage || root.raw,
+      finalEvidence: root, suspectPage: undefined, warningOnly: true };
+  }
+  if (!substantiveFailure && /Invalid path in mod resource-pack\s+([\w.-]+):\s*([^\r\n]+)/i.test(root?.raw || '')) {
+    const match = root.raw.match(/Invalid path in mod resource-pack\s+([\w.-]+):\s*([^\r\n]+)/i);
+    return { ...entities, type: 'invalid_rl', invalidMod: match[1], invalidPath: match[2].trim(), invalidResourcePath: `${match[1]}:${match[2].trim()}`,
+      finalEvidence: root, suspectPage: undefined, warningOnly: true };
+  }
+  if (!substantiveFailure && (!entities.type || entities.type === 'net_timeout') && /io exception while checking versions:\s*Read timed out/i.test(root?.raw || '')) {
+    return { ...entities, type: 'net_timeout', netError: 'Read timed out', netMessage: 'Read timed out',
+      finalEvidence: root, suspectPage: undefined, warningOnly: true };
+  }
+  if (/Synchronous work queue completed exceptionally/i.test(text)) {
+    const queueAt = diagnosticLines.findLastIndex((line) => /Synchronous work queue completed exceptionally/i.test(line));
+    const missing = evidenceAt(/(?:NoClassDefFoundError|ClassNotFoundException):\s*[\w.$/]+/i,
+      Math.max(0, queueAt - 240), queueAt + 1);
+    if (missing) {
+      const owner = Array.from(diagnosticLines.slice(missing.lineNo - 1, missing.lineNo + 100).join('\n')
+        .matchAll(/TRANSFORMER\/([\w.-]+)@/gi)).map((match) => match[1]).filter((id) => !frameworkOwner(id)).pop() || '';
+      return { ...entities, type: 'missing_class', missingClass: missing.raw.match(/(?:NoClassDefFoundError|ClassNotFoundException):\s*([\w.$/]+)/i)?.[1].replace(/\//g, '.'),
+        missingClassError: /NoClassDefFoundError/i.test(missing.raw) ? 'NoClassDefFoundError' : 'ClassNotFoundException',
+        modId: owner || undefined, modName: owner || undefined, finalAttributedMod: owner || undefined,
+        finalEvidence: { ...missing, id: 'missing-class-evidence', kind: 'exception',
+          exception: /NoClassDefFoundError/i.test(missing.raw) ? 'NoClassDefFoundError' : 'ClassNotFoundException' },
+        suspectPage: undefined, warningOnly: false };
+    }
+  }
+  if (!reportedRoot && /zip END header not found/i.test(text)) {
+    const zip = evidenceAt(/ZipException:\s*zip END header not found/i);
+    if (zip) return { ...entities, type: 'zip_corrupt', finalEvidence: zip, suspectPage: undefined, warningOnly: false };
+  }
+  if (!reportedRoot && /(?:Unable to launch|InvocationTargetException)/i.test(text) && /missing compatible architecture/i.test(text)) {
+    const native = evidenceAt(/UnsatisfiedLinkError:.*missing compatible architecture/i);
+    if (native) {
+      const libName = (native.raw.match(/([\w.-]+\.(?:dylib|so|dll)):/i) || [])[1] || 'liblwjgl.dylib';
+      const archRaw = (native.raw.match(/(?:have|have:)\s*'([^']+)'[^\n]*?(?:need|need:)\s*'([^']+)'/i) || [])[0]
+        || (native.raw.match(/missing compatible architecture[^\n]*/i) || [])[0] || '';
+      const haveArch = (archRaw.match(/(?:have)\s*'([^']+)'/i) || [])[1] || '';
+      const needArch = (archRaw.match(/(?:need)\s*'([^']+)'/i) || [])[1] || (text.match(/^Architecture:\s*(\S+)/m) || [])[1] || '';
+      return { ...entities, type: 'native_lib', libName, libArchRaw: archRaw, haveArch, needArch,
+        archMismatch: true, finalEvidence: native, suspectPage: undefined, warningOnly: false };
+    }
+  }
+  const specifiedMixinNode = (chain.nodes || []).findLast((node) => /The specified mixin\s+'([\w.$]+)'\s+was not found/i.test(node.raw || ''));
+  const specifiedMixinRaw = specifiedMixinNode?.raw || [root?.raw, entities.finalEvidence?.raw]
+    .find((raw) => /The specified mixin\s+'([\w.$]+)'\s+was not found/i.test(raw || '')) || '';
+  if (entities.type === 'mixin' && !chain.scene?.hasHsErr && !/A fatal error has been detected by the Java Runtime Environment|hs_err_pid/i.test(text)
+      && /The specified mixin\s+'([\w.$]+)'\s+was not found/i.test(specifiedMixinRaw)) {
+    const mixinClass = specifiedMixinRaw.match(/The specified mixin\s+'([\w.$]+)'/i)[1];
+    const next = { ...entities, type: 'mixin', mixinName: mixinClass, mixinClass,
+      finalEvidence: specifiedMixinNode || (specifiedMixinRaw === root?.raw ? root : entities.finalEvidence), suspectPage: undefined, warningOnly: false };
+    for (const key of ['missingClass', 'mixinConfig', 'mixinDetail', 'mixinException', 'modId', 'modName', 'finalAttributedMod', 'targetClass', 'runtimeFrame', 'finalAttributedFrame']) delete next[key];
+    return next;
+  }
+  if (/FMLConfig\$ConfigValue\.getConfigValue/i.test(root?.raw || '') && /NullPointerException/i.test(root?.raw || '')) {
+    const next = { ...entities, type: 'loader_config_null', finalEvidence: root, suspectPage: 'illegal-state-config-not-loaded', warningOnly: false };
+    for (const key of ['modId', 'modName', 'finalAttributedMod', 'runtimeMod', 'runtimeModName', 'finalAttributedFrame', 'runtimeFrame', 'npe', 'runtimeDesc', 'runtimeAnchor', 'finalExceptionClass', 'finalExceptionMethod']) delete next[key];
+    return next;
+  }
+  if (!reportedRoot && (!root || !['error', 'fatal'].includes(root.severity))
+      && !['launch_requirement', 'version_mismatch', 'api_mismatch', 'missing_class', 'native_lib', 'native_crash', 'asm_parse'].includes(entities.type)
+      && !(entities.depIssues || []).some((issue) => !issue.missing && issue.range)) return entities;
   // 最终 Sodium 故障明确自称更早错误的后果；已有 FATAL Mixin 事实时不能被包装异常覆盖。
   if (entities.type === 'mixin' && entities.finalEvidence?.id === 'mixin-apply' && /Sodium's config could not be found/i.test(text)) {
     return { ...entities, finalEvidence: entities.finalEvidence, warningOnly: false };
@@ -250,9 +396,6 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
       }
     }
   }
-  if (!reportedRoot && (!root || !['error', 'fatal'].includes(root.severity))
-      && !['launch_requirement', 'version_mismatch', 'api_mismatch', 'missing_class', 'native_lib', 'native_crash', 'asm_parse'].includes(entities.type)
-      && !(entities.depIssues || []).some((issue) => !issue.missing && issue.range)) return entities;
   if (!reportedRoot && (!entities.type || entities.type === 'mod_load_failed')) {
     const lines = splitLogLines(text);
     const index = lines.findLastIndex((line) => /^(?:\[[^\]]+\]\s*)?(?:[\w.$]+\.)*ModLoadingException(?::|\s|$)/.test(line.trim()));
@@ -579,7 +722,10 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
     const reportScope = splitLogLines(text).slice(Math.max(0, (chain.scene.crashHeaderLine || 0)), chain.scene.crashEvidenceEndLine || undefined).join('\n');
     const preservedType = entities.type === 'server_tick_npe' && ex === 'nullpointerexception'
         && /Description:\s*Exception in server tick loop/i.test(reportScope) && /\.onServerTick\(/i.test(reportScope) ? entities.type
-      : entities.type === 'keymapping_npe' && ex === 'nullpointerexception' ? entities.type
+      : (entities.type === 'ticking_world' || (entities.type === 'model_parse' && /Description:\s*Exception ticking world/i.test(reportScope)))
+        && ['nullpointerexception', 'runtimeexception'].includes(ex)
+        && /Exception ticking world/i.test(`${reportScope}\n${text}`) ? 'ticking_world'
+        : entities.type === 'keymapping_npe' && ex === 'nullpointerexception' ? entities.type
       : entities.type === 'entity_desync_npe' && ex === 'nullpointerexception'
         && /SPacketEntity\w*\.getEntity|NetHandlerPlayClient\.handleEntity\w+/i.test(reportScope) ? entities.type
       : entities.type === 'worldgen_npe' && ex === 'nullpointerexception' ? entities.type
@@ -702,7 +848,13 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
         const shaderId = rootRaw.match(/Shader\s+"([\w.-]+:[\w/.-]+)"/i)?.[1];
         if (shaderId) { next.shaderId = shaderId; next.shaderMod = shaderId.split(':')[0]; }
       }
-      if (targetType === 'runtime_npe') next.npe = root.exceptionMessage || rootRaw;
+      if (targetType === 'runtime_npe') {
+        next.npe = root.exceptionMessage || rootRaw;
+        for (const key of ['lib', 'libName', 'libMod', 'libSymbol', 'mcef', 'runtimeDesc', 'runtimeAnchor']) delete next[key];
+        if (changedType) delete next.runtimeFrame;
+        const finalFrame = stackScope(text, root).match(/^[ \t]*at\s+(?:knot\/\/)?([^\n]+)/m)?.[1];
+        if (finalFrame) next.finalAttributedFrame = finalFrame;
+      }
       if (targetType === 'missing_class') {
         next.missingClass = String(root.raw || '').match(/(?:NoClassDefFoundError|ClassNotFoundException):?\s+([\w.$/]+)/)?.[1]?.replace(/\//g, '.') || next.missingClass;
         next.missingClassError = root.exception;
@@ -725,11 +877,21 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
           next.handlerStaticMismatch = true;
           next.handlerMethod = rootRaw.match(/(?:handler method\s+|@Shadow field\s+)([\w$]+)/i)?.[1] || '';
         }
-        const config = rootRaw.match(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i)
-          || text.match(/Mixin\s+\[([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)/i);
+        const config = rootRaw.match(/(?:callback\s+)?([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i)
+          || text.match(/Mixin\s+\[([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i)
+          || (() => {
+            const phase = rootRaw.match(/([\w.-]+\.mixins\.json):([\w.$]+)/i)
+              || text.match(/MixinApplyError:\s*Mixin\s+\[([\w.$/-]+\.json):([\w.$]+)\]/i);
+            return phase ? [phase[0], phase[1], phase[2], phase[1].replace(/\.json$/i, '').replace(/^mixins\./i, '').replace(/\.mixins?$/i, '')] : null;
+          })();
         if (config) {
           next.mixinConfig = config[1]; next.mixinName = config[2]; next.modId = config[3]; next.modName = config[3];
           next.finalAttributedMod = config[3]; next.mixinException = next.mixinException || root.exception; delete next.finalAttributedFrame;
+        }
+        const missingMixin = rootRaw.match(/The specified mixin\s+'([\w.$]+)'\s+was not found/i)?.[1];
+        if (missingMixin) {
+          next.mixinName = missingMixin; next.mixinClass = missingMixin;
+          for (const key of ['mixinConfig', 'modId', 'modName', 'finalAttributedMod', 'mixinException', 'finalAttributedFrame']) delete next[key];
         }
       }
       if (targetType === 'native_lib') {
@@ -758,8 +920,8 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
       }
       if (['runtime_npe', 'runtime_task_npe'].includes(targetType)) {
         const runtimeScope = stackScope(text, root);
-        const runtimeFrame = runtimeScope.match(/^\s*at\s+([^\n]+)/m)?.[1]?.trim() || '';
-        if (runtimeFrame) next.finalAttributedFrame = runtimeFrame;
+        const runtimeFrame = next.runtimeFrame || runtimeScope.match(/^\s*at\s+([^\n]+)/m)?.[1]?.trim() || '';
+        if (runtimeFrame) { next.finalAttributedFrame = runtimeFrame; next.runtimeFrame = runtimeFrame; }
         const owner = realFrameOwner(runtimeScope, text);
         if (!owner && entities.modId && entities.modId !== entities.finalAttributedMod) {
           for (const key of ['modId', 'modName']) delete next[key];
@@ -930,7 +1092,12 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
   }
   if (finalFailure && entities.type === 'runtime_npe' && entities.finalEvidence && !entities.finalAttributedMod
       && /^\s*at\s+(?:knot\/\/|TRANSFORMER\/[\w.-]+@[^/]+\/)?net\.minecraft\./m.test(stackScope(text, root))) {
-    for (const key of ['modId', 'modName', 'mixinClass', 'mixinConfig', 'mixinName', 'mixinException', 'mixinDetail', 'targetClass', 'accessorField', 'accessorMember', 'runtimeMod', 'runtimeModName']) delete entities[key];
+    for (const key of ['modId', 'modName', 'mixinClass', 'mixinConfig', 'mixinName', 'mixinException', 'mixinDetail', 'targetClass', 'accessorField', 'accessorMember', 'runtimeMod', 'runtimeModName', 'runtimeFrame', 'finalAttributedFrame']) delete entities[key];
+    const vanillaFrame = (stackScope(text, root).match(/^\s*at\s+([^\n]+)/m) || [''])[1];
+    if (vanillaFrame) entities = { ...entities, finalAttributedFrame: vanillaFrame };
+  }
+  if (entities.type === 'runtime_npe' && entities.runtimeModConfirmed && entities.runtimeFrame && !entities.finalAttributedFrame) {
+    entities = { ...entities, finalAttributedFrame: entities.runtimeFrame };
   }
   if (finalFailure && ex === 'unsupportedclassversionerror') {
     const lines = splitLogLines(text);
@@ -991,7 +1158,7 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
       if (semantic.type === 'config_parse') next.suspectPage = 'jsonsyntaxexception';
       if (semantic.type === 'registry_frozen') {
         const scope = splitLogLines(text).slice(semantic.node.lineNo - 1, semantic.node.lineNo + 100).join('\n');
-        const owner = realFrameOwner(scope, text) || (scope.match(/\bfrom mod\s+([\w.-]+)/i) || [])[1] || '';
+        const owner = realFrameOwner(scope, text) || (scope.match(/\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i) || [])[1] || '';
         next.modId = owner;
         next.modName = owner;
         next.suspectPage = 'illegalstateexception';
@@ -1180,7 +1347,7 @@ export function applyFinalEvidence(entities, chain, text = '', state = {}) {
   if (/Registry is already frozen/i.test(rootRaw)) {
     next.type = 'registry_frozen';
     const scope = splitLogLines(text).slice(Math.max(0, root.lineNo - 1), root.lineNo + 100).join('\n');
-    const owner = realFrameOwner(scope) || (scope.match(/\bfrom mod\s+([\w.-]+)/i) || scope.match(/Mod ID:\s*['"]?([\w.-]+)/i) || [])[1] || '';
+    const owner = realFrameOwner(scope) || (scope.match(/\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i) || scope.match(/Mod ID:\s*['"]?([\w.-]+)/i) || [])[1] || '';
     next.modId = owner;
     next.modName = owner;
     next.suspectPage = 'illegalstateexception';
@@ -1312,12 +1479,22 @@ export function alignRootCause(chain, entities, text) {
   const nodes = chain?.nodes || [];
   if (!nodes.length && !['mixin', 'launch_requirement', 'missing_dep', 'dep_version_mismatch', 'version_mismatch', 'env_version_mismatch', 'config_parse', 'linkage', 'access_disk'].includes(entities.type)) return chain?.rootCause || null;
   if (['resource_pack_metadata', 'mod_metadata', 'mod_file_missing'].includes(entities.type) && entities.finalEvidence) return entities.finalEvidence;
+  if (entities.type === 'data_parse_general' && entities.advancementId) {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (lines[i].includes(`Parsing error loading built-in advancement ${entities.advancementId}`)) {
+        const detail = lines.slice(i, i + 3).find((line) => /Json(?:Parse|Syntax)Exception/.test(line)) || lines[i];
+        const lineNo = i + 1 + lines.slice(i, i + 3).indexOf(detail);
+        return { id: 'built-in-advancement', lineNo, raw: detail, kind: 'error', stage: 'data', severity: 'warning', role: 'secondary', exception: 'JsonSyntaxException' };
+      }
+    }
+  }
   if (entities.type === 'data_parse_general' && entities.warningOnly && entities.finalEvidence?.severity === 'warning') return entities.finalEvidence;
   if (entities.type === 'mixin_remappable_shadow') {
     const lines = splitLogLines(text);
     const config = entities.mixinConfig || '';
     for (let i = lines.length - 1; i >= 0; i -= 1) {
-      if ((!config || lines[i].includes(config)) && /Found a remappable @Shadow annotation/i.test(lines[i])) {
+      if ((!config || lines[i].includes(config)) && /Found a remappable @Shadow annotation/i.test(lines[i]) && (!config || lines[i].includes('from mod'))) {
         return { id: 'mixin-remappable-shadow', lineNo: i + 1, raw: lines[i], kind: 'mixin', stage: 'mod-loading', severity: entities.warningOnly ? 'warning' : 'error', role: entities.warningOnly ? 'secondary' : 'primary', exception: 'InvalidMixinException' };
       }
     }
@@ -1326,6 +1503,7 @@ export function alignRootCause(chain, entities, text) {
   if (entities.type === 'runtime_task_npe' && entities.finalEvidence) return entities.finalEvidence;
   if (entities.type === 'env_version_mismatch' && entities.finalEvidence?.id === 'environment-requirement') return entities.finalEvidence;
   if (['version_mismatch', 'dep_version_mismatch'].includes(entities.type) && entities.finalEvidence?.id === 'dependency-version') return entities.finalEvidence;
+  if (entities.type === 'missing_class' && entities.finalEvidence?.id === 'missing-class-evidence') return entities.finalEvidence;
   if (entities.type === 'missing_class' && entities.finalEvidence?.kind === 'exception'
       && (!entities.missingClass || String(entities.finalEvidence.raw || '').includes(entities.missingClass))
       && (!chain.scene?.hasCrashReport || entities.finalEvidence.lineNo > chain.scene.crashHeaderLine)) return entities.finalEvidence;
@@ -1340,6 +1518,24 @@ export function alignRootCause(chain, entities, text) {
     const detail = String(entities.configError).trim().slice(0, 120);
     for (let i = lines.length - 1; i >= 0; i -= 1) {
       if (detail && lines[i].includes(detail)) return { id: 'config-evidence', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: (lines[i].match(/[\w.]*Json(?:Parse|Syntax)Exception|MalformedJsonException/) || [''])[0] };
+    }
+  }
+  if (['fabric_conflict', 'loader_too_old'].includes(entities.type)) {
+    const lines = splitLogLines(text);
+    const cue = entities.type === 'loader_too_old' ? /HARD_DEP_NO_CANDIDATE[^\n]*fabricloader/i : null;
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/Immediate reason:|^Reason:/i.test(lines[i]) && (!cue || cue.test(lines[i]))) {
+        return { id: entities.type === 'loader_too_old' ? 'fabric-loader-requirement' : 'fabric-resolution-reason',
+          lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'mod-loading', severity: 'error', role: 'primary', exception: '' };
+      }
+    }
+  }
+  if (entities.type === 'jvm_broken' && /Could not create the Java Virtual Machine/i.test(entities.vmReason || '')) {
+    const lines = splitLogLines(text);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (/^Error:\s*Could not create the Java Virtual Machine\.?/i.test(lines[i])) {
+        return { id: 'jvm-create-failure', lineNo: i + 1, raw: lines[i], kind: 'error', stage: 'runtime', severity: 'error', role: 'primary', exception: '' };
+      }
     }
   }
   if (entities.type === 'linkage') {
@@ -1375,6 +1571,7 @@ export function alignRootCause(chain, entities, text) {
   if (entities.type === 'mixin' && entities.finalEvidence && !/Server brand:/i.test(entities.finalEvidence.raw || '')
     && (entities.finalEvidence.id === 'mixin-apply' && /\bFATAL\b/i.test(entities.finalEvidence.raw || '')
       || (!chain.scene?.hasCrashReport || entities.finalEvidence.lineNo > chain.scene.crashHeaderLine)
+        && !splitLogLines(text).some((line) => /\bFATAL\b/i.test(line) && /Mixin apply (?:for mod \S+ )?failed/i.test(line))
         && /Mixin apply failed|Critical injection failure|failed injection check|InvalidMixinException|InvalidInjectionException|InjectionError|mixin-missing-class/i.test(`${entities.finalEvidence.raw || ''} ${entities.finalEvidence.id || ''}`))) return entities.finalEvidence;
   if (entities.type === 'launch_requirement') {
     const lines = splitLogLines(text);
@@ -1404,7 +1601,8 @@ export function alignRootCause(chain, entities, text) {
     const config = entities.mixinConfig || '';
     const sameConfig = matches.filter(({ line }) => config && line.includes(config));
     const pool = sameConfig.length ? sameConfig : matches;
-    const selected = pool.findLast(({ line }) => /\bFATAL\b/i.test(line) && /Mixin apply failed/i.test(line)) || pool[pool.length - 1];
+    const selected = matches.findLast(({ line }) => /\bFATAL\b/i.test(line) && /Mixin apply failed/i.test(line))
+      || pool.findLast(({ line }) => /\bFATAL\b/i.test(line) && /Mixin apply failed/i.test(line)) || pool[pool.length - 1];
     if (selected) {
       return { id: 'mixin-apply', lineNo: selected.i + 1, raw: selected.line, kind: 'mixin', stage: 'mod-loading', severity: 'error', role: 'primary', exception: (selected.line.match(/[\w.]*MixinApplyError|[\w.]*InjectionError/) || [])[0] || '' };
     }
@@ -1810,7 +2008,8 @@ export function analyzeLog(model, text, entries) {
     secondaryIssues: classification.evidenceChain?.secondaryIssues || [],
     warningOnly: reconciled.warningOnly === true
       || (launchState === 'normal' && !classification.evidenceChain?.scene?.hasCrashReport
-        && !classification.evidenceChain?.scene?.hasHsErr && Boolean(reconciled.type || reconciled.suspectPage)),
+        && !classification.evidenceChain?.scene?.hasHsErr && Boolean(reconciled.type || reconciled.suspectPage)
+        && !(reconciled.type === 'shader' && reconciled.shaderError)),
   };
   // D4.6：把当前会话证据、块、关系、会话与歧义补进稳定事实接口；模板不自行推断根因。
   if (entities.factInterface) {
@@ -1873,8 +2072,37 @@ export function analyzeLog(model, text, entries) {
     reconciled.finalEvidence = root;
     entities.finalEvidence = root;
   }
-  if (reconciled.type === 'version_mismatch' && (reconciled.depIssues || []).length > 1 && root) {
-    const requester = String(root.raw || '').match(/Requested by:\s*'([\w.-]+)'/i)?.[1] || '';
+  if (reconciled.javaReqs?.length && reconciled.dependencyIssues?.length) {
+    reconciled.dependencyIssues = reconciled.dependencyIssues.map((issue) => {
+      if (!/^java$/i.test(issue.target)) return issue;
+      const req = reconciled.javaReqs.find((row) => row.id === issue.requester);
+      return req?.actual ? { ...issue, actual: req.actual } : issue;
+    });
+    entities.dependencyIssues = reconciled.dependencyIssues;
+  }
+  if (reconciled.type === 'mixin' && root && /PREINJECT Applicator Phase|MixinApplyError|Mixin apply(?: for mod \S+)? failed/i.test(String(root.raw || ''))) {
+    const finalConfig = String(root.raw || '').match(/([\w.-]+\.mixins\.json):([\w.$]+)/i)
+      || String(root.raw || '').match(/([\w.$/-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|:|]|$)/i)
+      || String(root.raw || '').match(/([\w.$/-]+\.json):([\w.$]+)/i);
+    if (finalConfig && (!reconciled.mixinConfig || String(root.raw).includes(reconciled.mixinConfig))) {
+      reconciled.mixinConfig = finalConfig[1]; reconciled.mixinName = finalConfig[2];
+      const configOwner = finalConfig[3] || finalConfig[1].replace(/\.json$/i, '').replace(/^mixins\./i, '').replace(/\.mixins?$/i, '');
+      reconciled.modId = String(reconciled.modId || '').toLowerCase() === String(configOwner).toLowerCase() ? reconciled.modId : configOwner;
+      reconciled.modName = reconciled.modName || reconciled.modId;
+      reconciled.finalAttributedMod = reconciled.finalAttributedMod || reconciled.modId;
+      const rootTarget = String(root.raw || '').match(/target in\s+([\w.$/]+)::/i)?.[1]?.replace(/\//g, '.')
+        || String(root.raw || '').match(/->\s*([\w.$]+)\s*:/i)?.[1]?.replace(/\.$/, '');
+      reconciled.targetClass = rootTarget && !/\.json$/i.test(rootTarget) ? rootTarget
+        : String(reconciled.targetClass || '').replace(/\.$/, '');
+      for (const key of ['mixinConfig', 'mixinName', 'modId', 'modName', 'finalAttributedMod', 'targetClass']) entities[key] = reconciled[key];
+    }
+  }
+  if (['version_mismatch', 'missing_dep'].includes(reconciled.type) && ((reconciled.depIssues || []).length > 1 || reconciled.type === 'missing_dep') && root) {
+    const rootRaw = String(root.raw || '');
+    const requester = rootRaw.match(/Requested by:\s*'([\w.-]+)'/i)?.[1]
+      || rootRaw.match(/模组\s+'[^']+'\s+\(([\w.-]+)\)[^\n]*需要\s+模组\s+'[^']+'\s+\(([\w.-]+)\)/i)?.[1]
+      || (reconciled.dependencyIssues || []).find((x) => x.target !== x.requester && rootRaw.includes(`(${x.target})`) && (!x.range || rootRaw.includes(x.range)))?.requester
+      || '';
     if (requester) {
       reconciled.modId = requester; reconciled.modName = requester; reconciled.finalAttributedMod = requester;
       entities.modId = requester; entities.modName = requester; entities.finalAttributedMod = requester;
@@ -1948,7 +2176,8 @@ export function analyzeLog(model, text, entries) {
     }
   }
   if (reconciled.type === 'native_lib' && root) {
-    const lib = String(root.raw || '').match(/([\w.+/-]+\.(?:so(?:\.[\d.]+)?|dll|dylib))/i)?.[1] || '';
+    const libPath = String(root.raw || '').match(/([\w.+/-]+\.(?:so(?:\.[\d.]+)?|dll|dylib))/i)?.[1] || '';
+    const lib = libPath ? libPath.split(/[\\/]/).pop() : '';
     if (lib && !/JNA 临时原生库/i.test(reconciled.libName || '')) { reconciled.libName = lib; entities.libName = lib; }
     const missing = String(root.raw || '').match(/dlopen failed:\s*library\s+"([^"]+)"\s+not found/i)?.[1] || '';
     if (missing) { reconciled.libMissing = missing; entities.libMissing = missing; }
@@ -1996,14 +2225,28 @@ export function analyzeLog(model, text, entries) {
     entities.modId = reconciled.missingCallerMod; entities.modName = reconciled.missingCallerMod;
   }
   if (reconciled.type === 'runtime_npe' && !reconciled.finalAttributedMod
-      && /^\s*at\s+(?:knot\/\/|TRANSFORMER\/[\w.-]+@[^/]+\/)?net\.minecraft\./m.test(stackScope(scopedText, root))) {
-    for (const key of ['modId', 'modName', 'mixinClass', 'mixinConfig', 'mixinName', 'mixinException', 'mixinDetail', 'targetClass', 'accessorField', 'accessorMember', 'runtimeMod', 'runtimeModName']) {
+      && /^\s*at\s+(?:knot\/\/|TRANSFORMER\/[\w.-]+@[^/]+\/)?net\.minecraft\./m.test((stackScope(scopedText, root).match(/^\s*at\s+[^\n]+/m) || [''])[0])) {
+    for (const key of ['modId', 'modName', 'mixinClass', 'mixinConfig', 'mixinName', 'mixinException', 'mixinDetail', 'targetClass', 'accessorField', 'accessorMember', 'runtimeMod', 'runtimeModName', 'runtimeFrame', 'finalAttributedFrame']) {
       delete reconciled[key]; delete entities[key];
     }
+    const vanillaFrame = ((stackScope(scopedText, root).match(/^\s*at\s+([^\n]+)/m) || [''])[1]);
+    if (vanillaFrame) { reconciled.finalAttributedFrame = vanillaFrame; entities.finalAttributedFrame = vanillaFrame; }
   }
   if (root?.exception === 'ClassCastException' && /AppClassLoader|URLClassLoader/.test(String(root.raw || ''))) {
     reconciled.classLoaderCast = true;
     entities.classLoaderCast = true;
+  }
+  if (reconciled.type === 'recipe_parse' && root?.raw) {
+    const selected = String(root.raw).match(/Parsing error loading recipe\s+([\w.-]+:[\w/.-]+):\s*([^\r\n]+)/i);
+    if (selected) {
+      reconciled.recipeId = selected[1]; reconciled.recipeMod = selected[1].split(':')[0];
+      reconciled.recipeError = selected[2]; reconciled.recipeFile = `${selected[1].split(':')[0]}:recipe/${selected[1].split(':').slice(1).join(':')}.json`;
+      entities.recipeId = reconciled.recipeId; entities.recipeMod = reconciled.recipeMod;
+      entities.recipeError = reconciled.recipeError; entities.recipeFile = reconciled.recipeFile;
+    }
+  }
+  if (reconciled.type === 'oom' && frameworkOwner(reconciled.oomMod)) {
+    delete reconciled.oomMod; delete entities.oomMod;
   }
   const ruleResults = matchError(prepared, entries, { MAX_INPUT: CONFIG.MAX_INPUT, structuredFacts: entities });
   const { results, top: arbitratedTop } = arbitrateResults({

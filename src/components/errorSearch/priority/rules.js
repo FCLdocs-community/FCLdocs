@@ -308,6 +308,12 @@ export const SIGNALS = [
     soft: false,
   },
   {
+    id: "built_in_advancement_parse",
+    type: "data_parse_general",
+    weight: 88,
+    test: /Parsing error loading built-in advancement\s+[\w.-]+:[\w/.-]+/i,
+  },
+  {
     id: "json_parse",
     type: "config_parse",
     weight: 70,

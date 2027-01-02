@@ -117,7 +117,7 @@ function computeInvalidMixinValue(lines, text, entities) {
     if (/Description:[^\n]*\n[\s\S]{0,6000}?(?:[\w$]+\.)*(?:Exception|Error)\b/i.test(candidate)) finalCrashIdx = m.index;
   }
   const finalCrash = finalCrashIdx >= 0 ? text.slice(finalCrashIdx) : '';
-  const finalMixinCaused = Array.from((finalCrash || text).matchAll(/Caused by:\s*(?:org\.spongepowered\.asm\.mixin(?:\.[\w$]+)*\.)?MixinApplyError:\s*Mixin\s*\[([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+)\]/gi)).pop();
+  const finalMixinCaused = Array.from((finalCrash || text).matchAll(/Caused by:\s*(?:org\.spongepowered\.asm\.mixin(?:\.[\w$]+)*\.)?MixinApplyError:\s*Mixin\s*\[([\w.${}-]+\.json):([\w.$]+)\s+from mod\s+([\w.-]+?)(?=\s|->|@|\[|$)\]/gi)).pop();
   if (finalMixinCaused) {
     const scope = (finalCrash || text).slice(finalMixinCaused.index, finalMixinCaused.index + 16000);
     value = /(?:InvalidMixinException|InvalidInjectionException):\s*([^\n]+)/i.test(scope);

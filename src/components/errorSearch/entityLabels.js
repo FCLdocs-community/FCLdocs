@@ -37,6 +37,7 @@ export const ENTITY_LABEL = {
   invalid_rl: 'resource-location-invalid-char',
   resource_data_error: 'data-parse-general',
   vulkan_missing: 'vulkan-missing-feature',
+  vulkan_descriptor_allocation_failed: 'vulkan-missing-feature',
   final_member_mismatch: 'nosuchmethoderror',
   duplicate_player_stats: 'illegalstateexception',
   concurrent_world: 'concurrentmodificationexception',

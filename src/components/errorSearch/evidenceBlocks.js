@@ -138,7 +138,7 @@ function extractMixinFacts(lines, start, end, facts) {
     if (m) addFact(facts, 'target', m[1], lineNo);
     m = c.match(/\bReason:\s*(.+)$/i) || c.match(/Injection point not found[^\n]*/i) || c.match(/Critical injection failure:\s*(.+)$/i);
     if (m) addFact(facts, 'reason', m[1] ?? m[0], lineNo);
-    m = c.match(/\bfrom mod\s+([\w.-]+)/i) || c.match(/Mod ID:\s*['"]?([\w.-]+)/i) || c.match(/from\s+"?([\w.-]+)"?\s+\(([^)]+)\)/i);
+    m = c.match(/\bfrom mod\s+([\w.-]+?)(?=\s|->|@|\[|$)/i) || c.match(/Mod ID:\s*['"]?([\w.-]+)/i) || c.match(/from\s+"?([\w.-]+)"?\s+\(([^)]+)\)/i);
     if (m) addFact(facts, 'mod', m[1], lineNo);
     m = c.match(/([\w.-]+(?:\.mixins?)?\.json)(?::([\w.$]+))?/i);
     if (m) addFact(facts, 'config', m[0], lineNo);

@@ -1384,7 +1384,7 @@ describe('日志审计第 7 批回归', () => {
     Object.assign(e, { type: 'illegalargumentexception', modId: 'willow', finalAttributedFrame: 'example.WillowFoliageColorsMixin.getColor', finalEvidence: { raw: 'java.lang.IllegalArgumentException: No delegate exists for value null', severity: 'fatal' } });
     const s = buildSolution({}, e);
     expect(s.fault).toContain('willow');
-    expect(s.notes.join('')).toContain('早期 xiaoxiang_staff 是独立问题');
+    expect(s.notes.join('')).toContain('早期独立 Mixin 冲突不能覆盖这次最终归属');
   });
 
   it('第 9 批：音频 playing NPE 不把早期 OpenAL 失败当根因', () => {

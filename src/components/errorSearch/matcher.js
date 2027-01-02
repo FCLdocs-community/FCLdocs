@@ -199,7 +199,8 @@ function maskSpecificationReports(text) {
 // latest.log 可能拼接了上一次异常退出和最后一次尚未结束的会话。
 // 结果只由最后一个明确日志段决定，不能把前一次退出码套到后一次启动上。
 function latestLogSession(text) {
-  const marks = Array.from(text.matchAll(/^=====\s*[^\r\n]+?\.(?:log|txt)\s*=====\s*$/gim));
+  const marks = Array.from(text.matchAll(/^=====\s*[^\r\n]+?\.(?:log|txt)\s*=====\s*$/gim))
+    .filter((mark) => !/^=====\s*authlib-injector\.log\s*=====/i.test(mark[0]));
   if (!marks.length) return text;
   const last = marks[marks.length - 1];
   const tail = text.slice(last.index + last[0].length);
@@ -226,6 +227,10 @@ function latestLogSession(text) {
   // 某些导出先记录异常退出，再附上同一次启动的 latest.log；尾部时间不晚于
   // 退出记录时不是新会话，不能丢掉已经发生的终止异常。
   const exitAt = text.search(/(?:Process exited with status:\s*exit (?:code|status):\s*(?:[1-9]\d*|0x[0-9a-f]+)|OpenJDK exited with code\s*:?\s*-?(?:[1-9]\d*|0x[0-9a-f]+))/i);
+  // 导出顺序可能把 latest/debug 重复附在已经失败退出的 Mixin 会话之后；
+  // 尾部没有新的退出记录时，不能丢掉退出前的最终注入异常。
+  if (exitAt >= 0 && exitAt < last.index && hasFatalMixinApplyFailure(text.slice(0, last.index))
+      && !/Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
   const exitScope = exitAt >= 0 ? text.slice(Math.max(0, exitAt - 2000), exitAt) : '';
   const exitTime = Array.from(exitScope.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).pop()?.[1] || '';
   if (exitAt >= 0 && exitAt < last.index && exitTime && tailTimes.length && tailTimes.every((time) => time <= exitTime)
@@ -555,9 +560,21 @@ const hasSavedWorldShutdown = (raw) => {
 };
 
 /** 判断日志结果：已进入世界 / 崩溃 / 未知。 */
+const hasUncaughtClassVersionFailure = (raw) => {
+  const at = raw.search(/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}UnsupportedClassVersionError:/i);
+  if (at < 0) return false;
+  const tail = raw.slice(at);
+  return /class file version\s+\d+(?:\.\d+)?[\s\S]{0,500}?up to\s+\d+(?:\.\d+)?/i.test(tail)
+    && !/Sound engine started|TitleScreen opened|Time from main menu to in-game|logged in with entity id|加入了游戏/i.test(tail);
+};
+
 export function detectOutcome(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
   if (FATAL_JVM_REPORT_RE.test(raw)) return 'crashed';
+  if ((/zip END header not found/i.test(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw)))
+      || /Unable to launch[\s\S]{0,12000}?UnsatisfiedLinkError:[^\n]*missing compatible architecture/i.test(raw)) return 'crashed';
+  if (/Synchronous work queue completed exceptionally[\s\S]{0,4000}?(?:NoClassDefFoundError|ClassNotFoundException)/i.test(raw)) return 'crashed';
+  if (hasFatalMixinApplyFailure(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw))) return 'crashed';
   // 启动前内存/环境要求拦截不是 JVM 崩溃；FATAL 只是检查器的日志级别。
   if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(raw)
       && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(raw)) return 'unknown';
@@ -590,6 +607,8 @@ export function detectOutcome(text) {
   if (hasPostWorldUncaughtException(raw)) return 'crashed';
   if (/Failed to instantiate constructor[\s\S]{0,1600}?IssueManager\.lambda\$initiateIssues/i.test(raw)
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status:\s*exit (?:status|code):\s*[1-9]|Sound engine started|TitleScreen opened|Time from main menu to in-game/i.test(raw)) return 'unknown';
+  if (/Connected to a server with\s+|joined server|at\s+(?:net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.onGameJoin|net\.minecraft\.client\.network\.ClientPlayNetworkHandler\.handleServerPlayReady)\(/i.test(raw)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid/i.test(raw)) return 'launched';
   if (hasRecoveredResourceLoadFailure(raw) || hasRecoveredShaderCompileFailure(raw)) return 'launched';
   if (hasNonFatalLifecycleFailure(raw)) return 'launched';
   // 早期独立警告仍由整段匹配保留；必需依赖会阻塞加载，但没有退出记录时不能推断进程已崩溃。
@@ -600,6 +619,7 @@ export function detectOutcome(text) {
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(raw)) return 'unknown';
   // 后台文件监听/可选线程的未捕获异常之后仍完成启动，只证明该线程失败。
   const uncaughtAt = raw.search(/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}(?:Exception|Error)\b/i);
+  if (hasUncaughtClassVersionFailure(raw)) return 'crashed';
   if (uncaughtAt >= 0 && /Sound engine started|TitleScreen opened|Time from main menu to in-game|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(uncaughtAt))
       && !/Process exited with status|OpenJDK exited with code|Java Exit code:|Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid/i.test(raw.slice(uncaughtAt))) return 'unknown';
   if (uncaughtAt >= 0) return 'unknown';
@@ -639,6 +659,9 @@ export function detectOutcome(text) {
 export function detectLaunchState(text) {
   const raw = latestLogSession(maskSpecificationReports(repairBrokenRedaction(String(text == null ? '' : text))));
   if (FATAL_JVM_REPORT_RE.test(raw)) return 'failed';
+  if (/Synchronous work queue completed exceptionally[\s\S]{0,4000}?(?:NoClassDefFoundError|ClassNotFoundException)/i.test(raw)) return 'failed';
+  if (hasFatalMixinApplyFailure(raw) && (hasFailedWrapperExit(raw) || openjdkNonzeroExit(raw))) return 'failed';
+  if (/Unable to launch[\s\S]{0,12000}?missing compatible architecture/i.test(raw)) return 'failed';
   if (/The unmet requirement is:|Can'?t launch the game as a requirement isn'?t met/i.test(raw)
       && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏|Minecraft Crash Report|A fatal error has been detected/i.test(raw)) return 'failed';
   const serverJoinlessRaw = raw.replace(/^.*\[Server thread\/[^\]]+\].*(?:logged in with entity id|加入了游戏).*$/gmi, '');
@@ -666,6 +689,7 @@ export function detectLaunchState(text) {
   // 可选集成失败后仍完成客户端启动时，不再据此判定启动失败。
   if (hasUnrecoveredIntegrationFailure(raw)) return 'failed';
   const backgroundUncaughtAt = raw.search(/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}(?:Exception|Error)\b/i);
+  if (hasUncaughtClassVersionFailure(raw)) return 'failed';
   if (backgroundUncaughtAt >= 0 && /Sound engine started|TitleScreen opened|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(backgroundUncaughtAt))
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status|OpenJDK exited with code/i.test(raw.slice(backgroundUncaughtAt))) return 'normal';
   if (backgroundUncaughtAt >= 0) return 'unknown';

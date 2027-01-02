@@ -275,7 +275,7 @@ export function segmentSessions(text, _opts = {}) {
       // JVM 的致命说明常紧跟在 OpenJDK exited 之后，仍是同一次启动的尾部证据。
       // 若在这里切会话，会丢掉前面的 Invalid maximum heap size 等具体原因。
       const jvmExitTail = /^Error:\s*(?:Could not create the Java Virtual Machine|A fatal exception has occurred\.?\s*Program will exit\.?)/i.test(trimmed);
-      const nativeExitTail = /^(?:FORTIFY:|libc\+\+|Aborted|Segmentation fault|#[0-9]+\s+PC\s)/i.test(trimmed);
+      const nativeExitTail = /^(?:FORTIFY:|libc\+\+|Aborted|Segmentation fault|#[0-9]+\s+PC\s|Native surface dimensions\b|Switching to new native surface\b)/i.test(trimmed);
       const tailOfCrash = !trimmed || /^#/.test(trimmed) || /^[-=]+/.test(trimmed) || launcherCleanupTail || jvmExitTail || nativeExitTail;
       if (!tailOfCrash) {
         current.closedByExit = false;

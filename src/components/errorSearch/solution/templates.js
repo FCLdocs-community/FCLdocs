@@ -615,6 +615,18 @@ function buildSolutionRaw(fault, entities) {
         notes: ["这是数据引用/文件缺失，不是 TOML 语法错误；不要修改无关配置文件或删除存档"],
       };
     }
+    if (e.configKind === 'versioncheck') {
+      return {
+        fault: '版本检查服务返回的 JSON 无法解析，不是本地配置文件损坏',
+        evidence: `${e.finalEvidence?.raw || e.configError}；调用链显示由版本检查器读取远端响应`,
+        steps: [
+          '先检查网络代理与版本检查服务状态；该错误通常不影响游戏继续启动',
+          '更新版本检查组件或整合包到兼容版本；若使用镜像源，确认其返回的是有效 JSON',
+          '不要备份或修改本地游戏配置来修复远端响应解析；若之后另有崩溃，再单独处理最终异常',
+        ],
+        notes: ['证据指向 VersionChecker 的远端 JSON 解析，不应引导用户修改本地配置'],
+      };
+    }
     const file = e.configFile ? e.configFile.split(/[\\/]/).pop() : "";
     const who = e.configMod ? `（${e.configMod}）` : "";
     const isJson = /\.json$/i.test(file);
@@ -4075,9 +4087,9 @@ function buildSolutionRaw(fault, entities) {
         fault: "JVM 原生崩溃（jemalloc 内存分配器）",
         evidence: `崩溃帧是 ${mod}${off}，这是 Windows 上的原生内存分配器，不是模组的 Java 异常${e.xmxMB ? `；实例分配了 ${e.xmxMB}M（约 ${gb}G）` : ""}`,
         steps: A([
-          e.xmxMB
-            ? `把实例分配内存从 ${e.xmxMB}M（约 ${gb}G）调小，给系统留出余量，重新启动游戏后再试`
-            : "把实例分配内存调小，给系统留出余量，重新启动游戏后再试",
+          e.nativeOom
+            ? `把实例分配内存从 ${e.xmxMB ? `${e.xmxMB}M（约 ${gb}G）` : '当前值'}调小，给系统留出余量，重新启动游戏后再试`
+            : '日志没有内存不足证据；仅在系统内存吃紧时把实例分配内存适当调小做对照，不能把降内存当成确定修复',
           getFact(e, "logHasAlwaysPreTouch", false)
             ? "启动器里额外的 JVM 参数先恢复默认，特别是 -XX:+AlwaysPreTouch"
             : "启动器里额外的 JVM 参数先恢复默认，去掉手动调优 / 预分配类参数",
@@ -4498,7 +4510,8 @@ function buildSolutionRaw(fault, entities) {
     const removals = e.fixRemove || [];
     const environmentRows = Array.from(new Map((e.dependencyIssues || []).filter((x) => /^(?:minecraft|java|fabricloader|fabric_loader)$/i.test(x.target))
       .map((x) => [`${x.target}|${x.range}|${x.actual}`, x])).values());
-    const fixRows = (Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : [])
+    const allFixes = Array.isArray(e.fixReplace) ? e.fixReplace : e.fixReplace ? [e.fixReplace] : [];
+    const fixRows = allFixes
       .filter((x) => !/^(?:任意(?:版本)?|any(?: version)?|\d+)$/i.test(String(x.fixRange || x.want || "").trim()));
     const sameVersionFix = fixRows.find((x) => x.from && String(x.from).split(/[、,]/).map(cleanVersion).includes(cleanVersion(x.want)));
     if (sameVersionFix) {
@@ -4529,21 +4542,23 @@ function buildSolutionRaw(fault, entities) {
         notes: ["同版本替换不能解决版本声明中的 breaks/requires 冲突；重复的精确依赖请求已去重，必须与互斥约束一起处理，这里不编造正确版本号"],
       };
     }
-    if (fixRows.length || removals.length) {
+    if (fixRows.length || removals.length || allFixes.length) {
       return {
         fault: `模组版本冲突（${shownNames.join("、")}），加载器给出了一组 Fix`,
         evidence: A([
           lines.join("；"),
-          ...fixRows.map((x) => `Fix 要求把 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为 ${x.fixRange || x.want}`),
+          ...allFixes.map((x) => `Fix 要求把 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为 ${x.fixRange || x.want}；这是整套冲突中的配套约束，不是可忽略的任意版本`),
           ...removals.map((x) => `Fix 要求移除 ${x.id}${x.version ? ` ${x.version}` : ""}`),
         ]).join("；"),
         steps: A([
           ...environmentRows.map((x) => /^java$/i.test(x.target)
             ? `把 Java 从 ${visibleVersion(x.actual)} 调整为满足 ${naturalRequirement(x.range)} 的运行时`
             : `把 ${x.targetName || x.target} 从 ${visibleVersion(x.actual)} 调整为满足 ${naturalRequirement(x.range)} 的版本`),
-          ...fixRows.map((x) => {
+          ...allFixes.map((x) => {
             const peers = names.filter((id) => id !== x.id).map(displayName);
-            return `按 Fix 将 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为满足 ${x.fixRange || x.want} 的具体构建；保留 ${peers.join("、")}，不要无依据地同步降级对端`;
+            return /^(?:任意(?:版本)?|any(?: version)?|\d+)$/i.test(String(x.fixRange || x.want || "").trim())
+              ? `按 Fix 将 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为与 ${peers.join("、")} 全部约束兼容的具体构建；“任意版本”不是可安装的版本号`
+              : `按 Fix 将 ${x.name || x.id}（${x.id}）从 ${cleanVersion(x.from)} 替换为满足 ${x.fixRange || x.want} 的具体构建；必须与其它 Fix 一起执行，不能保留已知冲突的旧版本`;
           }),
           ...removals.map((x) => `按日志 Fix 建议移除 ${x.id}${x.version ? ` ${x.version}` : ""}，不要遗漏这项配套移除`),
           "替换文件而不是修改 jar 内的版本声明；这些冲突与 Fix 属于同一套求解结果，必须一起执行",
@@ -6345,6 +6360,20 @@ function buildSolutionRaw(fault, entities) {
         "若保留 PojavLauncher，安装整合包提供的、与该环境兼容的渲染优化构建",
       ],
       notes: ["最终异常来自 Sodium 的启动后兼容性检查，不是入口类缺失，也不是配置文件丢失"],
+    };
+  }
+
+  if (e.type === "runtimeexception" && e.configReason === 'not_registered') {
+    const owner = e.configMod || e.modId || '对应模组';
+    return {
+      fault: `${owner} 的配置提供者未注册，初始化失败`,
+      evidence: A([e.finalEvidence?.raw || `Config '${e.configClass || ''}' has not been registered`, e.configFrame ? `；配置调用帧 ${e.configFrame}` : '', e.configClass ? `；提供者 ${e.configClass}` : '']).join(''),
+      steps: [
+        `核对 ${owner} 与当前 Minecraft、加载器的配套构建，优先重新安装完整的 ${owner}`,
+        '检查是否遗漏该模组要求的配置初始化入口或兼容模块；不要手工创建同名空配置类',
+        `备份后临时移出 ${owner} 对照，若恢复则保留异常栈反馈维护者`,
+      ],
+      notes: ['最终异常明确点名未注册的配置提供者，不是早期缺类，也不是内存不足'],
     };
   }
 
@@ -9048,7 +9077,7 @@ function buildSolutionRaw(fault, entities) {
         e.concurrentMod ? `核对 ${e.concurrentMod} 与当前 Minecraft、加载器版本是否匹配，并更新到兼容版本` : e.concurrentJar ? `核对 ${e.concurrentJar} 是否与当前 Minecraft、加载器版本匹配` : "查看异常后的首个非 Java / 加载器调用帧，确认具体模组或组件",
         e.concurrentMod ? `在测试副本中暂时停用 ${e.concurrentMod} 验证；确认复现关系后再决定是否移除` : "在测试副本中按调用栈逐项验证，避免根据异常类型猜测声音或实体模组",
         "如果首个调用帧来自 Minecraft 或加载器，继续检查其后第一个模组帧，并保留完整崩溃报告",
-        !e.concurrentMod && !e.concurrentJar ? "当前只有原版调用帧，没有第三方模组归属；按最终调用阶段检查最近更换的声音资源包或声音类模组，用备份实例逐项对照" : "",
+        !e.concurrentMod && !e.concurrentJar ? "当前未确认单一业务模组归属；沿最终调用帧及 Mixin 配置核对相关模组，用备份实例逐项对照，不要仅凭异常类型点名声音或实体模组" : "",
       ]),
     };
   }
@@ -9179,6 +9208,19 @@ function buildSolutionRaw(fault, entities) {
           "不要仅凭字段名 parameters 就修改 Java 参数或其它模组版本；需由维护者核对该字段所属类的版本",
         ],
         notes: ["这是初始化过程中被打印的反射字段警告，不是 NoSuchFieldError，也没有证据表明它是进程退出根因"],
+      };
+    }
+    if (e.linkKind === "IncompatibleClassChangeError" && e.iccKind === 'interface') {
+      const who = e.linkageCallerMod || '直接调用帧所属模组';
+      return {
+        fault: `${who} 调用了不兼容的集合接口（IncompatibleClassChangeError）`,
+        evidence: A([e.absRaw || 'java.lang.IncompatibleClassChangeError', `；调用帧 ${e.finalAttributedFrame || e.iccCallerClass || '日志中的调用栈'}`, `；${e.iccCallerClass || '出错类'} 没有实现请求的 ${e.iccInterface || '接口'}`]).join(''),
+        steps: [
+          `优先更新或回退 ${who}，核对它与当前 Minecraft、加载器及其渲染依赖是否配套`,
+          '这类错误是运行时接口定义与调用方不匹配，不是 final 方法覆盖；按维护者提供的整套版本修复，不要改 JDK 集合类',
+          '在测试副本中临时移出直接调用帧所属模组做对照；仍复现时保留完整栈和 jar 版本反馈维护者',
+        ],
+        notes: ['直接调用帧优先于崩溃报告外的 Suspected Mod 列表；该语义不能套用覆盖 final 方法的方案'],
       };
     }
     if (e.linkKind === "IncompatibleClassChangeError" && e.linkageCallerMod) {
@@ -9675,24 +9717,36 @@ function buildSolutionRaw(fault, entities) {
   }
 
   if (e.type === "mixin_remappable_shadow") {
+    const recovered = e.warningOnly || e.launchState === 'normal';
     return {
       fault: `Mixin 的 @Shadow 重映射配置错误${e.modId ? `（${e.modId}）` : ""}`,
       evidence: A([
         e.modId ? `${e.modId} 的 ${e.mixinName || "Mixin"} 被报为 Found a remappable @Shadow annotation` : "Mixin 被报为 Found a remappable @Shadow annotation",
         e.remappableShadow ? `，涉及方法 ${e.remappableShadow}` : "",
         e.mixinConfig ? `；配置 ${e.mixinConfig}` : "",
-        "；InvalidMixinException 在配置校验阶段直接终止启动",
+        recovered ? "；同次运行仍完成启动并正常停服，这是兼容性警告，不是启动终止原因" : "；InvalidMixinException 在配置校验阶段直接终止启动",
       ]).join(""),
       steps: A([
-        e.modId ? `先更新或暂时移除 ${e.modId}：它的 ${e.mixinName || "Mixin"} 使用了当前 Mixin 不允许的 remappable @Shadow 配置` : "更新或暂时移除日志中这个 Mixin 所属模组",
-        "确认该模组支持当前 Minecraft、NeoForge/Forge 和 Mixin 版本",
-        "若由兼容补丁引入，先移除该补丁，保留被注入的模组本体",
+        e.modId ? `更新或核对 ${e.modId} 的 ${e.mixinName || "Mixin"} 与当前 Mixin、Minecraft 版本是否配套` : "更新或核对日志中这个 Mixin 所属模组与当前环境是否配套",
+        recovered ? "无需为这条警告删除模组或重装游戏；若另有崩溃，按最终实质异常单独处理" : "若确认它阻断启动，再备份后暂时移出该模组做对照",
       ]),
-      notes: ["前面 target ... was not found 的 Mixin 警告不是这次致命错误，不要逐个删除那些兼容模组"],
+      notes: [recovered ? "同次运行已正常启动并停服，不能把这条 Mixin 警告描述成终止启动的根因" : "前面 target ... was not found 的 Mixin 警告不是这次致命错误，不要逐个删除那些兼容模组"],
     };
   }
 
   if (e.type === "mixin") {
+    if (e.handlerStaticMismatch) {
+      return {
+        fault: `${e.modId || '该模组'} 的 Mixin ${e.mixinName || ''} handler 声明为 static，但目标方法不是 static`,
+        evidence: A([e.finalEvidence?.raw || e.mixinDetail || 'static modifier of handler method does not match target', e.mixinConfig ? `；配置 ${e.mixinConfig}` : '', e.targetClass ? `；目标 ${e.targetClass}` : '']).join(''),
+        steps: [
+          `让 ${e.modId || '该模组'} 的维护者修正 ${e.mixinName || '该 Mixin'} 的 handler 修饰符${e.handlerMethod ? `（${e.handlerMethod}）` : ''}，使其与目标方法的 static 声明一致`,
+          `核对 ${e.targetClass || '目标类'} 对应版本的接口；不要通过修改目标模组来强行迁就错误的 Mixin 签名`,
+          `更新到维护者提供的配套构建；临时移出 ${e.modId || '该模组'} 可作对照，并保留完整 Mixin 配置与堆栈`,
+        ],
+        notes: ['这是 handler 修饰符不匹配，不是目标成员缺失，也不是 final 方法覆盖；修复对象是 Mixin handler 签名'],
+      };
+    }
     if (e.companionPlugin) {
       return {
         fault: `${e.modId || "模组"} 的 Mixin companion 插件未能加载`,
@@ -10006,7 +10060,7 @@ function buildSolutionRaw(fault, entities) {
     } else if (e.accessorField) {
       const tgt = (e.accessorTarget || "").split(".").pop();
       const ak = /METHOD|INVOKER/i.test(e.accessorKind || "") ? "方法" : "字段";
-      steps.push(`${e.modId || "该模组"} 的 ${e.mixinName || "Mixin"} 要找${ak} ${e.accessorField}${tgt ? `（${tgt}）` : ""}，目标类里没有，属于访问器与目标版本不匹配`);
+      steps.push(`${e.modId || "该模组"} 的 ${e.mixinName || "Mixin"} 要找${ak} ${e.accessorMember || e.accessorField}${tgt ? `（${tgt}）` : ""}，目标类里没有，属于访问器与目标版本不匹配`);
       steps.push(`核对 ${e.modId || "该模组"} 的发布说明，选择支持当前 Minecraft、加载器及目标类所在模组 API 的版本`);
       steps.push(`没有对应更新就移除 ${e.modId || "该模组"}`);
     } else if (e.mixinMissingRefClass && e.modId) {
@@ -10092,11 +10146,11 @@ function buildSolutionRaw(fault, entities) {
         : e.injectKindByMethod && e.injectorMethod
           ? `Mixin ${e.injectorKind || "注入"}没有命中（${e.injectKindByMethod} 的 ${e.injectorMethod}）`
         : e.accessorField
-          ? `Mixin 的 ${/METHOD|INVOKER/i.test(e.accessorKind || "") ? "@Invoker 找不到方法" : "@Accessor 找不到字段"} ${e.accessorField}${e.accessorTarget ? `（${e.accessorTarget.split(".").pop()}）` : ""}${e.modId ? `（${e.modId}）` : ""}`
+          ? `Mixin 的 ${/METHOD|INVOKER/i.test(e.accessorKind || "") ? "@Invoker 找不到方法" : "@Accessor 找不到字段"} ${e.accessorMember || e.accessorField}${e.targetClass || e.accessorTarget ? `（${e.targetClass || e.accessorTarget}）` : ""}${e.modId ? `（${e.modId}）` : ""}`
         : e.injectionFailed && !e.missingMethod
           ? (e.failedMod ? `模组 ${e.failedMod} 初始化失败（${e.modId || "涉及模组"} 的 Mixin 注入不进去）` : `Mixin 注入失败（${e.modId || "涉及模组"} 的 ${e.mixinName || "Mixin"}）`)
         : e.mixinTargetVanilla && e.missingMethod
-          ? `${e.modId || "涉及模组"} 与 Minecraft ${e.mixinTargetVersion || e.mcVersion || e.gameVersion || "当前版本"} 不兼容（核心方法 ${shortSig(e.missingMethod)} 不存在）`
+          ? `${e.modId || "涉及模组"} 与 Minecraft ${e.mixinTargetVersion || e.mcVersion || e.gameVersion || "当前版本"} 不兼容（${e.targetClass ? `${e.targetClass} 的` : "核心方法 "}${shortSig(e.missingMethod)} 不存在）`
         : e.missingMethod && e.mixinException
           ? `兼容补丁 ${e.modId || "涉及模组"} 注入失败（在${e.mixinTargetJar ? ` ${e.mixinTargetJar}` : e.targetClass ? ` ${e.targetClass.split(".").pop()}` : "目标类所在模组"} 里找不到方法 ${shortSig(e.missingMethod)}）`
         : e.mixinMissingRefClass && e.modId

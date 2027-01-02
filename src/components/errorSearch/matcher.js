@@ -205,21 +205,31 @@ function latestLogSession(text) {
   const tail = text.slice(last.index + last[0].length);
   // 某些启动器把 hs_err 与同一次启动的 launcher_log 重复导出拼在一起；尾部时间戳
   // 全部早于 hs_err 的崩溃时间时，它不是另一次已恢复运行，不能丢弃致命现场。
-  const fatalAt = text.search(/# A fatal error has been detected by the Java Runtime Environment:/i);
-  const hsTime = fatalAt >= 0 ? text.slice(fatalAt).match(/# Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
+  const fatalAt = text.search(/# A fatal error has been detected by the Java Runtime Environment:|# There is insufficient memory for the Java Runtime Environment/i);
+  const hsTime = fatalAt >= 0 ? text.slice(fatalAt).match(/(?:# )?Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
   const tailTimes = Array.from(tail.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).map((m) => m[1]);
   if (fatalAt >= 0 && fatalAt < last.index && hsTime && tailTimes.length && tailTimes.every((time) => time <= hsTime)) return text;
+  // 原生 OOM 的 hs_err 常被截断并附上认证日志；没有新启动标记时不能把它降成 unknown。
+  if (fatalAt >= 0 && fatalAt < last.index && /# There is insufficient memory for the Java Runtime Environment/i.test(text)
+      && !/Setting user:|Loading Minecraft .*with|Backend library:\s*LWJGL version/i.test(tail)) return text;
   if (fatalAt >= 0 && fatalAt < last.index && /Setting user:/i.test(tail)
       && !/logged in with entity id|加入了游戏|joined server|Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
   const crashAt = text.search(/---- Minecraft Crash Report ----/i);
   const crashTime = crashAt >= 0 ? text.slice(crashAt).match(/Time:\s*[^\r\n]*?\b(\d{1,2}:\d{2}:\d{2})\b/i)?.[1] : '';
   if (crashAt >= 0 && crashAt < last.index && crashTime && tailTimes.length && tailTimes.every((time) => time <= crashTime)) return text;
+  // launcher 日志先写退出码、再附同一次启动的 latest.log：相同启动时间且尾部没有
+  // 新退出记录时属于同次运行；只有真正不同的启动时间才另立会话。
+  const tailLaunchTime = tail.match(/^\[(\d{1,2}:\d{2}:\d{2})\].*(?:ModLauncher running:|Loading Minecraft .*with|Setting user:|Forge Mod Loader version)/m)?.[1];
+  const prefixLaunchTime = text.slice(0, last.index).match(/^\[(\d{1,2}:\d{2}:\d{2})\].*(?:ModLauncher running:|Loading Minecraft .*with|Setting user:|Forge Mod Loader version)/m)?.[1];
+  if (tailLaunchTime && tailLaunchTime === prefixLaunchTime
+      && !/Process exited with status|OpenJDK exited with code|Java Exit code:/i.test(tail)) return text;
   // 某些导出先记录异常退出，再附上同一次启动的 latest.log；尾部时间不晚于
   // 退出记录时不是新会话，不能丢掉已经发生的终止异常。
   const exitAt = text.search(/(?:Process exited with status:\s*exit (?:code|status):\s*(?:[1-9]\d*|0x[0-9a-f]+)|OpenJDK exited with code\s*:?\s*-?(?:[1-9]\d*|0x[0-9a-f]+))/i);
   const exitScope = exitAt >= 0 ? text.slice(Math.max(0, exitAt - 2000), exitAt) : '';
   const exitTime = Array.from(exitScope.matchAll(/\b(\d{1,2}:\d{2}:\d{2})\b/g)).pop()?.[1] || '';
-  if (exitAt >= 0 && exitAt < last.index && exitTime && tailTimes.length && tailTimes.every((time) => time <= exitTime)) return text;
+  if (exitAt >= 0 && exitAt < last.index && exitTime && tailTimes.length && tailTimes.every((time) => time <= exitTime)
+      && !/ModLauncher running:|Loading Minecraft .*with|Setting user:|Backend library:\s*LWJGL version|Forge Mod Loader version\s+[\w.+-]+\s+for Minecraft/i.test(tail)) return text;
   // 崩溃报告之后附加的启动器/认证日志仍属于已经终止的这次运行。
   if (crashAt >= 0 && crashAt < last.index) return text;
   // 部分导出把 latest.log 重复附在退出记录后；只有尾部带启动标记且没有新退出记录，
@@ -376,6 +386,9 @@ function hasPostWorldUncaughtException(raw) {
   // 未捕获线程异常、窗口失败或失败退出码，说明宿主已恢复；不能仅凭 ERROR 判崩溃。
   const afterJoin = raw.slice(lastJoin.index);
   const cleanStopAt = afterJoin.search(/Stopping!\s*(?:\r?\n|$)/i);
+  // 已进世界后的普通 ERROR 不是终态：日志截断、没有停服或失败退出时仍应保持 unknown。
+  if (!/(?:OpenJDK exited with code|Process exited with status|Java Exit code:|游戏进程结束|Stopping!|Stopping server|Saving worlds)/i.test(afterJoin)
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|Encountered an unexpected exception|A fatal error has been detected|hs_err_pid|OutOfMemoryError|ExceptionInInitializerError|Window(?:\.|\$)WindowInitFailed|Exception in thread|ThreadGroup:uncaughtException|(?:^|\n)\s*(?:\[[^\]\n]+\]\s*)*(?::\s*)?(?:[\w$]+\.)+[\w$]*(?:Exception|Error)(?::|\s*$)/i.test(afterJoin)) return false;
   if (cleanStopAt >= 0 && !hasFailedWrapperExit(afterJoin) && !openjdkNonzeroExit(afterJoin)
     && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|Encountered an unexpected exception|A fatal error has been detected|hs_err_pid|OutOfMemoryError|ExceptionInInitializerError|Window(?:\.|\$)WindowInitFailed|Exception in thread|ThreadGroup:uncaughtException/i.test(afterJoin)) return false;
   // 光影编译器明确关闭光影后，后续编译栈是已捕获的降级；仍有渲染/保存活动时不是进程崩溃。
@@ -569,6 +582,9 @@ export function detectOutcome(text) {
   if (/---- Minecraft Crash Report ----/i.test(raw)) return 'crashed';
   if (hasRequestedLoaderRestart(raw)) return 'launched';
   if (hasRecoveredBackgroundMixinFailure(raw)) return 'unknown';
+  const issueManagerAt = raw.search(/Failed to instantiate constructor[\s\S]{0,1600}?IssueManager\.lambda\$initiateIssues/i);
+  if (issueManagerAt >= 0 && /Sound engine started|Loaded \d+ advancements|TitleScreen opened|Time from main menu to in-game|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(issueManagerAt))
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status:\s*exit (?:status|code):\s*[1-9]|OpenJDK exited with code\s*:?\s*-?[1-9]/i.test(raw.slice(issueManagerAt))) return 'unknown';
   if (/(?:NoClassDefFoundError|ClassNotFoundException):[\s\S]{0,3000}(?:FMLClientLaunchProvider|LaunchServiceHandlerDecorator|Minecraft\.main|Main\.main)/.test(raw)
       && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏/i.test(raw)) return 'crashed';
   if (hasPostWorldUncaughtException(raw)) return 'crashed';
@@ -582,6 +598,11 @@ export function detectOutcome(text) {
   // Legacy Connector 明确捕获 coremod 初始化失败并继续运行：WARN 不是最终进程崩溃。
   if (/Legacy Connector:[\s\S]*InaccessibleObjectException/i.test(raw)
       && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|ReportedException\s*:|A fatal error has been detected|hs_err_pid|\[(?:main\/)?FATAL\]/i.test(raw)) return 'unknown';
+  // 后台文件监听/可选线程的未捕获异常之后仍完成启动，只证明该线程失败。
+  const uncaughtAt = raw.search(/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}(?:Exception|Error)\b/i);
+  if (uncaughtAt >= 0 && /Sound engine started|TitleScreen opened|Time from main menu to in-game|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(uncaughtAt))
+      && !/Process exited with status|OpenJDK exited with code|Java Exit code:|Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid/i.test(raw.slice(uncaughtAt))) return 'unknown';
+  if (uncaughtAt >= 0) return 'unknown';
   if (/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}(?:Exception|Error)\b/i.test(raw)) return 'crashed';
   if (/com\.modrinth\.theseus\.MinecraftLaunch\.relaunch[\s\S]*ThreadGroup:uncaughtException[\s\S]*(?:InvocationTargetException|NoClassDefFoundError)/i.test(raw)) return 'crashed';
   if (/Minecraft has crashed![\s\S]*?FormattedException:[^\n]*NoClassDefFoundError/i.test(raw)) return 'crashed';
@@ -637,10 +658,17 @@ export function detectLaunchState(text) {
   if (/---- Minecraft Crash Report ----/i.test(raw)) return 'failed';
   if (hasRequestedLoaderRestart(raw)) return 'normal';
   if (hasRecoveredBackgroundMixinFailure(raw)) return 'unknown';
+  const issueManagerAt = raw.search(/Failed to instantiate constructor[\s\S]{0,1600}?IssueManager\.lambda\$initiateIssues/i);
+  if (issueManagerAt >= 0 && /Sound engine started|Loaded \d+ advancements|TitleScreen opened|Time from main menu to in-game|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(issueManagerAt))
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status:\s*exit (?:status|code):\s*[1-9]|OpenJDK exited with code\s*:?\s*-?[1-9]/i.test(raw.slice(issueManagerAt))) return 'normal';
   if (/(?:NoClassDefFoundError|ClassNotFoundException):[\s\S]{0,3000}(?:FMLClientLaunchProvider|LaunchServiceHandlerDecorator|Minecraft\.main|Main\.main)/.test(raw)
       && !/Sound engine started|Loaded \d+ advancements|logged in with entity id|加入了游戏/i.test(raw)) return 'failed';
   // 可选集成失败后仍完成客户端启动时，不再据此判定启动失败。
   if (hasUnrecoveredIntegrationFailure(raw)) return 'failed';
+  const backgroundUncaughtAt = raw.search(/java\.lang\.ThreadGroup:uncaughtException:\d+\]:[\s\S]{0,10000}(?:Exception|Error)\b/i);
+  if (backgroundUncaughtAt >= 0 && /Sound engine started|TitleScreen opened|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw.slice(backgroundUncaughtAt))
+      && !/Minecraft Crash Report|Preparing crash report|Unreported exception thrown|A fatal error has been detected|hs_err_pid|Process exited with status|OpenJDK exited with code/i.test(raw.slice(backgroundUncaughtAt))) return 'normal';
+  if (backgroundUncaughtAt >= 0) return 'unknown';
   if (hasRecoveredResourceLoadFailure(raw)) return 'normal';
   if (hasPostWorldUncaughtException(raw)) return 'failed';
   if (/Failed to instantiate constructor[\s\S]{0,1600}?IssueManager\.lambda\$initiateIssues/i.test(raw)
@@ -675,7 +703,7 @@ export function detectLaunchState(text) {
     /broken implementation of[\s\S]{0,500}?NoClassDefFoundError/i.test(raw);
   if (failed) return 'failed';
   const started =
-    /sound engine started|created:\s*\d+x\d+.*atlas|time from main menu to in-game|total time to load game|loaded \d+ advancements/i.test(raw);
+    /sound engine started|created:\s*\d+x\d+.*atlas|time from main menu to in-game|total time to load game|loaded \d+ advancements|title-screen-operable|Launch took [\d.]+s \(JVM start to title-screen-operable\)/i.test(raw);
   return started ? 'normal' : 'unknown';
 }
 

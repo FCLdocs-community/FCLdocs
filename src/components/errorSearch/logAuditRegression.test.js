@@ -1868,4 +1868,286 @@ describe('日志审计第 7 批回归', () => {
     expect(s.fault).not.toContain('日志中的调用组件');
     expect(s.steps.join('')).not.toContain('更新 启动器 JNA 运行时 到明确支持当前 Minecraft');
   });
+
+  it('第 11 批：最终 Mixin 配置归属优先于生成 handler 名', () => {
+    const c = analyzeLog(model, readBundle('qKgZYV'), []);
+    expect(c.entities.type).toBe('mixin');
+    expect(c.entities.modId).toBe('ldlib2');
+    expect(c.entities.finalAttributedMod).toBe('ldlib2');
+    expect(c.solution.fault).toContain('ldlib2');
+    expect(JSON.stringify(c.solution)).not.toContain('drawHead');
+  }, 20000);
+
+  it('第 11 批：同一 Mixin 的 FATAL 行与 Caused by 使用同一事实源', () => {
+    for (const [id, lineNo] of [['SL935B', 14491], ['biB56w', 785]]) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.entities.modId).toBe('superbwarfare');
+      expect(c.rootCause.lineNo).toBe(lineNo);
+      expect(c.rootCause.raw).toContain('FATAL');
+      expect(c.solution.fault).toContain('superbwarfare');
+    }
+  }, 60000);
+
+  it('第 11 批：加载器缺类后果 NPE 保留父级 ClassNotFoundException', () => {
+    const c = analyzeLog(model, readBundle('LBVQ8H'), []);
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.rootCause.lineNo).toBe(391);
+    expect(c.rootCause.raw).toContain('sexmod.Main');
+  }, 20000);
+
+  it('第 11 批：截断 hs_err 原生 OOM 不被后续认证日志覆盖', () => {
+    const c = analyzeLog(model, readBundle('Utq58t'), []);
+    expect(c.outcome).toBe('crashed');
+    expect(c.launchState).toBe('failed');
+    expect(c.rootCause.lineNo).toBe(2);
+  }, 20000);
+
+  it('第 11 批：OOM 不把 Guava 分配帧当业务模组', () => {
+    const c = analyzeLog(model, readBundle('6VVHSY'), []);
+    expect(c.entities.modId).toBe('xiaoxiang_cultivation-0.3.377');
+    expect(c.entities.oomMod).toBe('xiaoxiang_cultivation-0.3.377');
+    expect(JSON.stringify(c.solution)).not.toContain('移出 client');
+  }, 20000);
+
+  it('第 11 批：RuntimeException 空外壳采用 suppressed 缺库原因', () => {
+    const c = analyzeLog(model, readBundle('N7jEQz'), []);
+    expect(c.entities.type).toBe('native_lib');
+    expect(c.rootCause.lineNo).toBe(3734);
+    expect(c.rootCause.raw).toContain('libm.so.6');
+    expect(c.entities.libMod).toBe('controllable');
+    expect(c.solution.fault).toContain('controllable');
+    expect(c.solution.fault).not.toContain('opus4j');
+  }, 20000);
+
+  it('第 11 批：最终 FATAL Mixin 不被早期 CoreMod 字段重定向覆盖', () => {
+    const c = analyzeLog(model, readBundle('jUXH46'), []);
+    expect(c.entities.type).toBe('mixin');
+    expect(c.rootCause.lineNo).toBe(613);
+    expect(c.entities.modId).toBe('touhou_little_maid');
+    expect(c.solution.fault).toContain('openSound');
+  }, 20000);
+
+  it('第 11 批：CoreMod 字段转换器识别独立类型且不猜归属', () => {
+    const c = analyzeLog(model, readBundle('xhqTzf'), []);
+    expect(c.entities.type).toBe('coremod_redirect');
+    expect(c.rootCause.lineNo).toBe(7);
+    expect(c.solution.fault).toContain('CoreMod');
+    expect(c.entities.modId).toBeUndefined();
+  }, 20000);
+
+  it('第 11 批：后台缺类后继续启动不判崩溃，最终类名保留完整内部类', () => {
+    const c = analyzeLog(model, readBundle('mmN17i'), []);
+    expect(c.outcome).toBe('unknown');
+    expect(c.launchState).toBe('normal');
+    expect(c.entities.type).toBe('missing_class');
+    expect(c.rootCause.lineNo).toBe(2899);
+    expect(c.rootCause.raw).toContain('EMFAnimationEntityContext$IterationContext');
+    expect(c.solution.fault).toContain('entity_model_features');
+  }, 20000);
+
+  it('第 11 批：整合包限制提示不抢占带非零退出的 CoreMod 根因', () => {
+    const c = analyzeLog(model, readBundle('Mjx8Iz'), []);
+    expect(c.entities.type).toBe('coremod_redirect');
+    expect(c.rootCause.lineNo).toBe(1509);
+    expect(c.rootCause.raw).toContain('Field f_41589_ is not private');
+    expect(c.solution.fault).toContain('CoreMod');
+  }, 20000);
+
+  it('第 11 批：最终 FATAL Mixin 保留自身配置与目标类，不被 Sodium 包装覆盖', () => {
+    const c = analyzeLog(model, readBundle('zStV0n'), []);
+    expect(c.outcome).toBe('crashed');
+    expect(c.entities.type).toBe('mixin');
+    expect(c.entities.modId).toBe('lotr_skin_compat');
+    expect(c.rootCause.lineNo).toBe(693);
+    expect(c.rootCause.raw).toContain('LotrCharScreenOwnSkinMixin');
+    expect(c.entities.targetClass).toBe('lotr.modern.client.c');
+    expect(c.solution.fault).toContain('pW');
+  }, 20000);
+
+  it('第 11 批：最终 Mixin 目标类不被早期转换目标污染', () => {
+    const c = analyzeLog(model, readBundle('NhULlv'), []);
+    expect(c.rootCause.lineNo).toBe(607);
+    expect(c.entities.modId).toBe('superbwarfare');
+    expect(c.entities.targetClass).toBe('software.bernie.geckolib.model.GeoModel');
+    expect(c.solution.fault).toContain('animTime');
+  }, 20000);
+
+  it('第 11 批：集合接口 ICC 使用直接业务帧，不套用 final 方法方案', () => {
+    const c = analyzeLog(model, readBundle('vLgR7R'), []);
+    expect(c.entities.type).toBe('linkage');
+    expect(c.entities.modId).toBe('immediatelyfast');
+    expect(c.entities.iccInterface).toBe('java.util.Iterator');
+    expect(c.rootCause.raw).toContain('Collections$SingletonSet');
+    expect(c.solution.fault).toContain('ImmediatelyFast');
+    expect(JSON.stringify(c.solution)).not.toContain('覆盖了');
+    expect(JSON.stringify(c.solution)).not.toContain('final 方法，初始化失败');
+  }, 20000);
+
+  it('第 11 批：static handler 不匹配恢复最终目标类并保留具体语义', () => {
+    const c = analyzeLog(model, readBundle('FArSnf'), []);
+    expect(c.entities.modId).toBe('appliedenhancements');
+    expect(c.entities.targetClass).toBe('com.neuvillette.ae2ct.gui.CraftingTreeWidget');
+    expect(c.solution.fault).toContain('CraftingTreeWidget');
+    expect(JSON.stringify(c.solution)).toMatch(/static|STATIC/);
+    expect(JSON.stringify(c.solution)).not.toContain('更新 appliedenhancements 与目标类所属模组');
+  }, 20000);
+
+  it('第 11 批：可恢复 remappable @Shadow 回选自身证据且不声称终止启动', () => {
+    const c = analyzeLog(model, readBundle('BWtAbt'), []);
+    expect(c.outcome).toBe('launched');
+    expect(c.launchState).toBe('normal');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.rootCause.lineNo).toBe(496);
+    expect(c.rootCause.raw).toContain('Found a remappable @Shadow');
+    expect(c.solution.fault).toContain('liquidbounce');
+    expect(c.solution.evidence).toContain('不是启动终止原因');
+  }, 20000);
+
+  it('第 11 批：访问器成员保留字段名与完整描述符', () => {
+    const c = analyzeLog(model, readBundle('glVJZ0'), []);
+    expect(c.entities.modId).toBe('True_POWER_of_Maid');
+    expect(c.entities.targetClass).toBe('mods.flammpfeil.slashblade.client.renderer.layers.LayerMainBlade');
+    expect(JSON.stringify(c.solution)).toContain('motionPlayer:Lnet/minecraftforge/common/util/LazyOptional;');
+  }, 20000);
+
+  it('第 11 批：服务端 tick NPE 使用业务回调而非早期包装异常', () => {
+    const c = analyzeLog(model, readBundle('JdplCw'), []);
+    expect(c.entities.type).toBe('server_tick_npe');
+    expect(c.entities.modId).toBe('eaddons');
+    expect(c.entities.stClass).toBe('net.mx.eaddons.item.TotemOfMaliceEventHandler');
+    expect(c.solution.fault).toContain('TotemOfMaliceEventHandler.onServerTick');
+  }, 20000);
+
+  it('第 11 批：实体转换 NPE 保留直接业务帧', () => {
+    const c = analyzeLog(model, readBundle('39fLk2'), []);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.entities.modId).toBe('sophisticatedbackpacks');
+    expect(JSON.stringify(c.solution)).toContain('EntityBackpackAdditionHandler');
+    expect(c.solution.fault).not.toContain('The-Hordes');
+  }, 20000);
+
+  it('第 11 批：最终原版 NPE 不残留早期 Mixin 模组归属', () => {
+    const c = analyzeLog(model, readBundle('0k6IuR'), []);
+    expect(c.entities.type).toBe('runtime_npe');
+    expect(c.entities.modId).toBeUndefined();
+    expect(c.entities.mixinConfig).toBeUndefined();
+    expect(c.rootCause.raw).toContain('this.minecraft.player');
+    expect(c.solution.fault).toContain('日志未能确认具体模组');
+  }, 20000);
+
+  it('第 11 批：后台 JSON 空根错误与早期 AT 警告分开并保留归属', () => {
+    const c = analyzeLog(model, readBundle('nDU1KA'), []);
+    expect(c.launchState).toBe('normal');
+    expect(c.entities.type).toBe('config_parse');
+    expect(c.entities.warningOnly).toBe(true);
+    expect(c.rootCause.lineNo).toBe(1621);
+    expect(c.rootCause.raw).toContain('Not a JSON Object: null');
+    expect(c.solution.evidence).toContain('millenairecostombuildingblockmapping');
+    expect(c.solution.fault).not.toContain('sodium_extra');
+  }, 20000);
+
+  it('第 11 批：自身缺类优先于无关 Forge 版本冲突', () => {
+    for (const id of ['y74v3d', 'gYjSZ2', 'X1qGX1']) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.entities.type).toBe('missing_class');
+      expect(c.entities.modId).toBe('customskinloader');
+      expect(c.rootCause.raw).toContain('IFakeIResourceManager$V1');
+      expect(c.solution.fault).not.toContain('Forge 版本不符合要求');
+    }
+  }, 30000);
+
+  it('第 11 批：多个必需前置按请求方汇总且不生成占位版本', () => {
+    const c = analyzeLog(model, readBundle('m4KWNw'), []);
+    expect(c.entities.type).toBe('missing_dep');
+    expect(c.entities.modId).toBe('iris');
+    expect(c.solution.fault).toContain('sodium');
+    expect(c.solution.fault).toContain('geckolib');
+    expect(JSON.stringify(c.solution)).not.toContain('fabric 1');
+  }, 20000);
+
+  it('第 11 批：Fabric Fix 的整套替换与移除约束全部进入方案', () => {
+    const c = analyzeLog(model, readBundle('EQYKfq'), []);
+    expect(c.entities.type).toBe('fabric_conflict');
+    expect(c.solution.evidence).toContain("Reese's Sodium Options");
+    expect(c.solution.evidence).toContain('[0.9.3-,∞)');
+    expect(c.solution.steps.join('')).toContain('移除 sodium-extra');
+    expect(c.solution.evidence).toContain('整套冲突中的配套约束');
+  }, 20000);
+
+  it('第 11 批：原生崩溃不虚构业务模组或确定内存修复', () => {
+    for (const id of ['tzzhUZ', 'pJqgbg', '8mPxKM', 'oM52oI', 'YS78GS']) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.outcome).toBe('crashed');
+      expect(c.entities.type).toBe('native_crash');
+      expect(c.rootCause.lineNo).toBeGreaterThan(0);
+      if (/jemalloc/i.test(c.solution.fault)) {
+        expect(c.solution.steps.join('')).toContain('日志没有内存不足证据');
+        expect(c.solution.steps.join('')).not.toMatch(/把实例分配内存从 .*调小/);
+      }
+    }
+  }, 30000);
+
+  it('第 11 批：JNA libc 专用实体与 Fabric 版本过低分别保留', () => {
+    const jna = analyzeLog(model, readBundle('bpss82'), []);
+    expect(jna.entities.type).toBe('mobile_libc_jna');
+    expect(jna.solution.fault).toContain('libc.so.6');
+    const loader = analyzeLog(model, readBundle('P73Fe3'), []);
+    expect(loader.entities.type).toBe('loader_too_old');
+    expect(loader.solution.fault).toContain('Fabric Loader');
+  }, 20000);
+
+  it('第 11 批：最终 Sodium 注入失败和 GeoLib 访问器失败保留目标类', () => {
+    for (const [id, owner, target] of [['mV5fGh', 'sodium', 'net.minecraft.client.renderer.extract.LevelExtractor'], ['EMc8J0', 'superbwarfare', 'software.bernie.geckolib.model.GeoModel']]) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.entities.modId).toBe(owner);
+      expect(c.entities.targetClass).toBe(target);
+      expect(c.solution.fault).toContain(target);
+    }
+  }, 30000);
+
+  it('第 11 批：认证与网络超时保持真实启动未知或已启动状态', () => {
+    const auth = analyzeLog(model, readBundle('CIrlLM'), []);
+    expect(auth.entities.type).toBe('auth_401');
+    expect(auth.launchState).not.toBe('normal');
+    for (const id of ['iOSLhM']) {
+      const c = analyzeLog(model, readBundle(id), []);
+      expect(c.entities.type).toBe('net_timeout');
+      expect(c.launchState).toBe('normal');
+      expect(c.solution.fault).toContain('Read timed out');
+    }
+    const resources = analyzeLog(model, readBundle('2duY2i'), []);
+    expect(resources.entities.type).toBe('model_parse');
+    expect(resources.launchState).toBe('unknown');
+  }, 30000);
+
+  it('第 11 批：资源包元数据警告不判崩溃', () => {
+    const c = analyzeLog(model, readBundle('ig4vSR'), []);
+    expect(c.outcome).toBe('launched');
+    expect(c.launchState).toBe('normal');
+    expect(c.entities.type).toBe('resource_pack_metadata');
+    expect(c.entities.warningOnly).toBe(true);
+  }, 20000);
+
+  it('第 11 批：配置未注册保留真实配置提供方归属', () => {
+    const c = analyzeLog(model, readBundle('76VboC'), []);
+    expect(c.entities.type).toBe('runtimeexception');
+    expect(c.entities.configReason).toBe('not_registered');
+    expect(c.entities.modId).toBe('timeclock');
+    expect(c.entities.configClass).toContain('TCConfig');
+    expect(c.solution.fault).toContain('Timeclock');
+  }, 20000);
+
+  it('第 11 批：后台并发修改后已有启动标记时只确认已启动，不补写进程终态', () => {
+    const c = analyzeLog(model, readBundle('78nheE'), []);
+    expect(c.outcome).toBe('unknown');
+    expect(c.launchState).toBe('normal');
+    expect(c.rootCause.lineNo).toBeGreaterThan(0);
+    expect(c.solution.fault).not.toContain('正常启动');
+  }, 20000);
+
+  it('第 11 批：并发修改无单一归属时不再声称只有原版帧', () => {
+    const c = analyzeLog(model, readBundle('SqRy8u'), []);
+    expect(c.solution.steps.join('')).toContain('未确认单一业务模组归属');
+    expect(c.solution.steps.join('')).not.toContain('只有原版调用帧');
+  }, 20000);
 });
